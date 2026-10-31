@@ -1,0 +1,332 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/v1/ocr/jobs": {
+      "post": {
+        "operationId": "OcrController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "1–128 printable ASCII characters, scoped to API principal",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["metadata", "files"],
+                "properties": {
+                  "metadata": {
+                    "type": "string",
+                    "example": "{\"documentId\":\"letter-001\",\"documentType\":\"incoming_letter\",\"pageIds\":[\"front\",\"back\"]}"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": { "type": "string", "format": "binary" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Durably accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["jobId", "reused"],
+                  "properties": {
+                    "jobId": { "type": "string", "format": "uuid" },
+                    "reused": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid metadata or corrupt image" },
+          "401": { "description": "Missing/invalid server API key" },
+          "409": {
+            "description": "Idempotency conflict, concurrent upload, or deletion in progress"
+          },
+          "413": { "description": "File/page/pixel limits exceeded" },
+          "415": { "description": "JPEG/PNG only" },
+          "503": { "description": "Database or storage unavailable" }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Persist a multi-page OCR job; pageIds[i] maps to files[i]",
+        "tags": ["OCR"]
+      }
+    },
+    "/v1/ocr/jobs/{jobId}": {
+      "get": {
+        "operationId": "OcrController_read",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": { "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": { "type": "string", "format": "uuid" },
+                    "documentId": { "type": "string" },
+                    "documentType": {
+                      "type": "string",
+                      "enum": ["incoming_letter", "reply_letter"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "processing",
+                        "completed",
+                        "partial_failed",
+                        "failed"
+                      ]
+                    },
+                    "provider": { "type": "string" },
+                    "pipelineVersion": { "type": "string" },
+                    "resultVersion": { "type": "integer" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "startedAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    },
+                    "completedAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    },
+                    "expiresAt": { "type": "string", "format": "date-time" },
+                    "isCompleteTranscript": {
+                      "type": "boolean",
+                      "description": "All pages processed successfully; does not guarantee transcription accuracy"
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pageId": { "type": "string", "format": "uuid" },
+                          "pageKey": { "type": "string" },
+                          "position": { "type": "integer", "minimum": 0 },
+                          "status": {
+                            "type": "string",
+                            "enum": ["pending", "completed", "failed"]
+                          },
+                          "quality": { "type": "string" },
+                          "warnings": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                          },
+                          "errorCode": { "type": "string", "nullable": true }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Absent, expired, or owned by another principal"
+          }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Get processing status and ordered page summaries",
+        "tags": ["OCR"]
+      }
+    },
+    "/v1/ocr/jobs/{jobId}/result": {
+      "get": {
+        "operationId": "OcrController_result",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Ordered pages with nullable results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": { "type": "string", "format": "uuid" },
+                    "documentId": { "type": "string" },
+                    "documentType": {
+                      "type": "string",
+                      "enum": ["incoming_letter", "reply_letter"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "processing",
+                        "completed",
+                        "partial_failed",
+                        "failed"
+                      ]
+                    },
+                    "provider": { "type": "string" },
+                    "pipelineVersion": { "type": "string" },
+                    "resultVersion": { "type": "integer" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "startedAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    },
+                    "completedAt": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date-time"
+                    },
+                    "expiresAt": { "type": "string", "format": "date-time" },
+                    "isCompleteTranscript": {
+                      "type": "boolean",
+                      "description": "All pages processed successfully; does not guarantee transcription accuracy"
+                    },
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pageId": { "type": "string", "format": "uuid" },
+                          "pageKey": { "type": "string" },
+                          "position": { "type": "integer", "minimum": 0 },
+                          "status": {
+                            "type": "string",
+                            "enum": ["pending", "completed", "failed"]
+                          },
+                          "quality": { "type": "string" },
+                          "warnings": {
+                            "type": "array",
+                            "items": { "type": "string" }
+                          },
+                          "errorCode": { "type": "string", "nullable": true },
+                          "result": {
+                            "type": "object",
+                            "nullable": true,
+                            "properties": {
+                              "provider": {
+                                "type": "string",
+                                "enum": ["mock", "clova"]
+                              },
+                              "providerVersion": { "type": "string" },
+                              "text": {
+                                "type": "string",
+                                "description": "OCR text without spelling correction or summarization"
+                              },
+                              "coordinateSpace": {
+                                "type": "string",
+                                "enum": ["processed_image_pixels"]
+                              },
+                              "quality": {
+                                "type": "string",
+                                "enum": [
+                                  "unverified",
+                                  "needs_review",
+                                  "no_text_detected",
+                                  "recapture_required"
+                                ]
+                              },
+                              "warnings": {
+                                "type": "array",
+                                "items": { "type": "string" }
+                              },
+                              "regions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string" },
+                                    "text": { "type": "string" },
+                                    "confidence": {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "minimum": 0,
+                                      "maximum": 1,
+                                      "description": "Provider score; not calibrated accuracy"
+                                    },
+                                    "lineBreak": { "type": "boolean" },
+                                    "needsReview": { "type": "boolean" },
+                                    "vertices": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "x": { "type": "number" },
+                                          "y": { "type": "number" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "imageInfo": {
+                            "type": "object",
+                            "description": "Original/processed dimensions; original EXIF orientation and safe transform without crop/resize",
+                            "additionalProperties": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Get versioned OCR results (also returns pending/partial states)",
+        "tags": ["OCR"]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "tags": ["Health"]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "tags": ["Health"]
+      }
+    }
+  },
+  "info": {
+    "title": "Ongi OCR API",
+    "description": "Human-reviewed transcription support. No AI analysis or automatic replies.",
+    "version": "1.0.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "apiKey": { "type": "apiKey", "in": "header", "name": "X-API-Key" }
+    },
+    "schemas": {}
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "ongi-ocr-server",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "dev": "tsx watch src/main.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "fixtures": "node --import tsx scripts/fixtures.ts",
+    "openapi": "node --import tsx scripts/openapi.ts",
+    "cleanup": "node --import tsx scripts/cleanup.ts",
+    "format": "prettier --write src test scripts docs README.md package.json tsconfig.json",
+    "format:check": "prettier --check src test scripts docs README.md package.json tsconfig.json"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.8",
+    "@nestjs/core": "11.2.8",
+    "@nestjs/platform-express": "11.2.8",
+    "@nestjs/swagger": "^11.0.0",
+    "@supabase/supabase-js": "2.118.0",
+    "dotenv": "^17.0.0",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "0.35.5",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@types/express": "^5.0.0",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.0.0",
+    "@types/supertest": "^6.0.0",
+    "prettier": "^3.9.10",
+    "supertest": "^7.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  },
+  "overrides": {
+    "multer": "^2.5.0",
+    "js-yaml": "^5.5.0"
+  }
+}
