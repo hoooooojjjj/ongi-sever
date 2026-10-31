@@ -6,7 +6,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/build.mjs",
     "start": "node dist/main.js",
     "dev": "tsx watch src/main.ts",
     "test": "node --import tsx --test test/*.test.ts",
@@ -21,7 +21,10 @@
     "eval:score": "node --import tsx scripts/evaluation/cli.ts score",
     "eval:typecheck": "tsc -p tsconfig.evaluation.json",
     "eval:references": "node --import tsx scripts/evaluation/cli.ts references",
-    "eval:approve": "node --import tsx scripts/evaluation/cli.ts approve"
+    "eval:approve": "node --import tsx scripts/evaluation/cli.ts approve",
+    "dev:ocr": "tsx watch src/ocr-main.ts",
+    "start:ocr": "node dist/ocr-main.js",
+    "test:ocr": "node --import tsx --test test/ocr.test.ts test/providers.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

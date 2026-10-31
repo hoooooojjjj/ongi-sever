@@ -1,76 +1,6 @@
 import { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface";
+import { ocrResultSchema } from "../ocr/ocr.schema";
 const nullableString: SchemaObject = { type: "string", nullable: true };
-const result: SchemaObject = {
-  type: "object",
-  nullable: true,
-  properties: {
-    provider: { type: "string", enum: ["mock", "clova", "clova_gemini"] },
-    providerVersion: { type: "string" },
-    text: {
-      type: "string",
-      description:
-        "Final transcription; preserves writer spelling and phrasing without summarization",
-    },
-    coordinateSpace: { type: "string", enum: ["processed_image_pixels"] },
-    quality: {
-      type: "string",
-      enum: [
-        "unverified",
-        "needs_review",
-        "no_text_detected",
-        "recapture_required",
-      ],
-    },
-    warnings: { type: "array", items: { type: "string" } },
-    regions: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          id: { type: "string" },
-          text: { type: "string" },
-          confidence: {
-            type: "number",
-            nullable: true,
-            minimum: 0,
-            maximum: 1,
-            description: "Provider score; not calibrated accuracy",
-          },
-          lineBreak: { type: "boolean" },
-          needsReview: { type: "boolean" },
-          vertices: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: { x: { type: "number" }, y: { type: "number" } },
-            },
-          },
-        },
-      },
-    },
-  },
-};
-// Reuse the CLOVA result shape without recursively nesting sourceOcr.
-result.properties!.sourceOcr = {
-  type: "object",
-  description:
-    "Original CLOVA draft and its polygons; polygons do not align to corrected final text",
-  properties: {
-    ...result.properties,
-    provider: { type: "string", enum: ["clova"] },
-  },
-};
-result.properties!.promptVersion = { type: "string" };
-result.properties!.uncertain = {
-  type: "array",
-  items: {
-    type: "object",
-    properties: {
-      quote: { type: "string" },
-      note: { type: "string" },
-    },
-  },
-};
 export const jobSchema: SchemaObject = {
   type: "object",
   properties: {
@@ -123,7 +53,7 @@ export const resultSchema: SchemaObject = {
           ...(
             (jobSchema.properties!.pages as SchemaObject).items as SchemaObject
           ).properties,
-          result,
+          result: ocrResultSchema,
           imageInfo: {
             type: "object",
             description:

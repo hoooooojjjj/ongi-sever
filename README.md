@@ -15,7 +15,7 @@ npm test
 npm run openapi
 ```
 
-**일반 서버 실행은 `OCR_PROVIDER=mock`이어도 Supabase가 필요합니다.** Mock은 OCR 공급자만 교체하며, 작업·이미지 영속성은 동일하게 유지합니다. 8장 개발 사진으로 Gemini 단독/결합을 비교했습니다. 사람 정답 검수 전이라 정확도 수치는 산출하지 않았습니다.
+**영속 작업 서버(`npm run dev`)는 `OCR_PROVIDER=mock`이어도 Supabase가 필요합니다.** OCR만 시험하려면 DB 없이 실행하는 `npm run dev:ocr`와 [단독 OCR API 안내](docs/OCR_MODULE.md)를 사용하세요. Mock은 OCR 공급자만 교체하며, 작업·이미지 영속성은 동일하게 유지합니다. 8장 개발 사진으로 Gemini 단독/결합을 비교했습니다. 사람 정답 검수 전이라 정확도 수치는 산출하지 않았습니다.
 
 ## 처음 실행하기: 호스팅 개발용 Supabase 권장
 
@@ -95,14 +95,14 @@ Gemini가 실패하거나 응답이 잘리면 완료로 위장하지 않고 `GEM
 
 ## 구조 및 장애 복구
 
-- `src/http.ts`: API 키 Guard, multipart 컨트롤러, 민감 상세를 제외한 오류 응답, health.
-- `src/jobs.ts`: 입력·페이지 대응 규칙 검증, 요청 해시, 원자적 접수, 소유자별 조회.
-- `src/image.ts`: Sharp 실제 디코딩, EXIF 방향 적용, 별도 PNG, 품질 경고.
-- `src/providers.ts`: CLOVA 초안 + Gemini 이미지 기반 전사 및 테스트용 Mock.
-- `src/gemini.ts`: 서비스·평가 공용 Gemini 요청/검증 클라이언트와 전사 프롬프트.
+- `src/ocr/`: OCR 모듈·서비스·단독 API·설정·이미지 처리·공급자 어댑터.
+- `src/jobs/`: 영속 작업 접수/조회, Worker, DB 작업 계약, 보관 만료 정리.
+- `src/common/`: API 키 인증, 민감 상세를 제외한 오류 처리, 의존성 토큰.
 - `src/supabase.ts`: 서버 전용 DB/Storage 어댑터, manifest 기반 정리.
-- `src/worker.ts`: HTTP와 분리된 폴링 처리, 재시도, 임대 소유권 확인.
-- `src/maintenance.ts`: Worker 활성 시 60초마다 보관 만료·실패 업로드 정리.
+- `src/app.ts`, `src/ocr-main.ts`: 전체 작업 서버와 OCR 단독 서버 구성.
+- `src/http-setup.ts`: 공통 HTTP 설정과 Swagger 구성.
+
+OCR의 이미지 품질 결합과 호출 간격·동시 처리 제한은 두 API가 공유하는 `OcrService` 한 곳에서 관리합니다. 자세한 경계와 실행법은 [OCR 모듈 안내](docs/OCR_MODULE.md)를 참고하세요.
 
 작업을 DB에 먼저 예약하며 페이지별 저장 경로 manifest도 같은 트랜잭션에 기록합니다. 업로드가 모두 끝나기 전 Worker가 가져가지 않습니다. 한 파일 업로드가 실패해도 manifest가 남아 정리할 수 있습니다. 접수 확정 응답이 유실되면 같은 키로 재조회할 수 있습니다. 동시 업로드 중인 동일 요청에는 409 `UPLOAD_IN_PROGRESS_RETRY_LATER`를 주며 잠시 후 재전송합니다. 202를 받지 못한 업로드는 15분 예약 유효기간과 추가 60초(진행 중 I/O 대기) 이후 정리됩니다. 그 전에는 같은 키의 새 업로드를 시작하지 않습니다.
 
@@ -118,7 +118,7 @@ JPEG·PNG만 지원하며 HEIC·PDF·다중 프레임 입력은 거부합니다.
 
 좌표는 **OCR용 PNG의 좌상단 원점, 픽셀 단위**입니다. 원본 크기·EXIF orientation(1–8, 반사 포함)·처리 후 크기와 `exif_auto_orient` 변환 정보를 보존합니다. 크기 변경·crop은 없습니다. 프런트엔드는 처리 PNG 좌표계를 쓰거나 EXIF 역변환으로 원본 좌표를 계산해야 합니다. 원본 보기와 하이라이팅 UI·변환 함수는 이번 범위에 없습니다.
 
-낮은 해상도, 축소한 grayscale 영상의 Laplacian 분산, 극단적 명암 비율로 경고만 만듭니다. 빈 종이·균일 배경도 흐림/노출 경고를 유발할 수 있어 실측 정확도를 주장하지 않습니다. 이 값은 정답 확률이나 내용 판정이 아닙니다. 기울기·원근·종이 경계·그림자 보정, 흑백화·노이즈 제거는 미지원입니다. 품질 검사에 쓰는 축소·grayscale은 실제 OCR 입력에 적용하지 않습니다. 기본값은 `src/config.ts`에 있고 운영 전 합성 손편지로 조정해야 합니다.
+낮은 해상도, 축소한 grayscale 영상의 Laplacian 분산, 극단적 명암 비율로 경고만 만듭니다. 빈 종이·균일 배경도 흐림/노출 경고를 유발할 수 있어 실측 정확도를 주장하지 않습니다. 이 값은 정답 확률이나 내용 판정이 아닙니다. 기울기·원근·종이 경계·그림자 보정, 흑백화·노이즈 제거는 미지원입니다. 품질 검사에 쓰는 축소·grayscale은 실제 OCR 입력에 적용하지 않습니다. 기본값은 `src/config.ts`와 `src/ocr/ocr.config.ts`에 있고 운영 전 합성 손편지로 조정해야 합니다.
 
 ## 보관·삭제·보안 운영
 
@@ -142,3 +142,7 @@ RLS를 활성화하고 anon/authenticated의 테이블·RPC 접근을 취소했�
 ## Gemini와 CLOVA 결합 비교 평가
 
 Gemini 단독/결합 평가 도구를 추가했습니다. 현재 기본값은 Flash-Lite로 사진 2장 × 각 1회이며, 결과를 본 뒤 8장 반복 비교로 확장합니다. 평가 명령은 서비스 작업을 만들지 않으며, 평가 원문·결과는 `evaluation/private`에 보관합니다. 서비스는 위 결합 파이프라인을 기본으로 사용합니다. 준비·키 설정·실행·정답 검토·채점은 [Gemini 평가 안내](docs/GEMINI_EVALUATION.md)를 참고하세요. 실제 정확도 평가는 외부 API 실행과 정답 검토 후에만 가능합니다.
+
+## 서비스 기획과 통합 설계
+
+[기획서와 통합 API 분석](docs/product/PRD_ANALYSIS.md)에 두 OCR 사용처, 현재 구현과 확장 범위, 편지·답장 연결 및 직원 검수 흐름을 정리했습니다. [프로젝트 instruction 초안](docs/product/PROJECT_INSTRUCTIONS.txt)은 프로젝트 지침에 붙여넣을 본문입니다. 기획 원본은 `docs/product/온기종기_최종기획서.pdf`에 보관합니다. 제안 API는 구현된 기능과 구분합니다.

@@ -5,9 +5,10 @@ import {
   OnModuleInit,
   OnModuleDestroy,
 } from "@nestjs/common";
-import { Config } from "./config";
-import { CONFIG, REPOSITORY, STORAGE, Repository, Storage } from "./types";
-import { cleanup } from "./supabase";
+import { Config } from "../config";
+import { CONFIG, REPOSITORY, STORAGE } from "../common/tokens";
+import { Repository, Storage } from "./jobs.types";
+import { cleanup } from "../supabase";
 @Injectable()
 export class Maintenance implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setTimeout>;

@@ -8,7 +8,7 @@ import {
   unlink,
 } from "node:fs/promises";
 import { resolve, dirname, join, relative } from "node:path";
-import { ServiceError } from "../../src/types";
+import { ServiceError } from "../../src/common/service-error";
 import {
   manifestSchema,
   loadManifest,
@@ -18,7 +18,6 @@ import {
   exists,
   atomicJson,
   State,
-  signature,
   sha,
 } from "./core";
 import { writeReport, writeReferenceReview } from "./report";

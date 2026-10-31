@@ -10,7 +10,9 @@
     "emitDecoratorMetadata": true,
     "skipLibCheck": true,
     "sourceMap": true,
-    "types": ["node", "express", "multer"]
+    "types": ["node", "express", "multer"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": ["src/**/*.ts"]
 }

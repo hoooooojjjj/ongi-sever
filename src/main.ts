@@ -1,13 +1,10 @@
 import { createApp } from "./app";
 import { loadConfig } from "./config";
+import { listen } from "./http-setup";
 async function main() {
   const c = loadConfig();
   const { app } = await createApp(c);
-  await app.listen(c.PORT, "0.0.0.0");
-  const server = app.getHttpServer();
-  server.requestTimeout = 120000;
-  server.headersTimeout = 15000;
-  server.maxConnections = 100;
+  await listen(app, c.PORT);
 }
 main().catch(() => {
   console.error("STARTUP_FAILED: check environment and runtime configuration");

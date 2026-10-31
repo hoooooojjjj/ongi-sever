@@ -4,9 +4,9 @@ import {
   ClovaOcrProvider,
   normalizeClova,
   providerFailure,
-} from "../src/providers";
+} from "../src/ocr/providers/clova.provider";
 import { config } from "./support";
-import { ServiceError } from "../src/types";
+import { ServiceError } from "../src/common/service-error";
 const response = (fields: any[] = []) => ({
   version: "V2",
   images: [{ inferResult: "SUCCESS", fields }],

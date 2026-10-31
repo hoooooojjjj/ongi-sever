@@ -8,16 +8,10 @@ import {
 } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
-import { Config } from "./config";
-import {
-  CONFIG,
-  REPOSITORY,
-  STORAGE,
-  Repository,
-  Storage,
-  Page,
-} from "./types";
-import { ImageProcessor } from "./image";
+import { Config } from "../config";
+import { CONFIG, REPOSITORY, STORAGE } from "../common/tokens";
+import { Repository, Storage } from "./jobs.types";
+import { ImageProcessor } from "../ocr/image.processor";
 const hash = (s: string | Buffer) =>
   createHash("sha256").update(s).digest("hex");
 const metadataSchema = z
@@ -65,7 +59,7 @@ export class JobsService {
     const prepared = [];
     let pixels = 0;
     for (const f of files) {
-      const p = await this.images.prepare(f);
+      const p = await this.images.prepare(f.buffer);
       pixels += p.info.original.width * p.info.original.height;
       if (pixels > this.c.MAX_TOTAL_PIXELS)
         throw new PayloadTooLargeException("TOTAL_PIXEL_LIMIT");

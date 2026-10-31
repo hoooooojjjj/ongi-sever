@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -13,9 +13,8 @@ import {
   buildGeminiBody,
   callGemini,
   GeminiCallError,
-  readUsage,
   generationSettings,
-} from "../src/gemini";
+} from "../src/ocr/providers/gemini.client";
 import {
   schedule,
   execute,
@@ -23,7 +22,6 @@ import {
   Manifest,
   Settings,
   sha,
-  State,
   atomicJson,
   loadSamples,
   callClova,
@@ -33,7 +31,7 @@ import {
   pairedBootstrap,
   writeReport,
 } from "../scripts/evaluation/report";
-import { ServiceError, OcrResult } from "../src/types";
+import { OcrResult } from "../src/ocr/ocr.types";
 const manifest: Manifest = {
   version: 1,
   datasetVersion: "test",

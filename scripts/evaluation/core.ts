@@ -7,14 +7,7 @@ import {
   stat,
   readdir,
 } from "node:fs/promises";
-import {
-  resolve,
-  dirname,
-  join,
-  extname,
-  relative,
-  isAbsolute,
-} from "node:path";
+import { resolve, dirname, join, extname, isAbsolute } from "node:path";
 import { z } from "zod";
 import sharp from "sharp";
 import {
@@ -23,18 +16,14 @@ import {
   PROMPT_VERSION,
   INSTRUCTION,
   Usage,
-  readUsage,
   generationSettings,
-} from "../../src/gemini";
-import { normalizeClova, providerFailure } from "../../src/providers";
-import { ServiceError, OcrResult } from "../../src/types";
+} from "../../src/ocr/providers/gemini.client";
 import {
-  measure,
-  correctionEffects,
-  mean,
-  summary,
-  normalize,
-} from "./metrics";
+  normalizeClova,
+  providerFailure,
+} from "../../src/ocr/providers/clova.provider";
+import { ServiceError } from "../../src/common/service-error";
+import { OcrResult } from "../../src/ocr/ocr.types";
 export const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const num = (min: number, max: number) => z.number().int().min(min).max(max);

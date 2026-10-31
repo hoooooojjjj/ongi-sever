@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import sharp from "sharp";
 import { createApp } from "../src/app";
-import { OcrWorker } from "../src/worker";
-import { ImageProcessor } from "../src/image";
-import { ServiceError } from "../src/types";
-import { MockOcrProvider } from "../src/providers";
+import { OcrWorker } from "../src/jobs/jobs.worker";
+import { ImageProcessor } from "../src/ocr/image.processor";
+import { ServiceError } from "../src/common/service-error";
+import { MockOcrProvider } from "../src/ocr/providers/mock.provider";
 import { config, database, PgRepo, MemoryStorage } from "./support";
 const key = "alpha-test-credential-000000000000000";
 const metadata = {
@@ -157,9 +157,7 @@ test("image decoding, EXIF direction/metadata removal, pixel limit and conservat
     .jpeg()
     .withMetadata({ orientation: 6 })
     .toBuffer();
-  const file = (b: Buffer) =>
-    ({ buffer: b, size: b.length }) as Express.Multer.File;
-  const p = await processor.prepare(file(jpeg));
+  const p = await processor.prepare(jpeg);
   assert.equal(p.original.equals(jpeg), true);
   assert.equal(p.info.processed.width, 200);
   assert.equal(p.info.processed.height, 100);
@@ -169,7 +167,7 @@ test("image decoding, EXIF direction/metadata removal, pixel limit and conservat
   assert.ok(p.info.warnings.includes("LOW_RESOLUTION"));
   const limited = new ImageProcessor(config({ MAX_IMAGE_PIXELS: "100" }));
   await assert.rejects(
-    limited.prepare(file(jpeg)),
+    limited.prepare(jpeg),
     (e: any) => e.getStatus() === 413,
   );
 });
@@ -180,7 +178,8 @@ test("background worker polling processes uploads; no-text remains distinct, pri
     repo = new PgRepo(db, c),
     storage = new MemoryStorage();
   let fail = false;
-  const { normalizeClova } = await import("../src/providers");
+  const { normalizeClova } =
+    await import("../src/ocr/providers/clova.provider");
   const provider = {
     recognize: async (_b: Buffer, id: string) => {
       if (fail) throw new Error("PRIVATE_LETTER_SECRET_KEY");

@@ -1,6 +1,6 @@
 # API 인수인계 v1
 
-기본 URL `http://localhost:3000`. 인증은 `X-API-Key`. 같은 비밀키를 공유하는 호출자는 동일 principal의 모든 작업에 접근합니다. 다른 principal 소유 작업은 404입니다. 모든 응답은 `Cache-Control: no-store`입니다.
+기본 URL `http://localhost:3000`. OCR 단독 실행·호출은 [OCR 모듈 안내](OCR_MODULE.md)를 참고하세요. 인증은 `X-API-Key`. 같은 비밀키를 공유하는 호출자는 동일 principal의 모든 작업에 접근합니다. 다른 principal 소유 작업은 404입니다. 모든 응답은 `Cache-Control: no-store`입니다.
 
 | API                            | 계약                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------- |
@@ -130,3 +130,9 @@ curl -fsS "http://localhost:3000/v1/ocr/jobs/$ONGI_JOB_ID/result" \
 ```
 
 처리 상태는 별도 상태 API로 확인하세요. 미완료/실패 페이지의 텍스트는 이 명령에서 빈 문자열로 표시됩니다.
+
+## 단독 OCR 테스트 API
+
+`POST /v1/ocr/recognize`는 `file` 필드로 사진 한 장을 받고 HTTP 200으로 최종 전사문과 품질 정보를 바로 반환합니다. `X-API-Key` 인증을 사용하며 작업/Storage에 저장하지 않습니다. `Idempotency-Key`와 metadata는 필요하지 않습니다. 재호출은 새 공급자 요청입니다.
+
+`npm run dev:ocr`로 Supabase 없이 실행하거나 전체 서버에서 같은 API를 호출할 수 있습니다. `text`, `provider`, `providerVersion`, `promptVersion`, `quality`, `warnings`, `uncertain`, `imageInfo`, `requestId`를 반환하고 초안 전문/좌표는 생략합니다. 기존 비동기 `/v1/ocr/jobs` 계약은 유지합니다.

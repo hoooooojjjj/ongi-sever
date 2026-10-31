@@ -3,14 +3,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { loadConfig } from "../src/config";
-import {
-  Job,
-  Page,
-  Repository,
-  OcrResult,
-  Storage,
-  ServiceError,
-} from "../src/types";
+import { Job, Page, Repository, Storage } from "../src/jobs/jobs.types";
+import { OcrResult } from "../src/ocr/ocr.types";
+import { ServiceError } from "../src/common/service-error";
 export const config = (more: Record<string, string> = {}) =>
   loadConfig({
     API_KEYS: JSON.stringify({

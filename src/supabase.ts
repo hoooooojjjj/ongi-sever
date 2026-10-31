@@ -1,13 +1,8 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { Config } from "./config";
-import {
-  Job,
-  Page,
-  OcrResult,
-  Repository,
-  Storage,
-  ServiceError,
-} from "./types";
+import { Job, Page, Repository, Storage } from "./jobs/jobs.types";
+import { OcrResult } from "./ocr/ocr.types";
+import { ServiceError } from "./common/service-error";
 export function client(c: Config) {
   return createClient(c.SUPABASE_URL, c.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },

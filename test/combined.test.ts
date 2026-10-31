@@ -2,10 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import sharp from "sharp";
-import { createOcrProvider } from "../src/providers";
+import { createOcrProvider } from "../src/ocr/providers/provider.factory";
 import { loadConfig } from "../src/config";
 import { createApp } from "../src/app";
-import { OcrWorker } from "../src/worker";
+import { OcrWorker } from "../src/jobs/jobs.worker";
 import { config, database, PgRepo, MemoryStorage } from "./support";
 const combinedConfig = (more: Record<string, string> = {}) =>
   config({

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { database, PgRepo, seed, MemoryStorage } from "./support";
-import { MockOcrProvider } from "../src/providers";
+import { MockOcrProvider } from "../src/ocr/providers/mock.provider";
 import { cleanup } from "../src/supabase";
 
 test("actual migration: atomic acquisition, lease fencing, retry preservation, RLS and RPC privileges", async () => {

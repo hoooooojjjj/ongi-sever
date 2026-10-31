@@ -1,33 +1,4 @@
-export interface Region {
-  id: string;
-  text: string;
-  confidence: number | null;
-  vertices: { x: number; y: number }[];
-  lineBreak: boolean;
-  needsReview: boolean;
-}
-export interface OcrResult {
-  text: string;
-  regions: Region[];
-  provider: "mock" | "clova" | "clova_gemini";
-  providerVersion: string;
-  promptVersion?: string;
-  uncertain?: { quote: string; note: string }[];
-  sourceOcr?: Pick<
-    OcrResult,
-    | "provider"
-    | "providerVersion"
-    | "text"
-    | "regions"
-    | "quality"
-    | "warnings"
-    | "coordinateSpace"
-  >;
-  quality:
-    "unverified" | "needs_review" | "no_text_detected" | "recapture_required";
-  warnings: string[];
-  coordinateSpace: "processed_image_pixels";
-}
+import { ImageInfo, OcrResult } from "../ocr/ocr.types";
 export interface Page {
   id: string;
   job_id: string;
@@ -39,22 +10,6 @@ export interface Page {
   status: "pending" | "completed" | "failed";
   result: OcrResult | null;
   error_code: string | null;
-}
-export interface ImageInfo {
-  original: {
-    width: number;
-    height: number;
-    orientation: number;
-    format: string;
-  };
-  processed: { width: number; height: number; format: "png" };
-  transform: {
-    operation: "exif_auto_orient";
-    exifOrientation: number;
-    resize: false;
-    crop: false;
-  };
-  warnings: string[];
 }
 export interface Job {
   id: string;
@@ -74,17 +29,6 @@ export interface Job {
   lease_token: string;
   attempts: number;
   deleting: boolean;
-}
-export class ServiceError extends Error {
-  constructor(
-    public code: string,
-    public retryable = false,
-  ) {
-    super(code);
-  }
-}
-export interface OcrProvider {
-  recognize(image: Buffer, pageId: string): Promise<OcrResult>;
 }
 export interface Repository {
   reserve(
@@ -120,7 +64,3 @@ export interface Storage {
   remove(paths: string[]): Promise<void>;
   ready(): Promise<void>;
 }
-export const REPOSITORY = Symbol("REPOSITORY"),
-  STORAGE = Symbol("STORAGE"),
-  CONFIG = Symbol("CONFIG"),
-  PROVIDER = Symbol("PROVIDER");

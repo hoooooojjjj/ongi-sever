@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ServiceError } from "./types";
+import { ServiceError } from "../../common/service-error";
 export const PROMPT_VERSION = "faithful-handwriting-ab-v1";
 export const INSTRUCTION = `당신은 손편지 이미지의 정확한 전사 담당자입니다.
 손글씨 본문과 수기로 쓴 제목·날짜·서명만 읽기 순서대로 전사하세요.

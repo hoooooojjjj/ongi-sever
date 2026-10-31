@@ -3,7 +3,7 @@
   "paths": {
     "/v1/ocr/jobs": {
       "post": {
-        "operationId": "OcrController_create",
+        "operationId": "JobsController_create",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -66,7 +66,7 @@
     },
     "/v1/ocr/jobs/{jobId}": {
       "get": {
-        "operationId": "OcrController_read",
+        "operationId": "JobsController_read",
         "parameters": [
           {
             "name": "jobId",
@@ -155,7 +155,7 @@
     },
     "/v1/ocr/jobs/{jobId}/result": {
       "get": {
-        "operationId": "OcrController_result",
+        "operationId": "JobsController_result",
         "parameters": [],
         "responses": {
           "200": {
@@ -229,7 +229,7 @@
                               "providerVersion": { "type": "string" },
                               "text": {
                                 "type": "string",
-                                "description": "Final transcription; preserves writer spelling and phrasing without summarization"
+                                "description": "Final transcription preserving writer spelling and phrasing"
                               },
                               "coordinateSpace": {
                                 "type": "string",
@@ -279,7 +279,6 @@
                               },
                               "sourceOcr": {
                                 "type": "object",
-                                "description": "Original CLOVA draft and its polygons; polygons do not align to corrected final text",
                                 "properties": {
                                   "provider": {
                                     "type": "string",
@@ -288,7 +287,7 @@
                                   "providerVersion": { "type": "string" },
                                   "text": {
                                     "type": "string",
-                                    "description": "Final transcription; preserves writer spelling and phrasing without summarization"
+                                    "description": "Original CLOVA transcription"
                                   },
                                   "coordinateSpace": {
                                     "type": "string",
@@ -336,13 +335,15 @@
                                       }
                                     }
                                   }
-                                }
+                                },
+                                "description": "Original CLOVA draft; its polygons do not align to final text"
                               },
                               "promptVersion": { "type": "string" },
                               "uncertain": {
                                 "type": "array",
                                 "items": {
                                   "type": "object",
+                                  "required": ["quote", "note"],
                                   "properties": {
                                     "quote": { "type": "string" },
                                     "note": { "type": "string" }
@@ -385,12 +386,108 @@
         "responses": { "200": { "description": "" } },
         "tags": ["Health"]
       }
+    },
+    "/v1/ocr/recognize": {
+      "post": {
+        "operationId": "OcrController_recognize",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact transcription result; not persisted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requestId",
+                    "text",
+                    "provider",
+                    "providerVersion",
+                    "quality",
+                    "warnings",
+                    "uncertain",
+                    "imageInfo"
+                  ],
+                  "properties": {
+                    "requestId": { "type": "string", "format": "uuid" },
+                    "text": {
+                      "type": "string",
+                      "description": "Final transcription preserving writer spelling and phrasing"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": ["mock", "clova", "clova_gemini"]
+                    },
+                    "providerVersion": { "type": "string" },
+                    "promptVersion": { "type": "string" },
+                    "quality": {
+                      "type": "string",
+                      "enum": [
+                        "unverified",
+                        "needs_review",
+                        "no_text_detected",
+                        "recapture_required"
+                      ]
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "uncertain": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["quote", "note"],
+                        "properties": {
+                          "quote": { "type": "string" },
+                          "note": { "type": "string" }
+                        }
+                      }
+                    },
+                    "imageInfo": {
+                      "type": "object",
+                      "description": "Original/processed dimensions, orientation and quality warnings",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing file, corrupt image or unexpected fields"
+          },
+          "401": { "description": "Missing/invalid server API key" },
+          "413": { "description": "File or pixel limit exceeded" },
+          "415": { "description": "JPEG/PNG only" },
+          "503": {
+            "description": "OCR busy or provider failure; stable sanitized code"
+          }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Recognize one image without DB/storage; one billed attempt, no automatic retry",
+        "tags": ["OCR"]
+      }
     }
   },
   "info": {
     "title": "Ongi OCR API",
-    "description": "Human-reviewed transcription support. No AI analysis or automatic replies.",
-    "version": "1.0.0",
+    "description": "Handwriting transcription with human review. Direct OCR and durable job APIs.",
+    "version": "1.1.0",
     "contact": {}
   },
   "tags": [],

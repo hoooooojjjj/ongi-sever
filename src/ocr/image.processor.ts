@@ -6,17 +6,17 @@ import {
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import sharp from "sharp";
-import { Config } from "./config";
-import { CONFIG, ImageInfo } from "./types";
+import { OcrConfig } from "./ocr.config";
+import { CONFIG } from "../common/tokens";
+import { ImageInfo } from "./ocr.types";
 @Injectable()
 export class ImageProcessor {
-  constructor(@Inject(CONFIG) private c: Config) {}
+  constructor(@Inject(CONFIG) private c: OcrConfig) {}
   async prepare(
-    file: Express.Multer.File,
+    b: Buffer,
   ): Promise<{ original: Buffer; processed: Buffer; info: ImageInfo }> {
-    if (!file.buffer.length || file.size > this.c.MAX_FILE_BYTES)
+    if (!b.length || b.length > this.c.MAX_FILE_BYTES)
       throw new PayloadTooLargeException("FILE_SIZE_LIMIT");
-    const b = file.buffer;
     const png = b
       .subarray(0, 8)
       .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
