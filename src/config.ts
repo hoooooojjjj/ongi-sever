@@ -11,7 +11,15 @@ const schema = z.object({
     .string()
     .regex(/^[a-z0-9-]+$/)
     .default("ocr-private"),
-  OCR_PROVIDER: z.enum(["mock", "clova"]).default("mock"),
+  OCR_PROVIDER: z
+    .enum(["mock", "clova", "clova_gemini"])
+    .default("clova_gemini"),
+  GEMINI_API_KEY: z.string().default(""),
+  GEMINI_MODEL: z
+    .literal("gemini-3.5-flash-lite")
+    .default("gemini-3.5-flash-lite"),
+  GEMINI_TIMEOUT_MS: integer(60000, 100, 60000),
+  GEMINI_MAX_OUTPUT_TOKENS: integer(4096, 256, 8192),
   CLOVA_INVOKE_URL: z.string().default(""),
   CLOVA_SECRET: z.string().default(""),
   CLOVA_TIMEOUT_MS: integer(30000, 100, 60000),
@@ -56,7 +64,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     new Set(Object.values(keys)).size !== Object.keys(keys).length
   )
     throw new Error("API_KEYS must be nonempty and unique");
-  if (c.OCR_PROVIDER === "clova") {
+  if (c.OCR_PROVIDER !== "mock") {
     let u: URL;
     try {
       u = new URL(c.CLOVA_INVOKE_URL);
@@ -74,6 +82,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       !c.CLOVA_SECRET
     )
       throw new Error("CLOVA General OCR HTTPS invoke URL and secret required");
+  }
+  if (c.OCR_PROVIDER === "clova_gemini") {
+    if (!c.GEMINI_API_KEY.trim())
+      throw new Error("GEMINI_API_KEY required for clova_gemini");
+    if (
+      c.LEASE_SECONDS * 1000 <
+      c.CLOVA_TIMEOUT_MS + c.GEMINI_TIMEOUT_MS + 15000
+    )
+      throw new Error(
+        "LEASE_SECONDS must cover CLOVA + Gemini timeouts plus 15 seconds",
+      );
   }
   return { ...c, keys };
 }

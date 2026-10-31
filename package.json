@@ -14,7 +14,14 @@
     "openapi": "node --import tsx scripts/openapi.ts",
     "cleanup": "node --import tsx scripts/cleanup.ts",
     "format": "prettier --write src test scripts docs README.md package.json tsconfig.json",
-    "format:check": "prettier --check src test scripts docs README.md package.json tsconfig.json"
+    "format:check": "prettier --check src test scripts docs README.md package.json tsconfig.json",
+    "eval:init": "node --import tsx scripts/evaluation/cli.ts init",
+    "eval:plan": "node --import tsx scripts/evaluation/cli.ts plan",
+    "eval:run": "node --import tsx scripts/evaluation/cli.ts run",
+    "eval:score": "node --import tsx scripts/evaluation/cli.ts score",
+    "eval:typecheck": "tsc -p tsconfig.evaluation.json",
+    "eval:references": "node --import tsx scripts/evaluation/cli.ts references",
+    "eval:approve": "node --import tsx scripts/evaluation/cli.ts approve"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

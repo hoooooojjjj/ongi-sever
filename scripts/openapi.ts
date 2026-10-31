@@ -8,6 +8,7 @@ import { loadConfig } from "../src/config";
     SUPABASE_URL: "https://example.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "not-a-real-key",
     WORKER_ENABLED: "false",
+    OCR_PROVIDER: "mock",
   });
   const { app, doc } = await createApp(c, { logger: false });
   writeFileSync(

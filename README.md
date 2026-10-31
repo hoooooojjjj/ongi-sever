@@ -15,17 +15,17 @@ npm test
 npm run openapi
 ```
 
-**일반 서버 실행은 `OCR_PROVIDER=mock`이어도 Supabase가 필요합니다.** Mock은 OCR 공급자만 교체하며, 작업·이미지 영속성은 동일하게 유지합니다. 실제 Supabase·CLOVA 연결 및 손글씨 인식 정확도는 비밀키가 없어 미검증입니다.
+**일반 서버 실행은 `OCR_PROVIDER=mock`이어도 Supabase가 필요합니다.** Mock은 OCR 공급자만 교체하며, 작업·이미지 영속성은 동일하게 유지합니다. 8장 개발 사진으로 Gemini 단독/결합을 비교했습니다. 사람 정답 검수 전이라 정확도 수치는 산출하지 않았습니다.
 
 ## 처음 실행하기: 호스팅 개발용 Supabase 권장
 
 1. Supabase에서 개발 프로젝트를 준비합니다. 프로젝트 URL과 서버 전용 service_role 또는 secret 키를 확인합니다. 계정 생성·비용 승인은 사용자가 수행합니다.
-2. SQL Editor에서 `supabase/migrations/202610310001_ocr.sql` 전체를 **한 번** 실행합니다. OCR 테이블/RPC와 `ocr-private` 버킷을 만듭니다. 파일은 마이그레이션 이력용이며 반복 실행 스크립트가 아닙니다.
+2. SQL Editor에서 `supabase/migrations/202610310001_ocr.sql`, `supabase/migrations/202610310002_clova_gemini.sql` 순서로 각각 **한 번** 실행합니다. 기존 프로젝트는 두 번째 파일만 실행합니다. OCR 테이블/RPC와 `ocr-private` 버킷을 만듭니다. 파일은 마이그레이션 이력용이며 반복 실행 스크립트가 아닙니다.
 3. Storage 콘솔에서 버킷이 **Private**, 허용 MIME이 `image/jpeg,image/png`, 파일 크기 제한이 10 MiB인지 확인합니다. OCR 버킷에 anon/authenticated 공개 정책을 추가하지 마세요. 기존 프로젝트에서는 광범위한 `storage.objects` 정책이 OCR 버킷까지 허용하지 않는지 확인합니다. 전용 개발 프로젝트를 권장합니다.
 4. 아래 명령으로 `.env`를 만들고 URL·서버 키·API 키를 편집합니다.
 
 ```bash
-cp .env.example .env
+# 아래 환경변수 예시를 참고해 .env 편집 (기존 파일의 키는 유지)
 # API_KEYS에 쓸 비밀키 생성 예시 (출력값은 .env에만 저장)
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 # .env 편집 후
@@ -61,19 +61,33 @@ Swagger: [로컬 문서](http://localhost:3000/docs), JSON: [로컬 OpenAPI](htt
 
 로컬 Supabase는 선택 사항입니다. 이미 Supabase CLI/Docker를 쓰는 팀은 로컬 프로젝트에서 같은 마이그레이션을 적용하고 로컬 URL·서버 키로 연결할 수 있습니다. 이 저장소는 로컬 Supabase 실행을 전제로 하지 않습니다.
 
-## CLOVA 실제 연결
+## 기본 처리: CLOVA + Gemini
 
 NAVER Cloud에서 **General OCR** 도메인을 생성하고 한국어 및 API Gateway 연동을 설정합니다. OCR Builder에서 발급한 **`/general`로 끝나는 Invoke URL 전체**와 Secret Key를 서버에 설정합니다.
 
 ```dotenv
-OCR_PROVIDER=clova
+OCR_PROVIDER=clova_gemini
+GEMINI_API_KEY=YOUR_SERVER_ONLY_GEMINI_KEY
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_TIMEOUT_MS=60000
+GEMINI_MAX_OUTPUT_TOKENS=4096
 CLOVA_INVOKE_URL=https://YOUR_ENDPOINT.apigw.ntruss.com/custom/v1/YOUR_DOMAIN/YOUR_SECRET_PATH/general
 CLOVA_SECRET=YOUR_OCR_SECRET
 ```
 
-서버를 재시작한 뒤 **새 Idempotency-Key**로 합성 손편지를 접수합니다. 기존 작업은 생성 당시 공급자에 고정되며 해당 공급자로 설정된 Worker만 가져갑니다. 공급자 모드를 바꾸어도 기존 결과를 Mock/실제로 재해석하지 않습니다.
+**기존 DB는 먼저 [추가 SQL](supabase/migrations/202610310002_clova_gemini.sql)을 SQL Editor에서 한 번 실행해야 합니다.**
 
-서버가 V2·ko JSON 요청에 PNG Base64 데이터를 넣어 페이지별로 전송하고 `X-OCR-SECRET` 헤더를 사용합니다. 공개 이미지 URL을 만들지 않습니다. URL은 설정된 NAVER API Gateway HTTPS 주소만 허용하고 리다이렉트를 거부합니다. 공급자 실패 시 Mock으로 대체하지 않습니다. 호출 timeout은 기본 30초입니다.
+페이지마다 CLOVA로 초안을 추출하고, 같은 OCR용 PNG 이미지와 초안을 Gemini에 함께 보내 최종 전사문을 만듭니다. 모델은 비용을 제한하기 위해 `gemini-3.5-flash-lite`로 고정합니다. 이미지와 OCR 초안은 전사 데이터로만 취급하며 요약·윤문을 요청하지 않습니다.
+
+`result.text`는 최종문, `result.sourceOcr`는 CLOVA 초안과 원래 좌표, `result.uncertain`은 모델이 보고한 불확실 구간입니다. 최종문 `regions`는 줄 단위이며 `vertices: []`, `confidence: null`입니다. 최종문과 초안의 좌표를 연결해 사용하지 마세요. 모든 결합 결과는 `needs_review`이며 확실하다고 보고한 구간도 오독이 있을 수 있습니다.
+
+Gemini가 실패하거나 응답이 잘리면 완료로 위장하지 않고 `GEMINI_*` 오류로 기존 재시도/실패 흐름을 따릅니다. 임시 429/5xx/네트워크/timeout만 재시도하며 잘림·인증·잘못된 출력은 즉시 실패합니다. 각 페이지 시도마다 CLOVA와 Gemini를 한 번씩 호출하므로 Gemini 실패 후 작업 재시도 시 CLOVA 비용도 다시 발생할 수 있습니다. 완료된 페이지는 다시 처리하지 않습니다. 단계 중간의 체크포인트는 저장하지 않습니다.
+
+`LEASE_SECONDS`는 두 timeout 합계보다 15초 이상 길어야 합니다(기본 120초, 30초+60초). 이 조건을 시작 시 검증합니다. `OCR_PROVIDER=mock`은 합성 테스트, `OCR_PROVIDER=clova`는 기존 작업 처리/비교용으로 명시해서 사용할 수 있습니다. 기본값은 `clova_gemini`입니다.
+
+서버를 재시작한 뒤 **새 Idempotency-Key**로 손편지를 접수합니다. 기존 작업은 생성 당시 공급자에 고정되며 해당 공급자로 설정된 Worker만 가져갑니다. 공급자 모드를 바꾸어도 기존 결과를 Mock/실제로 재해석하지 않습니다.
+
+서버가 V2·ko JSON 요청에 PNG Base64 데이터를 넣어 페이지별로 전송하고 `X-OCR-SECRET` 헤더를 사용합니다. 공개 이미지 URL을 만들지 않습니다. URL은 설정된 NAVER API Gateway HTTPS 주소만 허용하고 리다이렉트를 거부합니다. 공급자 실패 시 Mock으로 대체하지 않습니다. CLOVA timeout은 기본 30초, Gemini는 60초입니다.
 
 공식 문서 확인일 2026-10-31: [General OCR 요청·응답](https://api.ncloud-docs.com/docs/en/ai-application-service-ocr-ocr), [인증·오류 코드](https://api.ncloud-docs.com/docs/en/ai-application-service-ocr), [서비스 전제·호출 권장량](https://guide.ncloud-docs.com/docs/en/clovaocr-spec). 문서의 1회 1이미지·50MB 한도보다 엄격한 자체 10MiB 제한을 사용합니다. 계정당 권장 호출량 1tps를 고려해 프로세스 내 호출 간격을 기본 1100ms로 두었습니다. **초기 운영은 Worker 하나**를 권장합니다. 여러 프로세스 간 전역 호출 속도 제어는 별도 구현이 필요합니다.
 
@@ -84,7 +98,8 @@ CLOVA_SECRET=YOUR_OCR_SECRET
 - `src/http.ts`: API 키 Guard, multipart 컨트롤러, 민감 상세를 제외한 오류 응답, health.
 - `src/jobs.ts`: 입력·페이지 대응 규칙 검증, 요청 해시, 원자적 접수, 소유자별 조회.
 - `src/image.ts`: Sharp 실제 디코딩, EXIF 방향 적용, 별도 PNG, 품질 경고.
-- `src/providers.ts`: 공통 인터페이스의 CLOVA/Mock 공급자, 원문 그대로 정규화.
+- `src/providers.ts`: CLOVA 초안 + Gemini 이미지 기반 전사 및 테스트용 Mock.
+- `src/gemini.ts`: 서비스·평가 공용 Gemini 요청/검증 클라이언트와 전사 프롬프트.
 - `src/supabase.ts`: 서버 전용 DB/Storage 어댑터, manifest 기반 정리.
 - `src/worker.ts`: HTTP와 분리된 폴링 처리, 재시도, 임대 소유권 확인.
 - `src/maintenance.ts`: Worker 활성 시 60초마다 보관 만료·실패 업로드 정리.
@@ -103,7 +118,7 @@ JPEG·PNG만 지원하며 HEIC·PDF·다중 프레임 입력은 거부합니다.
 
 좌표는 **OCR용 PNG의 좌상단 원점, 픽셀 단위**입니다. 원본 크기·EXIF orientation(1–8, 반사 포함)·처리 후 크기와 `exif_auto_orient` 변환 정보를 보존합니다. 크기 변경·crop은 없습니다. 프런트엔드는 처리 PNG 좌표계를 쓰거나 EXIF 역변환으로 원본 좌표를 계산해야 합니다. 원본 보기와 하이라이팅 UI·변환 함수는 이번 범위에 없습니다.
 
-낮은 해상도, 축소한 grayscale 영상의 Laplacian 분산, 극단적 명암 비율로 경고만 만듭니다. 빈 종이·균일 배경도 흐림/노출 경고를 유발할 수 있어 실측 정확도를 주장하지 않습니다. 이 값은 정답 확률이나 내용 판정이 아닙니다. 기울기·원근·종이 경계·그림자 보정, 흑백화·노이즈 제거는 미지원입니다. 품질 검사에 쓰는 축소·grayscale은 실제 OCR 입력에 적용하지 않습니다. 기본값은 `.env.example`에 있고 운영 전 합성 손편지로 조정해야 합니다.
+낮은 해상도, 축소한 grayscale 영상의 Laplacian 분산, 극단적 명암 비율로 경고만 만듭니다. 빈 종이·균일 배경도 흐림/노출 경고를 유발할 수 있어 실측 정확도를 주장하지 않습니다. 이 값은 정답 확률이나 내용 판정이 아닙니다. 기울기·원근·종이 경계·그림자 보정, 흑백화·노이즈 제거는 미지원입니다. 품질 검사에 쓰는 축소·grayscale은 실제 OCR 입력에 적용하지 않습니다. 기본값은 `src/config.ts`에 있고 운영 전 합성 손편지로 조정해야 합니다.
 
 ## 보관·삭제·보안 운영
 
@@ -123,3 +138,7 @@ RLS를 활성화하고 anon/authenticated의 테이블·RPC 접근을 취소했�
 ## 다음 단계
 
 [API 인수인계](docs/API.md), [평가 절차](docs/EVALUATION.md), [검증 기록](docs/VERIFICATION.md)을 참고하세요. 운영 Supabase에서 동시 DB 세션·Storage 실패/정리·CLOVA 계약 테스트를 우선 수행하고, 모의 손편지 평가 후 품질 기준을 보정합니다. 이후 로그인/권한, 운영 모니터링, 동의·보관 정책을 정리한 다음 분석 기능을 추가합니다. 분석은 반드시 `(jobId, resultVersion, pageId, regionId)`를 입력으로 참조하고 전사 수정 시 새로운 버전을 만들어 이전 분석을 최신으로 보이지 않게 해야 합니다. 현재는 전사 수정 API나 분석 결과를 반환하지 않습니다.
+
+## Gemini와 CLOVA 결합 비교 평가
+
+Gemini 단독/결합 평가 도구를 추가했습니다. 현재 기본값은 Flash-Lite로 사진 2장 × 각 1회이며, 결과를 본 뒤 8장 반복 비교로 확장합니다. 평가 명령은 서비스 작업을 만들지 않으며, 평가 원문·결과는 `evaluation/private`에 보관합니다. 서비스는 위 결합 파이프라인을 기본으로 사용합니다. 준비·키 설정·실행·정답 검토·채점은 [Gemini 평가 안내](docs/GEMINI_EVALUATION.md)를 참고하세요. 실제 정확도 평가는 외부 API 실행과 정답 검토 후에만 가능합니다.

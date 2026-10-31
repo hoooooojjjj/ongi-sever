@@ -7,3 +7,7 @@ coverage/
 fixtures/
 *.log
 .DS_Store
+
+# Private evaluation images, references, responses and reports
+evaluation/private/
+dist-evaluation/

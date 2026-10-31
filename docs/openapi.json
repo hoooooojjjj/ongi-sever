@@ -224,12 +224,12 @@
                             "properties": {
                               "provider": {
                                 "type": "string",
-                                "enum": ["mock", "clova"]
+                                "enum": ["mock", "clova", "clova_gemini"]
                               },
                               "providerVersion": { "type": "string" },
                               "text": {
                                 "type": "string",
-                                "description": "OCR text without spelling correction or summarization"
+                                "description": "Final transcription; preserves writer spelling and phrasing without summarization"
                               },
                               "coordinateSpace": {
                                 "type": "string",
@@ -274,6 +274,78 @@
                                         }
                                       }
                                     }
+                                  }
+                                }
+                              },
+                              "sourceOcr": {
+                                "type": "object",
+                                "description": "Original CLOVA draft and its polygons; polygons do not align to corrected final text",
+                                "properties": {
+                                  "provider": {
+                                    "type": "string",
+                                    "enum": ["clova"]
+                                  },
+                                  "providerVersion": { "type": "string" },
+                                  "text": {
+                                    "type": "string",
+                                    "description": "Final transcription; preserves writer spelling and phrasing without summarization"
+                                  },
+                                  "coordinateSpace": {
+                                    "type": "string",
+                                    "enum": ["processed_image_pixels"]
+                                  },
+                                  "quality": {
+                                    "type": "string",
+                                    "enum": [
+                                      "unverified",
+                                      "needs_review",
+                                      "no_text_detected",
+                                      "recapture_required"
+                                    ]
+                                  },
+                                  "warnings": {
+                                    "type": "array",
+                                    "items": { "type": "string" }
+                                  },
+                                  "regions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string" },
+                                        "text": { "type": "string" },
+                                        "confidence": {
+                                          "type": "number",
+                                          "nullable": true,
+                                          "minimum": 0,
+                                          "maximum": 1,
+                                          "description": "Provider score; not calibrated accuracy"
+                                        },
+                                        "lineBreak": { "type": "boolean" },
+                                        "needsReview": { "type": "boolean" },
+                                        "vertices": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "x": { "type": "number" },
+                                              "y": { "type": "number" }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "promptVersion": { "type": "string" },
+                              "uncertain": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "quote": { "type": "string" },
+                                    "note": { "type": "string" }
                                   }
                                 }
                               }

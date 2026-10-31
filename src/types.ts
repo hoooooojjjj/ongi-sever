@@ -9,8 +9,20 @@ export interface Region {
 export interface OcrResult {
   text: string;
   regions: Region[];
-  provider: "mock" | "clova";
+  provider: "mock" | "clova" | "clova_gemini";
   providerVersion: string;
+  promptVersion?: string;
+  uncertain?: { quote: string; note: string }[];
+  sourceOcr?: Pick<
+    OcrResult,
+    | "provider"
+    | "providerVersion"
+    | "text"
+    | "regions"
+    | "quality"
+    | "warnings"
+    | "coordinateSpace"
+  >;
   quality:
     "unverified" | "needs_review" | "no_text_detected" | "recapture_required";
   warnings: string[];

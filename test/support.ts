@@ -20,6 +20,7 @@ export const config = (more: Record<string, string> = {}) =>
     SUPABASE_URL: "https://example.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "synthetic-test-key",
     WORKER_ENABLED: "false",
+    OCR_PROVIDER: "mock",
     ...more,
   });
 export class PgRepo implements Repository {
@@ -112,9 +113,11 @@ export async function database(path?: string) {
   await db.exec(
     `create role anon; create role authenticated; create role service_role bypassrls; create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);`,
   );
-  await db.exec(
-    readFileSync("supabase/migrations/202610310001_ocr.sql", "utf8"),
-  );
+  for (const migration of [
+    "202610310001_ocr.sql",
+    "202610310002_clova_gemini.sql",
+  ])
+    await db.exec(readFileSync(`supabase/migrations/${migration}`, "utf8"));
   return db;
 }
 export class MemoryStorage implements Storage {

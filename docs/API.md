@@ -108,3 +108,25 @@ quality는 처리 성공과 별개입니다. `unverified`는 사람이 검증하
 | 503  | DB_UNAVAILABLE, STORAGE_UPLOAD_FAILED, STORAGE_PRIVATE_BUCKET_REQUIRED                                      |
 
 작업 접수 후 공급자 오류는 조회 응답의 페이지 errorCode에 기록됩니다: PROVIDER_AUTH, PROVIDER_CONFIG_OR_INPUT, PROVIDER_QUOTA, PROVIDER_RATE_LIMIT, PROVIDER_UNAVAILABLE, PROVIDER_TIMEOUT, PROVIDER_NETWORK, PROVIDER_REJECTED, PROVIDER_RECOGNITION_ERROR/FAILED, PROVIDER_BAD_RESPONSE, STORAGE_DOWNLOAD_FAILED, WORKER_LEASE_EXHAUSTED, OCR_INTERNAL_ERROR. 일부 페이지 실패 시 결과 화면에서 실패 페이지를 반드시 표시하세요. 전체 완료 때까지 2초 이상 간격으로 상태를 조회하고 expired/404면 조회를 종료합니다.
+
+## CLOVA + Gemini 결합 결과
+
+기본 공급자는 `clova_gemini`, 파이프라인은 `clova-gemini-handwriting-v1`입니다. 기존 `mock`/`clova` 작업 결과는 변경하지 않습니다. 호출 URL·접수 형식은 동일합니다.
+
+- `result.text`: 이미지와 CLOVA 초안을 함께 보고 만든 최종 전사문.
+- `result.sourceOcr`: CLOVA 초안(`text`, `regions`, 원래 confidence·좌표 포함). 최종문과 좌표 대응을 보장하지 않습니다.
+- `result.promptVersion`: 전사 프롬프트 버전.
+- `result.uncertain`: `{quote,note}[]`, 모델 자기 보고. 빈 배열도 정확도를 보장하지 않습니다.
+- 최종 `regions`: 줄 단위, `vertices: []`, `confidence: null`, `needsReview: true`. 원문 좌표를 이 줄들에 붙이지 마세요.
+- `quality`: 결합 결과는 항상 `needs_review`(이미지 품질에 따라 Worker가 `recapture_required`로 높일 수 있음).
+- `GEMINI_TRUNCATED`, `GEMINI_INVALID_OUTPUT`, `GEMINI_AUTH` 등은 즉시 실패. timeout·네트워크·429·5xx는 기존 제한 재시도 대상.
+
+성공한 페이지의 최종문만 터미널에서 출력하려면:
+
+```bash
+curl -fsS "http://localhost:3000/v1/ocr/jobs/$ONGI_JOB_ID/result" \
+  -H "X-API-Key: $ONGI_API_KEY" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print("\n\n".join((p.get("result") or {}).get("text", "") for p in d["pages"]))'
+```
+
+처리 상태는 별도 상태 API로 확인하세요. 미완료/실패 페이지의 텍스트는 이 명령에서 빈 문자열로 표시됩니다.

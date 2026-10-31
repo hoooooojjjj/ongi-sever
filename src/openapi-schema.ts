@@ -4,11 +4,12 @@ const result: SchemaObject = {
   type: "object",
   nullable: true,
   properties: {
-    provider: { type: "string", enum: ["mock", "clova"] },
+    provider: { type: "string", enum: ["mock", "clova", "clova_gemini"] },
     providerVersion: { type: "string" },
     text: {
       type: "string",
-      description: "OCR text without spelling correction or summarization",
+      description:
+        "Final transcription; preserves writer spelling and phrasing without summarization",
     },
     coordinateSpace: { type: "string", enum: ["processed_image_pixels"] },
     quality: {
@@ -46,6 +47,27 @@ const result: SchemaObject = {
           },
         },
       },
+    },
+  },
+};
+// Reuse the CLOVA result shape without recursively nesting sourceOcr.
+result.properties!.sourceOcr = {
+  type: "object",
+  description:
+    "Original CLOVA draft and its polygons; polygons do not align to corrected final text",
+  properties: {
+    ...result.properties,
+    provider: { type: "string", enum: ["clova"] },
+  },
+};
+result.properties!.promptVersion = { type: "string" };
+result.properties!.uncertain = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      quote: { type: "string" },
+      note: { type: "string" },
     },
   },
 };

@@ -14,7 +14,7 @@ import {
   OcrProvider,
 } from "./types";
 import { client, SupabaseRepository, SupabaseStorage } from "./supabase";
-import { ClovaOcrProvider, MockOcrProvider } from "./providers";
+import { createOcrProvider } from "./providers";
 import { ImageProcessor } from "./image";
 import { JobsService } from "./jobs";
 import { OcrWorker } from "./worker";
@@ -48,11 +48,7 @@ export async function createApp(
       },
       {
         provide: PROVIDER,
-        useValue:
-          override.provider ??
-          (c.OCR_PROVIDER === "mock"
-            ? new MockOcrProvider()
-            : new ClovaOcrProvider(c)),
+        useValue: override.provider ?? createOcrProvider(c),
       },
       ImageProcessor,
       JobsService,
