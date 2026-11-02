@@ -2,12 +2,25 @@ import { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.inte
 import { z } from "zod";
 import { resultSchemas } from "./analysis.types";
 const uuid: SchemaObject = { type: "string", format: "uuid" };
-const version: SchemaObject = { type: "integer", minimum: 1 };
+const version: SchemaObject = {
+  type: "integer",
+  minimum: 1,
+  example: 1,
+  description: "OCR 결과 조회의 resultVersion",
+};
 export const preRequestSchema: SchemaObject = {
   type: "object",
   additionalProperties: false,
   required: ["ocrJobId", "resultVersion"],
-  properties: { ocrJobId: uuid, resultVersion: version },
+  properties: {
+    ocrJobId: {
+      ...uuid,
+      example: "11111111-1111-4111-8111-111111111111",
+      description:
+        "완료된 incoming_letter OCR 작업의 jobId. 단일 테스트 requestId는 사용할 수 없습니다.",
+    },
+    resultVersion: version,
+  },
 };
 export const postRequestSchema: SchemaObject = {
   type: "object",
@@ -19,9 +32,17 @@ export const postRequestSchema: SchemaObject = {
     "originalResultVersion",
   ],
   properties: {
-    replyOcrJobId: uuid,
+    replyOcrJobId: {
+      ...uuid,
+      example: "22222222-2222-4222-8222-222222222222",
+      description: "완료된 reply_letter OCR 작업의 jobId",
+    },
     replyResultVersion: version,
-    originalOcrJobId: uuid,
+    originalOcrJobId: {
+      ...uuid,
+      example: "11111111-1111-4111-8111-111111111111",
+      description: "원 사연의 incoming_letter OCR 작업 jobId",
+    },
     originalResultVersion: version,
   },
 };
@@ -106,3 +127,51 @@ export const analysisJobSchema: SchemaObject = {
     },
   },
 };
+
+// Synthetic examples only; no real transcript, credential or operational AI judgment.
+export function blockedExample(
+  mode: "pre_reply" | "post_reply",
+  includeReused = true,
+) {
+  const task = {
+    status: "blocked",
+    result: null,
+    reasonCode: "GUIDELINE_NOT_CONFIGURED",
+    errorCode: null,
+    attempts: 0,
+    analyzer: null,
+    startedAt: null,
+    completedAt: "2026-11-02T00:00:00.000Z",
+  };
+  return {
+    analysisJobId: "33333333-3333-4333-8333-333333333333",
+    ...(includeReused ? { reused: false } : {}),
+    mode,
+    status: "blocked",
+    isCurrent: true,
+    createdAt: "2026-11-02T00:00:00.000Z",
+    expiresAt: "2026-11-09T00:00:00.000Z",
+    inputs: [
+      {
+        role: "incoming",
+        ocrJobId: "11111111-1111-4111-8111-111111111111",
+        resultVersion: 1,
+        contentHash: "0".repeat(64),
+      },
+      ...(mode === "post_reply"
+        ? [
+            {
+              role: "reply",
+              ocrJobId: "22222222-2222-4222-8222-222222222222",
+              resultVersion: 1,
+              contentHash: "0".repeat(64),
+            },
+          ]
+        : []),
+    ],
+    analyses:
+      mode === "pre_reply"
+        ? { risk: task, replyNecessity: task }
+        : { rewrite: task },
+  };
+}

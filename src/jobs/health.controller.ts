@@ -3,10 +3,10 @@ import {
   AnalysisRepository,
 } from "../analysis/analysis.types";
 import { Controller, Get, Inject } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiTags, ApiOperation } from "@nestjs/swagger";
 import { REPOSITORY, STORAGE } from "../common/tokens";
 import { Repository, Storage } from "./jobs.types";
-@ApiTags("Health")
+@ApiTags("상태 확인")
 @Controller("health")
 export class HealthController {
   constructor(
@@ -14,10 +14,14 @@ export class HealthController {
     @Inject(STORAGE) private storage: Storage,
     @Inject(ANALYSIS_REPOSITORY) private analysis: AnalysisRepository,
   ) {}
-  @Get("live") live() {
+  @Get("live")
+  @ApiOperation({ summary: "프로세스 상태 확인" })
+  live() {
     return { status: "ok" };
   }
-  @Get("ready") async ready() {
+  @Get("ready")
+  @ApiOperation({ summary: "DB·Private 버킷·분석 테이블 준비 상태 확인" })
+  async ready() {
     await Promise.all([
       this.repo.ready(),
       this.storage.ready(),

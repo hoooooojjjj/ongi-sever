@@ -29,10 +29,11 @@ import {
 } from "./analysis.service";
 import {
   analysisJobSchema,
+  blockedExample,
   preRequestSchema,
   postRequestSchema,
 } from "./analysis.schema";
-@ApiTags("Analysis")
+@ApiTags("편지 분석")
 @ApiSecurity("apiKey")
 @ApiResponse({ status: 401, description: "Missing/invalid server API key" })
 @ApiResponse({ status: 503, description: "Database temporarily unavailable" })
@@ -45,14 +46,32 @@ export class AnalysisController {
   @Post("pre-reply")
   @HttpCode(202)
   @ApiOperation({
-    summary:
-      "Submit independent risk and reply-necessity analyses; unconfigured guides are blocked",
+    summary: "답장 전 분석 접수",
+    description:
+      "완료된 고민 편지 OCR을 참조합니다. 고위험 신호(risk)와 답장 필요성(replyNecessity)은 각각 독립된 결과를 반환합니다. 가이드 미등록 시 두 결과 모두 blocked입니다. 예시 UUID를 실제 OCR 작업 ID로 교체하세요.",
   })
   @ApiBody({ schema: preRequestSchema })
   @ApiResponse({
     status: 202,
-    description: "Durably accepted or reused",
-    schema: analysisJobSchema,
+    description: "분석 접수 또는 기존 작업 재사용",
+    content: {
+      "application/json": {
+        schema: analysisJobSchema,
+        examples: {
+          guideMissing: {
+            summary: "현재 가이드 미등록 상태",
+            value: blockedExample("pre_reply"),
+          },
+        },
+      },
+    },
+    headers: {
+      Location: { description: "결과 조회 경로", schema: { type: "string" } },
+      "Retry-After": {
+        description: "실행/대기 작업이 있을 때만 반환",
+        schema: { type: "string", example: "2" },
+      },
+    },
   })
   @ApiResponse({
     status: 400,
@@ -76,14 +95,25 @@ export class AnalysisController {
   @Post("post-reply")
   @HttpCode(202)
   @ApiOperation({
-    summary:
-      "Submit rewrite review for a reply and original transcript version",
+    summary: "답장 후 재작성 검수 접수",
+    description:
+      "완료된 답장과 원 사연 OCR의 ID·버전을 입력합니다. 현재 rewrite 가이드는 미등록이므로 blocked를 반환합니다. 통과·반려를 자동 확정하지 않습니다. 예시 UUID를 실제 작업 ID로 교체하세요.",
   })
   @ApiBody({ schema: postRequestSchema })
   @ApiResponse({
     status: 202,
-    description: "Durably accepted or reused",
-    schema: analysisJobSchema,
+    description: "재작성 검수 접수 또는 기존 작업 재사용",
+    content: {
+      "application/json": {
+        schema: analysisJobSchema,
+        examples: {
+          guideMissing: {
+            summary: "현재 가이드 미등록 상태",
+            value: blockedExample("post_reply"),
+          },
+        },
+      },
+    },
   })
   @ApiResponse({
     status: 400,
@@ -117,11 +147,35 @@ export class AnalysisController {
     return result;
   }
   @Get("jobs/:analysisJobId")
-  @ApiParam({ name: "analysisJobId", format: "uuid" })
+  @ApiOperation({
+    summary: "분석별 진행 상태와 결과 조회",
+    description:
+      "접수 응답의 analysisJobId를 입력하세요. isCurrent=false이면 입력 또는 분석 기준이 바뀐 과거 결과입니다.",
+  })
+  @ApiParam({
+    name: "analysisJobId",
+    format: "uuid",
+    example: "33333333-3333-4333-8333-333333333333",
+    description: "분석 접수 응답의 analysisJobId",
+  })
   @ApiResponse({
     status: 200,
-    description: "Per-analysis results with freshness metadata",
-    schema: analysisJobSchema,
+    description: "분석별 상태·결과·최신 여부",
+    content: {
+      "application/json": {
+        schema: analysisJobSchema,
+        examples: {
+          pre: {
+            summary: "답장 전 분석 — 가이드 미등록",
+            value: blockedExample("pre_reply", false),
+          },
+          post: {
+            summary: "답장 후 검수 — 가이드 미등록",
+            value: blockedExample("post_reply", false),
+          },
+        },
+      },
+    },
   })
   @ApiResponse({
     status: 404,

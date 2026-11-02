@@ -21,7 +21,7 @@ import { ApiKeyGuard } from "../common/api-key.guard";
 import { recognitionSchema } from "./ocr.schema";
 import { OcrService } from "./ocr.service";
 
-@ApiTags("OCR")
+@ApiTags("OCR 단일 테스트")
 @ApiSecurity("apiKey")
 @UseGuards(ApiKeyGuard)
 @Controller("v1/ocr")
@@ -31,8 +31,9 @@ export class OcrController {
   @Post("recognize")
   @HttpCode(200)
   @ApiOperation({
-    summary:
-      "Recognize one image without DB/storage; one billed attempt, no automatic retry",
+    summary: "사진 한 장에서 텍스트 추출",
+    description:
+      "JPEG/PNG 한 장을 file 필드로 선택합니다. DB에 저장하지 않으며 자동 재시도하지 않습니다. 반환된 requestId는 분석 API의 ocrJobId로 사용할 수 없습니다.",
   })
   @ApiConsumes("multipart/form-data")
   @ApiBody({
@@ -44,7 +45,7 @@ export class OcrController {
   })
   @ApiResponse({
     status: 200,
-    description: "Compact transcription result; not persisted",
+    description: "최종 전사문과 품질 정보 (저장하지 않음)",
     schema: recognitionSchema,
   })
   @ApiResponse({

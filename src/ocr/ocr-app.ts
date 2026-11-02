@@ -6,7 +6,7 @@ import { configureHttp } from "../http-setup";
 import { OcrConfig } from "./ocr.config";
 import { OcrModule } from "./ocr.module";
 import { OcrProvider } from "./ocr.types";
-@ApiTags("Health")
+@ApiTags("상태 확인")
 @Controller("health")
 class OcrHealthController {
   @Get("live") live() {
@@ -14,8 +14,7 @@ class OcrHealthController {
   }
   @Get("ready")
   @ApiOperation({
-    summary:
-      "OCR-only configuration is loaded; no DB/storage/provider network probe",
+    summary: "OCR 단독 모드 준비 상태 (DB·공급자 네트워크 검사는 하지 않음)",
   })
   ready() {
     return { status: "ok", mode: "ocr_only" };
@@ -34,5 +33,5 @@ export async function createOcrApp(
     logger: override.logger === false ? false : ["error", "warn", "log"],
     bodyParser: false,
   });
-  return configureHttp(app);
+  return configureHttp(app, "ocr");
 }

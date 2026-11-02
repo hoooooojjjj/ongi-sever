@@ -3,14 +3,15 @@
   "paths": {
     "/v1/ocr/jobs": {
       "post": {
+        "description": "metadata의 pageIds[i]가 i번째 files에 대응합니다. 기본 예시는 사진 한 장입니다. 답장 등록은 documentType을 reply_letter로 바꾸세요. 완료된 jobId와 resultVersion을 분석 API에 사용합니다.",
         "operationId": "JobsController_create",
         "parameters": [
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "1–128 printable ASCII characters, scoped to API principal",
+            "description": "새 편지/다른 사진에는 새 키를 입력하세요. 동일 요청과 키를 재사용하면 기존 작업을 반환합니다.",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": { "type": "string", "example": "swagger-letter-001" }
           }
         ],
         "requestBody": {
@@ -23,7 +24,7 @@
                 "properties": {
                   "metadata": {
                     "type": "string",
-                    "example": "{\"documentId\":\"letter-001\",\"documentType\":\"incoming_letter\",\"pageIds\":[\"front\",\"back\"]}"
+                    "example": "{\"documentId\":\"letter-001\",\"documentType\":\"incoming_letter\",\"pageIds\":[\"front\"]}"
                   },
                   "files": {
                     "type": "array",
@@ -36,7 +37,7 @@
         },
         "responses": {
           "202": {
-            "description": "Durably accepted",
+            "description": "영속 접수 완료 (아직 OCR 처리 중일 수 있음)",
             "content": {
               "application/json": {
                 "schema": {
@@ -53,15 +54,15 @@
           "400": { "description": "Invalid metadata or corrupt image" },
           "401": { "description": "Missing/invalid server API key" },
           "409": {
-            "description": "Idempotency conflict, concurrent upload, or deletion in progress"
+            "description": "동일 키의 다른 요청, 업로드 진행 중, 또는 삭제 중"
           },
           "413": { "description": "File/page/pixel limits exceeded" },
           "415": { "description": "JPEG/PNG only" },
           "503": { "description": "Database or storage unavailable" }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Persist a multi-page OCR job; pageIds[i] maps to files[i]",
-        "tags": ["OCR"]
+        "summary": "편지 OCR 작업 생성",
+        "tags": ["OCR 작업"]
       }
     },
     "/v1/ocr/jobs/{jobId}": {
@@ -149,8 +150,8 @@
           }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Get processing status and ordered page summaries",
-        "tags": ["OCR"]
+        "summary": "OCR 진행 상태 조회",
+        "tags": ["OCR 작업"]
       }
     },
     "/v1/ocr/jobs/{jobId}/result": {
@@ -367,8 +368,8 @@
           }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Get versioned OCR results (also returns pending/partial states)",
-        "tags": ["OCR"]
+        "summary": "페이지별 OCR 결과 조회",
+        "tags": ["OCR 작업"]
       }
     },
     "/health/live": {
@@ -376,7 +377,8 @@
         "operationId": "HealthController_live",
         "parameters": [],
         "responses": { "200": { "description": "" } },
-        "tags": ["Health"]
+        "summary": "프로세스 상태 확인",
+        "tags": ["상태 확인"]
       }
     },
     "/health/ready": {
@@ -384,11 +386,13 @@
         "operationId": "HealthController_ready",
         "parameters": [],
         "responses": { "200": { "description": "" } },
-        "tags": ["Health"]
+        "summary": "DB·Private 버킷·분석 테이블 준비 상태 확인",
+        "tags": ["상태 확인"]
       }
     },
     "/v1/ocr/recognize": {
       "post": {
+        "description": "JPEG/PNG 한 장을 file 필드로 선택합니다. DB에 저장하지 않으며 자동 재시도하지 않습니다. 반환된 requestId는 분석 API의 ocrJobId로 사용할 수 없습니다.",
         "operationId": "OcrController_recognize",
         "parameters": [],
         "requestBody": {
@@ -407,7 +411,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact transcription result; not persisted",
+            "description": "최종 전사문과 품질 정보 (저장하지 않음)",
             "content": {
               "application/json": {
                 "schema": {
@@ -479,12 +483,13 @@
           }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Recognize one image without DB/storage; one billed attempt, no automatic retry",
-        "tags": ["OCR"]
+        "summary": "사진 한 장에서 텍스트 추출",
+        "tags": ["OCR 단일 테스트"]
       }
     },
     "/v1/analysis/pre-reply": {
       "post": {
+        "description": "완료된 고민 편지 OCR을 참조합니다. 고위험 신호(risk)와 답장 필요성(replyNecessity)은 각각 독립된 결과를 반환합니다. 가이드 미등록 시 두 결과 모두 blocked입니다. 예시 UUID를 실제 OCR 작업 ID로 교체하세요.",
         "operationId": "AnalysisController_pre",
         "parameters": [],
         "requestBody": {
@@ -496,8 +501,18 @@
                 "additionalProperties": false,
                 "required": ["ocrJobId", "resultVersion"],
                 "properties": {
-                  "ocrJobId": { "type": "string", "format": "uuid" },
-                  "resultVersion": { "type": "integer", "minimum": 1 }
+                  "ocrJobId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "11111111-1111-4111-8111-111111111111",
+                    "description": "완료된 incoming_letter OCR 작업의 jobId. 단일 테스트 requestId는 사용할 수 없습니다."
+                  },
+                  "resultVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1,
+                    "description": "OCR 결과 조회의 resultVersion"
+                  }
                 }
               }
             }
@@ -505,7 +520,7 @@
         },
         "responses": {
           "202": {
-            "description": "Durably accepted or reused",
+            "description": "분석 접수 또는 기존 작업 재사용",
             "content": {
               "application/json": {
                 "schema": {
@@ -541,7 +556,12 @@
                             "enum": ["incoming", "reply"]
                           },
                           "ocrJobId": { "type": "string", "format": "uuid" },
-                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "resultVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 1,
+                            "description": "OCR 결과 조회의 resultVersion"
+                          },
                           "contentHash": { "type": "string" }
                         }
                       }
@@ -972,7 +992,61 @@
                       }
                     }
                   }
+                },
+                "examples": {
+                  "guideMissing": {
+                    "summary": "현재 가이드 미등록 상태",
+                    "value": {
+                      "analysisJobId": "33333333-3333-4333-8333-333333333333",
+                      "reused": false,
+                      "mode": "pre_reply",
+                      "status": "blocked",
+                      "isCurrent": true,
+                      "createdAt": "2026-11-02T00:00:00.000Z",
+                      "expiresAt": "2026-11-09T00:00:00.000Z",
+                      "inputs": [
+                        {
+                          "role": "incoming",
+                          "ocrJobId": "11111111-1111-4111-8111-111111111111",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        }
+                      ],
+                      "analyses": {
+                        "risk": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
+                        },
+                        "replyNecessity": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
+                        }
+                      }
+                    }
+                  }
                 }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "결과 조회 경로",
+                "schema": { "type": "string" }
+              },
+              "Retry-After": {
+                "description": "실행/대기 작업이 있을 때만 반환",
+                "schema": { "type": "string", "example": "2" }
               }
             }
           },
@@ -983,12 +1057,13 @@
           "503": { "description": "Database temporarily unavailable" }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Submit independent risk and reply-necessity analyses; unconfigured guides are blocked",
-        "tags": ["Analysis"]
+        "summary": "답장 전 분석 접수",
+        "tags": ["편지 분석"]
       }
     },
     "/v1/analysis/post-reply": {
       "post": {
+        "description": "완료된 답장과 원 사연 OCR의 ID·버전을 입력합니다. 현재 rewrite 가이드는 미등록이므로 blocked를 반환합니다. 통과·반려를 자동 확정하지 않습니다. 예시 UUID를 실제 작업 ID로 교체하세요.",
         "operationId": "AnalysisController_post",
         "parameters": [],
         "requestBody": {
@@ -1005,10 +1080,30 @@
                   "originalResultVersion"
                 ],
                 "properties": {
-                  "replyOcrJobId": { "type": "string", "format": "uuid" },
-                  "replyResultVersion": { "type": "integer", "minimum": 1 },
-                  "originalOcrJobId": { "type": "string", "format": "uuid" },
-                  "originalResultVersion": { "type": "integer", "minimum": 1 }
+                  "replyOcrJobId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "22222222-2222-4222-8222-222222222222",
+                    "description": "완료된 reply_letter OCR 작업의 jobId"
+                  },
+                  "replyResultVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1,
+                    "description": "OCR 결과 조회의 resultVersion"
+                  },
+                  "originalOcrJobId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "11111111-1111-4111-8111-111111111111",
+                    "description": "원 사연의 incoming_letter OCR 작업 jobId"
+                  },
+                  "originalResultVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1,
+                    "description": "OCR 결과 조회의 resultVersion"
+                  }
                 }
               }
             }
@@ -1016,7 +1111,7 @@
         },
         "responses": {
           "202": {
-            "description": "Durably accepted or reused",
+            "description": "재작성 검수 접수 또는 기존 작업 재사용",
             "content": {
               "application/json": {
                 "schema": {
@@ -1052,7 +1147,12 @@
                             "enum": ["incoming", "reply"]
                           },
                           "ocrJobId": { "type": "string", "format": "uuid" },
-                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "resultVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 1,
+                            "description": "OCR 결과 조회의 resultVersion"
+                          },
                           "contentHash": { "type": "string" }
                         }
                       }
@@ -1479,6 +1579,46 @@
                               "nullable": true
                             }
                           }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "guideMissing": {
+                    "summary": "현재 가이드 미등록 상태",
+                    "value": {
+                      "analysisJobId": "33333333-3333-4333-8333-333333333333",
+                      "reused": false,
+                      "mode": "post_reply",
+                      "status": "blocked",
+                      "isCurrent": true,
+                      "createdAt": "2026-11-02T00:00:00.000Z",
+                      "expiresAt": "2026-11-09T00:00:00.000Z",
+                      "inputs": [
+                        {
+                          "role": "incoming",
+                          "ocrJobId": "11111111-1111-4111-8111-111111111111",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        },
+                        {
+                          "role": "reply",
+                          "ocrJobId": "22222222-2222-4222-8222-222222222222",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        }
+                      ],
+                      "analyses": {
+                        "rewrite": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
                         }
                       }
                     }
@@ -1494,24 +1634,29 @@
           "503": { "description": "Database temporarily unavailable" }
         },
         "security": [{ "apiKey": [] }],
-        "summary": "Submit rewrite review for a reply and original transcript version",
-        "tags": ["Analysis"]
+        "summary": "답장 후 재작성 검수 접수",
+        "tags": ["편지 분석"]
       }
     },
     "/v1/analysis/jobs/{analysisJobId}": {
       "get": {
+        "description": "접수 응답의 analysisJobId를 입력하세요. isCurrent=false이면 입력 또는 분석 기준이 바뀐 과거 결과입니다.",
         "operationId": "AnalysisController_read",
         "parameters": [
           {
             "name": "analysisJobId",
             "required": true,
             "in": "path",
-            "schema": { "format": "uuid" }
+            "description": "분석 접수 응답의 analysisJobId",
+            "schema": {
+              "format": "uuid",
+              "example": "33333333-3333-4333-8333-333333333333"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "Per-analysis results with freshness metadata",
+            "description": "분석별 상태·결과·최신 여부",
             "content": {
               "application/json": {
                 "schema": {
@@ -1547,7 +1692,12 @@
                             "enum": ["incoming", "reply"]
                           },
                           "ocrJobId": { "type": "string", "format": "uuid" },
-                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "resultVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 1,
+                            "description": "OCR 결과 조회의 resultVersion"
+                          },
                           "contentHash": { "type": "string" }
                         }
                       }
@@ -1978,6 +2128,86 @@
                       }
                     }
                   }
+                },
+                "examples": {
+                  "pre": {
+                    "summary": "답장 전 분석 — 가이드 미등록",
+                    "value": {
+                      "analysisJobId": "33333333-3333-4333-8333-333333333333",
+                      "mode": "pre_reply",
+                      "status": "blocked",
+                      "isCurrent": true,
+                      "createdAt": "2026-11-02T00:00:00.000Z",
+                      "expiresAt": "2026-11-09T00:00:00.000Z",
+                      "inputs": [
+                        {
+                          "role": "incoming",
+                          "ocrJobId": "11111111-1111-4111-8111-111111111111",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        }
+                      ],
+                      "analyses": {
+                        "risk": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
+                        },
+                        "replyNecessity": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
+                        }
+                      }
+                    }
+                  },
+                  "post": {
+                    "summary": "답장 후 검수 — 가이드 미등록",
+                    "value": {
+                      "analysisJobId": "33333333-3333-4333-8333-333333333333",
+                      "mode": "post_reply",
+                      "status": "blocked",
+                      "isCurrent": true,
+                      "createdAt": "2026-11-02T00:00:00.000Z",
+                      "expiresAt": "2026-11-09T00:00:00.000Z",
+                      "inputs": [
+                        {
+                          "role": "incoming",
+                          "ocrJobId": "11111111-1111-4111-8111-111111111111",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        },
+                        {
+                          "role": "reply",
+                          "ocrJobId": "22222222-2222-4222-8222-222222222222",
+                          "resultVersion": 1,
+                          "contentHash": "0000000000000000000000000000000000000000000000000000000000000000"
+                        }
+                      ],
+                      "analyses": {
+                        "rewrite": {
+                          "status": "blocked",
+                          "result": null,
+                          "reasonCode": "GUIDELINE_NOT_CONFIGURED",
+                          "errorCode": null,
+                          "attempts": 0,
+                          "analyzer": null,
+                          "startedAt": null,
+                          "completedAt": "2026-11-02T00:00:00.000Z"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1989,21 +2219,44 @@
           "503": { "description": "Database temporarily unavailable" }
         },
         "security": [{ "apiKey": [] }],
-        "tags": ["Analysis"]
+        "summary": "분석별 진행 상태와 결과 조회",
+        "tags": ["편지 분석"]
       }
     }
   },
   "info": {
-    "title": "Ongi OCR API",
-    "description": "Handwriting transcription and guideline-gated letter analysis jobs. Human review required.",
+    "title": "온기 API",
+    "description": "## 시작하기\n\n1. **Authorize**에 서버 API 키를 입력하세요. `.env`의 `API_KEYS` 안에 있는 비밀값이며, `Bearer` 접두사는 붙이지 않습니다. Gemini·CLOVA 키가 아닙니다.\n\n2. 사진 한 장만 확인하려면 **OCR 단일 테스트**를 사용하세요. 분석에 연결하려면 **OCR 작업**에서 영속 작업을 생성하고, 완료된 `jobId`와 `resultVersion`을 사용하세요.\n\n3. **편지 분석**은 현재 가이드 미등록 상태이므로 `blocked / GUIDELINE_NOT_CONFIGURED`를 반환합니다. 임의의 AI 판단을 만들지 않습니다.\n\n사진 OCR은 서버 설정에 따라 외부 CLOVA·Gemini를 호출합니다. Execute를 다시 누르면 새 요청이 전송됩니다.",
     "version": "1.2.0",
     "contact": {}
   },
-  "tags": [],
-  "servers": [],
+  "tags": [
+    {
+      "name": "OCR 단일 테스트",
+      "description": "사진 한 장을 바로 전사합니다. 이미지·결과를 저장하지 않습니다."
+    },
+    {
+      "name": "OCR 작업",
+      "description": "여러 페이지를 저장하고 비동기로 처리합니다. 분석 입력으로 사용할 jobId를 생성합니다."
+    },
+    {
+      "name": "편지 분석",
+      "description": "답장 전 고위험·답장 필요성 분석과 답장 후 재작성 검수를 접수·조회합니다."
+    },
+    {
+      "name": "상태 확인",
+      "description": "프로세스와 실행 모드별 준비 상태를 확인합니다."
+    }
+  ],
+  "servers": [{ "url": "/", "description": "현재 접속한 서버" }],
   "components": {
     "securitySchemes": {
-      "apiKey": { "type": "apiKey", "in": "header", "name": "X-API-Key" }
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "API_KEYS에 등록한 서버 비밀값만 입력하세요. Bearer 접두사 없이 사용합니다."
+      }
     },
     "schemas": {}
   }

@@ -140,3 +140,15 @@ curl -fsS "http://localhost:3000/v1/ocr/jobs/$ONGI_JOB_ID/result" \
 ## 답장 전후 분석 API
 
 완료된 영속 OCR 작업을 입력으로 `POST /v1/analysis/pre-reply`와 `POST /v1/analysis/post-reply`를 호출하고 `GET /v1/analysis/jobs/:analysisJobId`로 결과를 조회합니다. 분석 기준이 없는 현재는 각 분석이 blocked이며 성공 판정을 생성하지 않습니다. 요청 JSON·상태·가이드 연결 방법은 [분석 API 계약](ANALYSIS_API.md)을 참고하세요.
+
+## Swagger에서 테스트
+
+전체 서버는 `npm run dev` 후 `http://localhost:3000/docs`에서 확인합니다. `npm run dev:ocr`는 같은 주소에 OCR 단독 문서만 제공합니다. OpenAPI JSON은 `/openapi.json`입니다.
+
+1. Authorize에 `.env`의 `API_KEYS` 안에 있는 서버 비밀값을 입력합니다. Bearer 접두사는 붙이지 않으며 Gemini/CLOVA 키가 아닙니다.
+2. OCR 단일 테스트·OCR 작업·편지 분석·상태 확인 중 필요한 API를 엽니다.
+3. Try it out을 누르고 파일이나 JSON을 입력한 뒤 Execute로 요청합니다.
+
+분석 요청 예시의 UUID는 실제 완료된 영속 OCR 작업 ID로 교체해야 합니다. OCR 단일 테스트의 requestId는 사용할 수 없습니다. 현재 가이드 미등록 응답은 예시에도 blocked로 표시합니다. OCR 작업 기본 metadata는 파일 한 장과 대응하며 여러 페이지일 때 pageIds와 files 순서를 맞춰야 합니다.
+
+API 키는 문서 예시에 포함하지 않고 브라우저 영구 저장도 활성화하지 않습니다. Swagger가 외부 validator로 문서를 보내지 않도록 설정했습니다. 현재 접속 서버를 기준으로 요청하므로 개발 포트나 배포 주소가 바뀌어도 문서의 서버 주소를 하드코딩하지 않습니다.

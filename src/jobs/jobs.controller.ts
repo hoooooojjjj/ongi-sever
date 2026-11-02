@@ -30,7 +30,7 @@ import { Response } from "express";
 import { ApiKeyGuard, AuthRequest } from "../common/api-key.guard";
 import { JobsService } from "./jobs.service";
 import { jobSchema, resultSchema } from "./jobs.schema";
-@ApiTags("OCR")
+@ApiTags("OCR 작업")
 @ApiSecurity("apiKey")
 @UseGuards(ApiKeyGuard)
 @Controller("v1/ocr/jobs")
@@ -39,13 +39,17 @@ export class JobsController {
   @Post()
   @HttpCode(202)
   @ApiOperation({
-    summary: "Persist a multi-page OCR job; pageIds[i] maps to files[i]",
+    summary: "편지 OCR 작업 생성",
+    description:
+      "metadata의 pageIds[i]가 i번째 files에 대응합니다. 기본 예시는 사진 한 장입니다. 답장 등록은 documentType을 reply_letter로 바꾸세요. 완료된 jobId와 resultVersion을 분석 API에 사용합니다.",
   })
   @ApiConsumes("multipart/form-data")
   @ApiHeader({
     name: "Idempotency-Key",
     required: true,
-    description: "1–128 printable ASCII characters, scoped to API principal",
+    example: "swagger-letter-001",
+    description:
+      "새 편지/다른 사진에는 새 키를 입력하세요. 동일 요청과 키를 재사용하면 기존 작업을 반환합니다.",
   })
   @ApiBody({
     schema: {
@@ -55,7 +59,7 @@ export class JobsController {
         metadata: {
           type: "string",
           example:
-            '{"documentId":"letter-001","documentType":"incoming_letter","pageIds":["front","back"]}',
+            '{"documentId":"letter-001","documentType":"incoming_letter","pageIds":["front"]}',
         },
         files: { type: "array", items: { type: "string", format: "binary" } },
       },
@@ -63,7 +67,7 @@ export class JobsController {
   })
   @ApiResponse({
     status: 202,
-    description: "Durably accepted",
+    description: "영속 접수 완료 (아직 OCR 처리 중일 수 있음)",
     schema: {
       type: "object",
       required: ["jobId", "reused"],
@@ -75,8 +79,7 @@ export class JobsController {
   })
   @ApiResponse({
     status: 409,
-    description:
-      "Idempotency conflict, concurrent upload, or deletion in progress",
+    description: "동일 키의 다른 요청, 업로드 진행 중, 또는 삭제 중",
   })
   @ApiResponse({
     status: 400,
@@ -120,7 +123,7 @@ export class JobsController {
   }
   @Get(":jobId")
   @ApiParam({ name: "jobId", format: "uuid" })
-  @ApiOperation({ summary: "Get processing status and ordered page summaries" })
+  @ApiOperation({ summary: "OCR 진행 상태 조회" })
   @ApiResponse({ status: 200, description: "Job status", schema: jobSchema })
   @ApiResponse({
     status: 404,
@@ -134,7 +137,7 @@ export class JobsController {
   }
   @Get(":jobId/result")
   @ApiOperation({
-    summary: "Get versioned OCR results (also returns pending/partial states)",
+    summary: "페이지별 OCR 결과 조회",
   })
   @ApiResponse({
     status: 200,
