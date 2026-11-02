@@ -136,3 +136,7 @@ curl -fsS "http://localhost:3000/v1/ocr/jobs/$ONGI_JOB_ID/result" \
 `POST /v1/ocr/recognize`는 `file` 필드로 사진 한 장을 받고 HTTP 200으로 최종 전사문과 품질 정보를 바로 반환합니다. `X-API-Key` 인증을 사용하며 작업/Storage에 저장하지 않습니다. `Idempotency-Key`와 metadata는 필요하지 않습니다. 재호출은 새 공급자 요청입니다.
 
 `npm run dev:ocr`로 Supabase 없이 실행하거나 전체 서버에서 같은 API를 호출할 수 있습니다. `text`, `provider`, `providerVersion`, `promptVersion`, `quality`, `warnings`, `uncertain`, `imageInfo`, `requestId`를 반환하고 초안 전문/좌표는 생략합니다. 기존 비동기 `/v1/ocr/jobs` 계약은 유지합니다.
+
+## 답장 전후 분석 API
+
+완료된 영속 OCR 작업을 입력으로 `POST /v1/analysis/pre-reply`와 `POST /v1/analysis/post-reply`를 호출하고 `GET /v1/analysis/jobs/:analysisJobId`로 결과를 조회합니다. 분석 기준이 없는 현재는 각 분석이 blocked이며 성공 판정을 생성하지 않습니다. 요청 JSON·상태·가이드 연결 방법은 [분석 API 계약](ANALYSIS_API.md)을 참고하세요.

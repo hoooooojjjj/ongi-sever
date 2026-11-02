@@ -20,9 +20,9 @@ export function configureHttp(app: INestApplication) {
     new DocumentBuilder()
       .setTitle("Ongi OCR API")
       .setDescription(
-        "Handwriting transcription with human review. Direct OCR and durable job APIs.",
+        "Handwriting transcription and guideline-gated letter analysis jobs. Human review required.",
       )
-      .setVersion("1.1.0")
+      .setVersion("1.2.0")
       .addApiKey({ type: "apiKey", in: "header", name: "X-API-Key" }, "apiKey")
       .build(),
   );

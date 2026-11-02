@@ -1,4 +1,10 @@
 import "reflect-metadata";
+import { AnalysisModule } from "./analysis/analysis.module";
+import { SupabaseAnalysisRepository } from "./analysis/analysis.repository";
+import {
+  AnalysisRepository,
+  AnalyzerRegistry,
+} from "./analysis/analysis.types";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Config } from "./config";
@@ -20,15 +26,26 @@ export async function createApp(
     storage?: Storage;
     provider?: OcrProvider;
     logger?: false;
+    analysisRepo?: AnalysisRepository;
+    analyzers?: AnalyzerRegistry;
   } = {},
 ) {
   const db = client(c);
+  const repo = override.repo ?? new SupabaseRepository(db, c);
   @Module({
-    imports: [OcrModule.register(c, override.provider)],
+    imports: [
+      OcrModule.register(c, override.provider),
+      AnalysisModule.register(
+        c,
+        repo,
+        override.analysisRepo ?? new SupabaseAnalysisRepository(db),
+        override.analyzers,
+      ),
+    ],
     providers: [
       {
         provide: REPOSITORY,
-        useValue: override.repo ?? new SupabaseRepository(db, c),
+        useValue: repo,
       },
       {
         provide: STORAGE,

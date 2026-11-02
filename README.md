@@ -96,6 +96,7 @@ Gemini가 실패하거나 응답이 잘리면 완료로 위장하지 않고 `GEM
 ## 구조 및 장애 복구
 
 - `src/ocr/`: OCR 모듈·서비스·단독 API·설정·이미지 처리·공급자 어댑터.
+- `src/analysis/`: 답장 전후 분석 계약·접수/조회·독립 작업 Worker·가이드별 분석기 인터페이스.
 - `src/jobs/`: 영속 작업 접수/조회, Worker, DB 작업 계약, 보관 만료 정리.
 - `src/common/`: API 키 인증, 민감 상세를 제외한 오류 처리, 의존성 토큰.
 - `src/supabase.ts`: 서버 전용 DB/Storage 어댑터, manifest 기반 정리.
@@ -146,3 +147,9 @@ Gemini 단독/결합 평가 도구를 추가했습니다. 현재 기본값은 Fl
 ## 서비스 기획과 통합 설계
 
 [기획서와 통합 API 분석](docs/product/PRD_ANALYSIS.md)에 두 OCR 사용처, 현재 구현과 확장 범위, 편지·답장 연결 및 직원 검수 흐름을 정리했습니다. [프로젝트 instruction 초안](docs/product/PROJECT_INSTRUCTIONS.txt)은 프로젝트 지침에 붙여넣을 본문입니다. 기획 원본은 `docs/product/온기종기_최종기획서.pdf`에 보관합니다. 제안 API는 구현된 기능과 구분합니다.
+
+## 답장 전후 분석 API
+
+[분석 API 안내](docs/ANALYSIS_API.md)에 접수·조회·상태·호출 예시를 정리했습니다. 전체 서버에는 `POST /v1/analysis/pre-reply`, `POST /v1/analysis/post-reply`, `GET /v1/analysis/jobs/:analysisJobId`가 있습니다. OCR 단독 서버에는 포함하지 않습니다.
+
+기존 프로젝트는 먼저 `supabase/migrations/202611020001_analysis.sql`을 SQL Editor에서 한 번 실행합니다. 신규 프로젝트는 OCR 두 마이그레이션 뒤에 적용합니다. 현재 가이드라인/실제 분석기는 미등록이며 결과는 분석별 `blocked / GUIDELINE_NOT_CONFIGURED`입니다. 이 상태에서는 외부 AI를 호출하지 않습니다.

@@ -482,12 +482,1521 @@
         "summary": "Recognize one image without DB/storage; one billed attempt, no automatic retry",
         "tags": ["OCR"]
       }
+    },
+    "/v1/analysis/pre-reply": {
+      "post": {
+        "operationId": "AnalysisController_pre",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ocrJobId", "resultVersion"],
+                "properties": {
+                  "ocrJobId": { "type": "string", "format": "uuid" },
+                  "resultVersion": { "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Durably accepted or reused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "analysisJobId": { "type": "string", "format": "uuid" },
+                    "reused": { "type": "boolean" },
+                    "mode": {
+                      "type": "string",
+                      "enum": ["pre_reply", "post_reply"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "running",
+                        "completed",
+                        "partial_completed",
+                        "blocked",
+                        "failed"
+                      ]
+                    },
+                    "isCurrent": { "type": "boolean" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "expiresAt": { "type": "string", "format": "date-time" },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": ["incoming", "reply"]
+                          },
+                          "ocrJobId": { "type": "string", "format": "uuid" },
+                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "contentHash": { "type": "string" }
+                        }
+                      }
+                    },
+                    "analyses": {
+                      "type": "object",
+                      "properties": {
+                        "risk": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "priority_review",
+                                    "no_signal_detected",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "replyNecessity": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "reply_needed",
+                                    "possibly_not_needed",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "rewrite": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rewrite_review",
+                                    "pass_suggested",
+                                    "undetermined"
+                                  ]
+                                },
+                                "checks": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "criterionId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "met",
+                                          "needs_revision",
+                                          "unknown",
+                                          "not_applicable"
+                                        ]
+                                      },
+                                      "evidence": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "source": {
+                                              "type": "string",
+                                              "enum": ["incoming", "reply"]
+                                            },
+                                            "pageId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "start": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "end": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "quote": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            "guidelineClauseId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            }
+                                          },
+                                          "required": [
+                                            "source",
+                                            "pageId",
+                                            "start",
+                                            "end",
+                                            "quote",
+                                            "guidelineClauseId"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "criterionId",
+                                      "status",
+                                      "evidence"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation",
+                                "checks"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid JSON or unexpected/missing fields" },
+          "401": { "description": "Missing/invalid server API key" },
+          "404": { "description": "OCR input absent, expired or inaccessible" },
+          "409": { "description": "OCR type/version/status mismatch" },
+          "503": { "description": "Database temporarily unavailable" }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Submit independent risk and reply-necessity analyses; unconfigured guides are blocked",
+        "tags": ["Analysis"]
+      }
+    },
+    "/v1/analysis/post-reply": {
+      "post": {
+        "operationId": "AnalysisController_post",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "replyOcrJobId",
+                  "replyResultVersion",
+                  "originalOcrJobId",
+                  "originalResultVersion"
+                ],
+                "properties": {
+                  "replyOcrJobId": { "type": "string", "format": "uuid" },
+                  "replyResultVersion": { "type": "integer", "minimum": 1 },
+                  "originalOcrJobId": { "type": "string", "format": "uuid" },
+                  "originalResultVersion": { "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Durably accepted or reused",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "analysisJobId": { "type": "string", "format": "uuid" },
+                    "reused": { "type": "boolean" },
+                    "mode": {
+                      "type": "string",
+                      "enum": ["pre_reply", "post_reply"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "running",
+                        "completed",
+                        "partial_completed",
+                        "blocked",
+                        "failed"
+                      ]
+                    },
+                    "isCurrent": { "type": "boolean" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "expiresAt": { "type": "string", "format": "date-time" },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": ["incoming", "reply"]
+                          },
+                          "ocrJobId": { "type": "string", "format": "uuid" },
+                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "contentHash": { "type": "string" }
+                        }
+                      }
+                    },
+                    "analyses": {
+                      "type": "object",
+                      "properties": {
+                        "risk": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "priority_review",
+                                    "no_signal_detected",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "replyNecessity": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "reply_needed",
+                                    "possibly_not_needed",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "rewrite": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rewrite_review",
+                                    "pass_suggested",
+                                    "undetermined"
+                                  ]
+                                },
+                                "checks": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "criterionId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "met",
+                                          "needs_revision",
+                                          "unknown",
+                                          "not_applicable"
+                                        ]
+                                      },
+                                      "evidence": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "source": {
+                                              "type": "string",
+                                              "enum": ["incoming", "reply"]
+                                            },
+                                            "pageId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "start": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "end": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "quote": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            "guidelineClauseId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            }
+                                          },
+                                          "required": [
+                                            "source",
+                                            "pageId",
+                                            "start",
+                                            "end",
+                                            "quote",
+                                            "guidelineClauseId"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "criterionId",
+                                      "status",
+                                      "evidence"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation",
+                                "checks"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid JSON or unexpected/missing fields" },
+          "401": { "description": "Missing/invalid server API key" },
+          "404": { "description": "OCR input absent, expired or inaccessible" },
+          "409": { "description": "OCR type/version/status mismatch" },
+          "503": { "description": "Database temporarily unavailable" }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "Submit rewrite review for a reply and original transcript version",
+        "tags": ["Analysis"]
+      }
+    },
+    "/v1/analysis/jobs/{analysisJobId}": {
+      "get": {
+        "operationId": "AnalysisController_read",
+        "parameters": [
+          {
+            "name": "analysisJobId",
+            "required": true,
+            "in": "path",
+            "schema": { "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-analysis results with freshness metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "analysisJobId": { "type": "string", "format": "uuid" },
+                    "reused": { "type": "boolean" },
+                    "mode": {
+                      "type": "string",
+                      "enum": ["pre_reply", "post_reply"]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "running",
+                        "completed",
+                        "partial_completed",
+                        "blocked",
+                        "failed"
+                      ]
+                    },
+                    "isCurrent": { "type": "boolean" },
+                    "createdAt": { "type": "string", "format": "date-time" },
+                    "expiresAt": { "type": "string", "format": "date-time" },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": ["incoming", "reply"]
+                          },
+                          "ocrJobId": { "type": "string", "format": "uuid" },
+                          "resultVersion": { "type": "integer", "minimum": 1 },
+                          "contentHash": { "type": "string" }
+                        }
+                      }
+                    },
+                    "analyses": {
+                      "type": "object",
+                      "properties": {
+                        "risk": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "priority_review",
+                                    "no_signal_detected",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "replyNecessity": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "reply_needed",
+                                    "possibly_not_needed",
+                                    "undetermined"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        },
+                        "rewrite": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "queued",
+                                "running",
+                                "completed",
+                                "failed",
+                                "blocked"
+                              ]
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 2000
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "nullable": true,
+                                  "enum": [null],
+                                  "description": "No calibrated probability is currently available"
+                                },
+                                "evidence": {
+                                  "maxItems": 100,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "source": {
+                                        "type": "string",
+                                        "enum": ["incoming", "reply"]
+                                      },
+                                      "pageId": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                      },
+                                      "start": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "end": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "quote": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 2000
+                                      },
+                                      "guidelineClauseId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "source",
+                                      "pageId",
+                                      "start",
+                                      "end",
+                                      "quote",
+                                      "guidelineClauseId"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "recommendation": {
+                                  "type": "string",
+                                  "enum": [
+                                    "rewrite_review",
+                                    "pass_suggested",
+                                    "undetermined"
+                                  ]
+                                },
+                                "checks": {
+                                  "minItems": 1,
+                                  "maxItems": 200,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "criterionId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": [
+                                          "met",
+                                          "needs_revision",
+                                          "unknown",
+                                          "not_applicable"
+                                        ]
+                                      },
+                                      "evidence": {
+                                        "maxItems": 100,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "source": {
+                                              "type": "string",
+                                              "enum": ["incoming", "reply"]
+                                            },
+                                            "pageId": {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            "start": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "end": {
+                                              "type": "integer",
+                                              "exclusiveMinimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "quote": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            "guidelineClauseId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            }
+                                          },
+                                          "required": [
+                                            "source",
+                                            "pageId",
+                                            "start",
+                                            "end",
+                                            "quote",
+                                            "guidelineClauseId"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "criterionId",
+                                      "status",
+                                      "evidence"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "summary",
+                                "confidence",
+                                "evidence",
+                                "recommendation",
+                                "checks"
+                              ],
+                              "additionalProperties": false,
+                              "nullable": true
+                            },
+                            "reasonCode": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "errorCode": { "type": "string", "nullable": true },
+                            "attempts": { "type": "integer", "minimum": 0 },
+                            "analyzer": {
+                              "type": "object",
+                              "nullable": true,
+                              "additionalProperties": true
+                            },
+                            "startedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "completedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Missing/invalid server API key" },
+          "404": {
+            "description": "Analysis or OCR source absent, expired or inaccessible"
+          },
+          "503": { "description": "Database temporarily unavailable" }
+        },
+        "security": [{ "apiKey": [] }],
+        "tags": ["Analysis"]
+      }
     }
   },
   "info": {
     "title": "Ongi OCR API",
-    "description": "Handwriting transcription with human review. Direct OCR and durable job APIs.",
-    "version": "1.1.0",
+    "description": "Handwriting transcription and guideline-gated letter analysis jobs. Human review required.",
+    "version": "1.2.0",
     "contact": {}
   },
   "tags": [],

@@ -15,6 +15,7 @@ export const config = (more: Record<string, string> = {}) =>
     SUPABASE_URL: "https://example.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "synthetic-test-key",
     WORKER_ENABLED: "false",
+    ANALYSIS_WORKER_ENABLED: "false",
     OCR_PROVIDER: "mock",
     ...more,
   });
@@ -111,6 +112,7 @@ export async function database(path?: string) {
   for (const migration of [
     "202610310001_ocr.sql",
     "202610310002_clova_gemini.sql",
+    "202611020001_analysis.sql",
   ])
     await db.exec(readFileSync(`supabase/migrations/${migration}`, "utf8"));
   return db;

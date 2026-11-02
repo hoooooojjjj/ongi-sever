@@ -17,6 +17,12 @@ const jobsSchema = z.object({
   POLL_MS: integer(2000, 100),
   LEASE_SECONDS: integer(120, 90, 3600),
   MAX_ATTEMPTS: integer(3, 1, 10),
+  ANALYSIS_WORKER_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  ANALYSIS_TIMEOUT_MS: integer(30000, 10, 60000),
+  ANALYSIS_MAX_ATTEMPTS: integer(3, 1, 10),
   RETRY_BASE_SECONDS: integer(10),
   RETENTION_DAYS: integer(7, 1, 3650),
   UPLOAD_GRACE_SECONDS: integer(900, 300, 86400),
@@ -39,6 +45,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   )
     throw new Error(
       "LEASE_SECONDS must cover CLOVA + Gemini timeouts plus 15 seconds",
+    );
+  if (c.LEASE_SECONDS * 1000 < c.ANALYSIS_TIMEOUT_MS + 15000)
+    throw new Error(
+      "LEASE_SECONDS must cover analysis timeout plus 15 seconds",
     );
   return c;
 }

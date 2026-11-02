@@ -1,3 +1,4 @@
+import { PgAnalysisRepo } from "./analysis-support";
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -37,6 +38,7 @@ test("HTTP + actual SQL + worker: authentication, limits, idempotency, order, is
     },
   };
   const { app } = await createApp(c, {
+    analysisRepo: new PgAnalysisRepo(db),
     repo,
     storage,
     provider,
@@ -190,6 +192,7 @@ test("background worker polling processes uploads; no-text remains distinct, pri
     },
   };
   const { app } = await createApp(c, {
+    analysisRepo: new PgAnalysisRepo(db),
     repo,
     storage,
     provider,

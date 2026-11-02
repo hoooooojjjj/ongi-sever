@@ -24,7 +24,8 @@
     "eval:approve": "node --import tsx scripts/evaluation/cli.ts approve",
     "dev:ocr": "tsx watch src/ocr-main.ts",
     "start:ocr": "node dist/ocr-main.js",
-    "test:ocr": "node --import tsx --test test/ocr.test.ts test/providers.test.ts"
+    "test:ocr": "node --import tsx --test test/ocr.test.ts test/providers.test.ts",
+    "test:analysis": "node --import tsx --test test/analysis.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "11.2.8",

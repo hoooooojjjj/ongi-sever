@@ -1,3 +1,4 @@
+import { PgAnalysisRepo } from "./analysis-support";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
@@ -189,6 +190,7 @@ test("HTTP + migrated DB + worker persists final/source text under combined prov
       )) as typeof fetch,
   );
   const { app } = await createApp(c, {
+    analysisRepo: new PgAnalysisRepo(db),
     repo,
     storage,
     provider,
