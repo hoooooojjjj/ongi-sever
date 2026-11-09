@@ -1,0 +1,35 @@
+<!-- feature: {"id":"platform","title":"실행·문서·협업 기반","owner":"공동","status":"검증됨","paths":["apps/api/src/platform/","apps/api/src/app.ts","apps/api/src/main.ts","packages/contracts/","scripts/","package.json","Dockerfile",".dockerignore","supabase/migrations/"]} -->
+
+# 실행·문서·협업 기반
+
+## 목적
+
+한 저장소의 실행·문서·공유 계약·협업을 관리합니다.
+
+## 현재 가능한 것
+
+npm workspaces, 기존 루트 환경파일 로딩, 한 서버 빌드, API 문서·타입·기능 목록 생성, 변경 문서 검사와 CI를 제공합니다.
+
+## 아직 안 되는 것
+
+원격 GitHub 보호 설정·실제 배포·운영 부하 검증은 하지 않았습니다. 자동 검사는 설명의 사실 여부를 보장하지 않습니다.
+
+## 관련 코드·API
+
+- `apps/api/src/platform/`
+- `apps/api/src/app.ts`
+- `apps/api/src/main.ts`
+- `packages/contracts/`
+- `scripts/`
+- `package.json`
+- `Dockerfile`
+- `.dockerignore`
+- `supabase/migrations/`
+
+## 검증 방법
+
+Node 22.23.4에서 타입·52개 테스트·운영 빌드와 문서/경계 검사를 확인했습니다. npm run finish로 재검증합니다. CI에는 Docker 빌드를 추가했지만 로컬 Docker와 원격 CI 실행은 미실시입니다.
+
+## 다음 작업
+
+PR CI 실행과 필수 검사 설정을 확인하고 실제 배포 환경의 자원·재시작·권한을 검증합니다.

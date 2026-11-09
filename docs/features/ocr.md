@@ -1,0 +1,34 @@
+<!-- feature: {"id":"ocr","title":"OCR·영속 작업","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/ocr/","apps/api/src/modules/ai/jobs/","apps/api/src/modules/ai/supabase.ts","apps/api/src/ocr-main.ts","scripts/evaluation/","scripts/fixtures.ts","scripts/cleanup.ts"]} -->
+
+# OCR·영속 작업
+
+## 목적
+
+사진에서 편지 내용을 추출하고 버전이 있는 결과를 보관합니다.
+
+## 현재 가능한 것
+
+단일 OCR, 여러 페이지 영속 작업, CLOVA+이미지 기반 Gemini 보정, 재시도·보관 정리와 평가 도구가 있습니다.
+
+## 아직 안 되는 것
+
+직원 업무 엔티티·로그인·전사문 직원 수정 화면·좌표 재정렬은 없습니다. 정확도 수치는 정답 검수 전 확정하지 않습니다.
+
+## 관련 코드·API
+
+- `apps/api/src/modules/ai/ocr/`
+- `apps/api/src/modules/ai/jobs/`
+- `apps/api/src/modules/ai/supabase.ts`
+- `apps/api/src/ocr-main.ts`
+- `scripts/evaluation/`
+- `scripts/fixtures.ts`
+- `scripts/cleanup.ts`
+- 기존 `/v1/ocr/recognize`, `/v1/ocr/jobs`, 작업/결과 조회. 자세한 계약은 [OCR 안내](../OCR_MODULE.md).
+
+## 검증 방법
+
+npm run test:ocr 및 전체 HTTP·SQL·Worker·평가 테스트. 이번 구조 변경 검증은 합성 공급자이며 실제 OCR 재호출이 아닙니다.
+
+## 다음 작업
+
+업무 엔티티와 OCR 결과 버전을 연결하고 직원 확인·수정 이력을 설계합니다.

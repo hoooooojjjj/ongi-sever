@@ -1,0 +1,12 @@
+node_modules
+**/dist
+.env*
+package-lock.json
+evaluation/private
+fixtures
+*.pdf
+docs/generated
+packages/contracts/src/generated
+apps/dashboard/public/guide
+
+apps/dashboard/.guide

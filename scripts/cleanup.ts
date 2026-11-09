@@ -1,10 +1,10 @@
-import { loadConfig } from "../src/config";
+import { loadConfig } from "../apps/api/src/platform/config";
 import {
   client,
   SupabaseRepository,
   SupabaseStorage,
   cleanup,
-} from "../src/supabase";
+} from "../apps/api/src/modules/ai/supabase";
 (async () => {
   const c = loadConfig();
   const db = client(c);

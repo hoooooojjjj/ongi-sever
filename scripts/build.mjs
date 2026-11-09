@@ -1,17 +1,13 @@
-import { rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-const root = fileURLToPath(new URL("../", import.meta.url));
-rmSync(new URL("../dist/", import.meta.url), { recursive: true, force: true });
-const result = spawnSync(
-  process.execPath,
-  [
-    fileURLToPath(
-      new URL("../node_modules/typescript/bin/tsc", import.meta.url),
-    ),
-    "-p",
-    "tsconfig.json",
-  ],
-  { cwd: root, stdio: "inherit" },
-);
-process.exitCode = result.status ?? 1;
+const cwd = fileURLToPath(new URL("../", import.meta.url));
+for (const workspace of ["@ongi/api", "@ongi/dashboard"]) {
+  const result = spawnSync("npm", ["run", "build", "--workspace", workspace], {
+    cwd,
+    stdio: "inherit",
+  });
+  if (result.status !== 0) {
+    process.exitCode = result.status ?? 1;
+    break;
+  }
+}

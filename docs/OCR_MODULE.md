@@ -1,6 +1,6 @@
 # OCR 모듈과 단독 테스트 API
 
-OCR은 고민 편지와 손글씨 답장에서 공통으로 사용하는 전사 모듈입니다. `src/ocr`에는 이미지 검증·방향 보정·공급자 호출·품질 표시를, `src/jobs`에는 작업 저장·재시도·조회와 정리를 둡니다. OCR만 실행할 때는 Supabase 연결이나 SQL 마이그레이션이 필요하지 않습니다.
+OCR은 고민 편지와 손글씨 답장에서 공통으로 사용하는 전사 모듈입니다. `apps/api/src/modules/ai/ocr`에는 이미지 검증·방향 보정·공급자 호출·품질 표시를, `apps/api/src/modules/ai/jobs`에는 작업 저장·재시도·조회와 정리를 둡니다. OCR만 실행할 때는 Supabase 연결이나 SQL 마이그레이션이 필요하지 않습니다.
 
 ## 단독 실행
 
@@ -84,25 +84,20 @@ curl -fsS --max-time 110 \
 ## 모듈 경계와 재사용
 
 ```text
-src/
-  ocr/
-    ocr.module.ts            Nest 모듈 등록과 의존성 구성
-    ocr.service.ts           Buffer 입력, 호출 간격, 동시 처리 제한, 품질 결합
-    ocr.controller.ts        파일 한 장을 받는 HTTP 테스트 API
-    ocr.config.ts            Supabase와 독립적인 OCR 설정 검증
-    ocr.types.ts             전사·이미지·공급자 계약
-    ocr.schema.ts            OCR HTTP 응답 문서
-    image.processor.ts      이미지 검증과 방향 보정
-    providers/              CLOVA·Gemini·결합·Mock 어댑터
-  jobs/                     영속 작업 접수·조회·Worker·정리
-  common/                   API 키 인증·안전한 오류·DI 토큰
-  supabase.ts               DB/Storage 어댑터
-  app.ts                    전체 작업 서버 구성
-  ocr-main.ts               OCR만 실행하는 진입점
-  http-setup.ts             두 서버의 공통 HTTP·Swagger 설정
+apps/api/src/
+  modules/ai/
+    index.ts                  업무 서버가 사용하는 공개 진입점
+    ai.gateway.ts             OCR·분석 접수/조회 연결
+    ocr/                      이미지 처리·전사·공급자
+    jobs/                     영속 작업·Worker·정리
+    analysis/                 분석 작업·가이드별 분석기
+    supabase.ts               AI DB/Storage 어댑터
+  platform/                   환경설정·인증 공통 기반·HTTP
+  app.ts                      전체 서버 구성
+  ocr-main.ts                 OCR 단독 실행
 ```
 
-`OcrModule.register(config)`를 앱의 공유 모듈에서 한 번 등록하고 `OcrService`를 필요한 업무 모듈에 제공합니다. 고민 편지와 답장이 각각 공급자 클라이언트를 새로 만들지 않습니다.
+AI 모듈 내부에서는 `OcrModule.register(config)`와 `OcrService`를 한 번 등록해 재사용합니다. 대시보드 업무 모듈은 이를 직접 가져오지 않고 공개 `AiGateway`로 영속 OCR을 접수·조회합니다. 아래 Buffer 예시는 AI 모듈 내부 사용 예시입니다. 고민 편지와 답장이 공급자를 따로 만들지 않습니다.
 
 ```typescript
 // OcrModule이 제공된 Nest 서비스에서 사용합니다.

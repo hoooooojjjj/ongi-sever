@@ -1,0 +1,14 @@
+{
+  "name": "@ongi/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "types": "src/index.d.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts"
+    }
+  }
+}
