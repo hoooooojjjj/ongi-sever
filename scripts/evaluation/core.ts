@@ -17,13 +17,13 @@ import {
   INSTRUCTION,
   Usage,
   generationSettings,
-} from "../../src/ocr/providers/gemini.client";
+} from "../../apps/api/src/modules/ai/ocr/providers/gemini.client";
 import {
   normalizeClova,
   providerFailure,
-} from "../../src/ocr/providers/clova.provider";
-import { ServiceError } from "../../src/common/service-error";
-import { OcrResult } from "../../src/ocr/ocr.types";
+} from "../../apps/api/src/modules/ai/ocr/providers/clova.provider";
+import { ServiceError } from "../../apps/api/src/platform/common/service-error";
+import { OcrResult } from "../../apps/api/src/modules/ai/ocr/ocr.types";
 export const sha = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const num = (min: number, max: number) => z.number().int().min(min).max(max);

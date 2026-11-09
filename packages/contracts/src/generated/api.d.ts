@@ -1,0 +1,1288 @@
+export interface paths {
+  "/health/live": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 프로세스 상태 확인 */
+    get: operations["HealthController_live"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/health/ready": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** DB·Private 버킷·분석 테이블 준비 상태 확인 */
+    get: operations["HealthController_ready"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/analysis/jobs/{analysisJobId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 분석별 진행 상태와 결과 조회
+     * @description 접수 응답의 analysisJobId를 입력하세요. isCurrent=false이면 입력 또는 분석 기준이 바뀐 과거 결과입니다.
+     */
+    get: operations["AnalysisController_read"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/analysis/post-reply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 답장 후 재작성 검수 접수
+     * @description 완료된 답장과 원 사연 OCR의 ID·버전을 입력합니다. 현재 rewrite 가이드는 미등록이므로 blocked를 반환합니다. 통과·반려를 자동 확정하지 않습니다. 예시 UUID를 실제 작업 ID로 교체하세요.
+     */
+    post: operations["AnalysisController_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/analysis/pre-reply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 답장 전 분석 접수
+     * @description 완료된 고민 편지 OCR을 참조합니다. 고위험 신호(risk)와 답장 필요성(replyNecessity)은 각각 독립된 결과를 반환합니다. 가이드 미등록 시 두 결과 모두 blocked입니다. 예시 UUID를 실제 OCR 작업 ID로 교체하세요.
+     */
+    post: operations["AnalysisController_pre"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 대시보드 연결 확인
+     * @description 공개된 정적 연결 확인입니다. 직원 로그인·업무 데이터·AI 준비 상태를 의미하지 않습니다.
+     */
+    get: operations["DashboardController_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/ocr/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 편지 OCR 작업 생성
+     * @description metadata의 pageIds[i]가 i번째 files에 대응합니다. 기본 예시는 사진 한 장입니다. 답장 등록은 documentType을 reply_letter로 바꾸세요. 완료된 jobId와 resultVersion을 분석 API에 사용합니다.
+     */
+    post: operations["JobsController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/ocr/jobs/{jobId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** OCR 진행 상태 조회 */
+    get: operations["JobsController_read"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/ocr/jobs/{jobId}/result": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 페이지별 OCR 결과 조회 */
+    get: operations["JobsController_result"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/ocr/recognize": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 사진 한 장에서 텍스트 추출
+     * @description JPEG/PNG 한 장을 file 필드로 선택합니다. DB에 저장하지 않으며 자동 재시도하지 않습니다. 반환된 requestId는 분석 API의 ocrJobId로 사용할 수 없습니다.
+     */
+    post: operations["OcrController_recognize"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+  schemas: never;
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+  HealthController_live: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  HealthController_ready: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AnalysisController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 분석 접수 응답의 analysisJobId */
+        analysisJobId: unknown;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 분석별 상태·결과·최신 여부 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyses?: {
+              replyNecessity?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "reply_needed" | "possibly_not_needed" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              rewrite?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  checks: {
+                    criterionId: string;
+                    evidence: {
+                      end: number;
+                      guidelineClauseId: string;
+                      /** Format: uuid */
+                      pageId: string;
+                      quote: string;
+                      /** @enum {string} */
+                      source: "incoming" | "reply";
+                      start: number;
+                    }[];
+                    /** @enum {string} */
+                    status:
+                      "met" | "needs_revision" | "unknown" | "not_applicable";
+                  }[];
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "rewrite_review" | "pass_suggested" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              risk?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "priority_review" | "no_signal_detected" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+            };
+            /** Format: uuid */
+            analysisJobId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            inputs?: {
+              contentHash?: string;
+              /** Format: uuid */
+              ocrJobId?: string;
+              /**
+               * @description OCR 결과 조회의 resultVersion
+               * @example 1
+               */
+              resultVersion?: number;
+              /** @enum {string} */
+              role?: "incoming" | "reply";
+            }[];
+            isCurrent?: boolean;
+            /** @enum {string} */
+            mode?: "pre_reply" | "post_reply";
+            reused?: boolean;
+            /** @enum {string} */
+            status?:
+              | "queued"
+              | "running"
+              | "completed"
+              | "partial_completed"
+              | "blocked"
+              | "failed";
+          };
+        };
+      };
+      /** @description Missing/invalid server API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Analysis or OCR source absent, expired or inaccessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Database temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AnalysisController_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: uuid
+           * @description 원 사연의 incoming_letter OCR 작업 jobId
+           * @example 11111111-1111-4111-8111-111111111111
+           */
+          originalOcrJobId: string;
+          /**
+           * @description OCR 결과 조회의 resultVersion
+           * @example 1
+           */
+          originalResultVersion: number;
+          /**
+           * Format: uuid
+           * @description 완료된 reply_letter OCR 작업의 jobId
+           * @example 22222222-2222-4222-8222-222222222222
+           */
+          replyOcrJobId: string;
+          /**
+           * @description OCR 결과 조회의 resultVersion
+           * @example 1
+           */
+          replyResultVersion: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 재작성 검수 접수 또는 기존 작업 재사용 */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyses?: {
+              replyNecessity?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "reply_needed" | "possibly_not_needed" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              rewrite?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  checks: {
+                    criterionId: string;
+                    evidence: {
+                      end: number;
+                      guidelineClauseId: string;
+                      /** Format: uuid */
+                      pageId: string;
+                      quote: string;
+                      /** @enum {string} */
+                      source: "incoming" | "reply";
+                      start: number;
+                    }[];
+                    /** @enum {string} */
+                    status:
+                      "met" | "needs_revision" | "unknown" | "not_applicable";
+                  }[];
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "rewrite_review" | "pass_suggested" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              risk?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "priority_review" | "no_signal_detected" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+            };
+            /** Format: uuid */
+            analysisJobId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            inputs?: {
+              contentHash?: string;
+              /** Format: uuid */
+              ocrJobId?: string;
+              /**
+               * @description OCR 결과 조회의 resultVersion
+               * @example 1
+               */
+              resultVersion?: number;
+              /** @enum {string} */
+              role?: "incoming" | "reply";
+            }[];
+            isCurrent?: boolean;
+            /** @enum {string} */
+            mode?: "pre_reply" | "post_reply";
+            reused?: boolean;
+            /** @enum {string} */
+            status?:
+              | "queued"
+              | "running"
+              | "completed"
+              | "partial_completed"
+              | "blocked"
+              | "failed";
+          };
+        };
+      };
+      /** @description Invalid JSON or unexpected/missing fields */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing/invalid server API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OCR input absent, expired or inaccessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OCR type/version/status mismatch */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Database temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AnalysisController_pre: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: uuid
+           * @description 완료된 incoming_letter OCR 작업의 jobId. 단일 테스트 requestId는 사용할 수 없습니다.
+           * @example 11111111-1111-4111-8111-111111111111
+           */
+          ocrJobId: string;
+          /**
+           * @description OCR 결과 조회의 resultVersion
+           * @example 1
+           */
+          resultVersion: number;
+        };
+      };
+    };
+    responses: {
+      /** @description 분석 접수 또는 기존 작업 재사용 */
+      202: {
+        headers: {
+          /** @description 결과 조회 경로 */
+          Location?: string;
+          /** @description 실행/대기 작업이 있을 때만 반환 */
+          "Retry-After"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyses?: {
+              replyNecessity?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "reply_needed" | "possibly_not_needed" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              rewrite?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  checks: {
+                    criterionId: string;
+                    evidence: {
+                      end: number;
+                      guidelineClauseId: string;
+                      /** Format: uuid */
+                      pageId: string;
+                      quote: string;
+                      /** @enum {string} */
+                      source: "incoming" | "reply";
+                      start: number;
+                    }[];
+                    /** @enum {string} */
+                    status:
+                      "met" | "needs_revision" | "unknown" | "not_applicable";
+                  }[];
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "rewrite_review" | "pass_suggested" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+              risk?: {
+                analyzer?: {
+                  [key: string]: unknown;
+                } | null;
+                attempts?: number;
+                /** Format: date-time */
+                completedAt?: string | null;
+                errorCode?: string | null;
+                reasonCode?: string | null;
+                result?: {
+                  /**
+                   * @description No calibrated probability is currently available
+                   * @enum {number|null}
+                   */
+                  confidence: null;
+                  evidence: {
+                    end: number;
+                    guidelineClauseId: string;
+                    /** Format: uuid */
+                    pageId: string;
+                    quote: string;
+                    /** @enum {string} */
+                    source: "incoming" | "reply";
+                    start: number;
+                  }[];
+                  /** @enum {string} */
+                  recommendation:
+                    "priority_review" | "no_signal_detected" | "undetermined";
+                  summary: string;
+                } | null;
+                /** Format: date-time */
+                startedAt?: string | null;
+                /** @enum {string} */
+                status?:
+                  "queued" | "running" | "completed" | "failed" | "blocked";
+              };
+            };
+            /** Format: uuid */
+            analysisJobId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            inputs?: {
+              contentHash?: string;
+              /** Format: uuid */
+              ocrJobId?: string;
+              /**
+               * @description OCR 결과 조회의 resultVersion
+               * @example 1
+               */
+              resultVersion?: number;
+              /** @enum {string} */
+              role?: "incoming" | "reply";
+            }[];
+            isCurrent?: boolean;
+            /** @enum {string} */
+            mode?: "pre_reply" | "post_reply";
+            reused?: boolean;
+            /** @enum {string} */
+            status?:
+              | "queued"
+              | "running"
+              | "completed"
+              | "partial_completed"
+              | "blocked"
+              | "failed";
+          };
+        };
+      };
+      /** @description Invalid JSON or unexpected/missing fields */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing/invalid server API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OCR input absent, expired or inaccessible */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OCR type/version/status mismatch */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Database temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DashboardController_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            authentication: "not_configured";
+            /** @enum {string} */
+            businessFeatures: "not_implemented";
+            /** @enum {string} */
+            service: "ongi-dashboard";
+            /** @enum {string} */
+            status: "ok";
+          };
+        };
+      };
+    };
+  };
+  JobsController_create: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description 새 편지/다른 사진에는 새 키를 입력하세요. 동일 요청과 키를 재사용하면 기존 작업을 반환합니다. */
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          files: string[];
+          /** @example {"documentId":"letter-001","documentType":"incoming_letter","pageIds":["front"]} */
+          metadata: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 영속 접수 완료 (아직 OCR 처리 중일 수 있음) */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            jobId: string;
+            reused: boolean;
+          };
+        };
+      };
+      /** @description Invalid metadata or corrupt image */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing/invalid server API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description 동일 키의 다른 요청, 업로드 진행 중, 또는 삭제 중 */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description File/page/pixel limits exceeded */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description JPEG/PNG only */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Database or storage unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  JobsController_read: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        jobId: unknown;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Job status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            documentId?: string;
+            /** @enum {string} */
+            documentType?: "incoming_letter" | "reply_letter";
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @description All pages processed successfully; does not guarantee transcription accuracy */
+            isCompleteTranscript?: boolean;
+            /** Format: uuid */
+            jobId?: string;
+            pages?: {
+              errorCode?: string | null;
+              /** Format: uuid */
+              pageId?: string;
+              pageKey?: string;
+              position?: number;
+              quality?: string;
+              /** @enum {string} */
+              status?: "pending" | "completed" | "failed";
+              warnings?: string[];
+            }[];
+            pipelineVersion?: string;
+            provider?: string;
+            resultVersion?: number;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** @enum {string} */
+            status?:
+              | "queued"
+              | "processing"
+              | "completed"
+              | "partial_failed"
+              | "failed";
+          };
+        };
+      };
+      /** @description Absent, expired, or owned by another principal */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  JobsController_result: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Ordered pages with nullable results */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            documentId?: string;
+            /** @enum {string} */
+            documentType?: "incoming_letter" | "reply_letter";
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @description All pages processed successfully; does not guarantee transcription accuracy */
+            isCompleteTranscript?: boolean;
+            /** Format: uuid */
+            jobId?: string;
+            pages?: {
+              errorCode?: string | null;
+              /** @description Original/processed dimensions; original EXIF orientation and safe transform without crop/resize */
+              imageInfo?: {
+                [key: string]: unknown;
+              };
+              /** Format: uuid */
+              pageId?: string;
+              pageKey?: string;
+              position?: number;
+              quality?: string;
+              result?: {
+                /** @enum {string} */
+                coordinateSpace?: "processed_image_pixels";
+                promptVersion?: string;
+                /** @enum {string} */
+                provider?: "mock" | "clova" | "clova_gemini";
+                providerVersion?: string;
+                /** @enum {string} */
+                quality?:
+                  | "unverified"
+                  | "needs_review"
+                  | "no_text_detected"
+                  | "recapture_required";
+                regions?: {
+                  /** @description Provider score; not calibrated accuracy */
+                  confidence?: number | null;
+                  id?: string;
+                  lineBreak?: boolean;
+                  needsReview?: boolean;
+                  text?: string;
+                  vertices?: {
+                    x?: number;
+                    y?: number;
+                  }[];
+                }[];
+                /** @description Original CLOVA draft; its polygons do not align to final text */
+                sourceOcr?: {
+                  /** @enum {string} */
+                  coordinateSpace?: "processed_image_pixels";
+                  /** @enum {string} */
+                  provider?: "clova";
+                  providerVersion?: string;
+                  /** @enum {string} */
+                  quality?:
+                    | "unverified"
+                    | "needs_review"
+                    | "no_text_detected"
+                    | "recapture_required";
+                  regions?: {
+                    /** @description Provider score; not calibrated accuracy */
+                    confidence?: number | null;
+                    id?: string;
+                    lineBreak?: boolean;
+                    needsReview?: boolean;
+                    text?: string;
+                    vertices?: {
+                      x?: number;
+                      y?: number;
+                    }[];
+                  }[];
+                  /** @description Original CLOVA transcription */
+                  text?: string;
+                  warnings?: string[];
+                };
+                /** @description Final transcription preserving writer spelling and phrasing */
+                text?: string;
+                uncertain?: {
+                  note: string;
+                  quote: string;
+                }[];
+                warnings?: string[];
+              } | null;
+              /** @enum {string} */
+              status?: "pending" | "completed" | "failed";
+              warnings?: string[];
+            }[];
+            pipelineVersion?: string;
+            provider?: string;
+            resultVersion?: number;
+            /** Format: date-time */
+            startedAt?: string | null;
+            /** @enum {string} */
+            status?:
+              | "queued"
+              | "processing"
+              | "completed"
+              | "partial_failed"
+              | "failed";
+          };
+        };
+      };
+    };
+  };
+  OcrController_recognize: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 최종 전사문과 품질 정보 (저장하지 않음) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Original/processed dimensions, orientation and quality warnings */
+            imageInfo: {
+              [key: string]: unknown;
+            };
+            promptVersion?: string;
+            /** @enum {string} */
+            provider: "mock" | "clova" | "clova_gemini";
+            providerVersion: string;
+            /** @enum {string} */
+            quality:
+              | "unverified"
+              | "needs_review"
+              | "no_text_detected"
+              | "recapture_required";
+            /** Format: uuid */
+            requestId: string;
+            /** @description Final transcription preserving writer spelling and phrasing */
+            text: string;
+            uncertain: {
+              note: string;
+              quote: string;
+            }[];
+            warnings: string[];
+          };
+        };
+      };
+      /** @description Missing file, corrupt image or unexpected fields */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing/invalid server API key */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description File or pixel limit exceeded */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description JPEG/PNG only */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description OCR busy or provider failure; stable sanitized code */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+}

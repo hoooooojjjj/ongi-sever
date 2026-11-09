@@ -1,0 +1,55 @@
+import "./environment";
+import { z } from "zod";
+import { integer, loadOcrConfig } from "../modules/ai/ocr/ocr.config";
+const jobsSchema = z.object({
+  SUPABASE_URL: z.url(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  STORAGE_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .default("ocr-private"),
+  MAX_PAGES: integer(10, 1, 20),
+  MAX_TOTAL_PIXELS: integer(50000000),
+  WORKER_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  POLL_MS: integer(2000, 100),
+  LEASE_SECONDS: integer(120, 90, 3600),
+  MAX_ATTEMPTS: integer(3, 1, 10),
+  ANALYSIS_WORKER_ENABLED: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
+  ANALYSIS_TIMEOUT_MS: integer(30000, 10, 60000),
+  ANALYSIS_MAX_ATTEMPTS: integer(3, 1, 10),
+  RETRY_BASE_SECONDS: integer(10),
+  RETENTION_DAYS: integer(7, 1, 3650),
+  UPLOAD_GRACE_SECONDS: integer(900, 300, 86400),
+});
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const ocr = loadOcrConfig(env);
+  const parsed = jobsSchema.safeParse(env);
+  if (!parsed.success)
+    throw new Error(
+      "Invalid environment fields: " +
+        parsed.error.issues.map((i) => i.path.join(".")).join(","),
+    );
+  const c = { ...ocr, ...parsed.data };
+  const externalTimeout =
+    c.CLOVA_TIMEOUT_MS +
+    (c.OCR_PROVIDER === "clova_gemini" ? c.GEMINI_TIMEOUT_MS : 0);
+  if (
+    c.OCR_PROVIDER !== "mock" &&
+    c.LEASE_SECONDS * 1000 < externalTimeout + 15000
+  )
+    throw new Error(
+      "LEASE_SECONDS must cover CLOVA + Gemini timeouts plus 15 seconds",
+    );
+  if (c.LEASE_SECONDS * 1000 < c.ANALYSIS_TIMEOUT_MS + 15000)
+    throw new Error(
+      "LEASE_SECONDS must cover analysis timeout plus 15 seconds",
+    );
+  return c;
+}
+export type Config = ReturnType<typeof loadConfig>;

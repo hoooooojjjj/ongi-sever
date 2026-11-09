@@ -11,3 +11,8 @@ fixtures/
 # Private evaluation images, references, responses and reports
 evaluation/private/
 dist-evaluation/
+
+# Generated browser copies of repository documentation
+apps/dashboard/public/guide/
+
+apps/dashboard/.guide/

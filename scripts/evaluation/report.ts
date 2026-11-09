@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ServiceError } from "../../src/common/service-error";
+import { ServiceError } from "../../apps/api/src/platform/common/service-error";
 import { State, Manifest, Sample, rowKey, atomicJson } from "./core";
 import {
   mean,

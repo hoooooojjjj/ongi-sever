@@ -1,6 +1,46 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/dashboard/status": {
+      "get": {
+        "description": "공개된 정적 연결 확인입니다. 직원 로그인·업무 데이터·AI 준비 상태를 의미하지 않습니다.",
+        "operationId": "DashboardController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "service",
+                    "status",
+                    "authentication",
+                    "businessFeatures"
+                  ],
+                  "properties": {
+                    "service": { "type": "string", "enum": ["ongi-dashboard"] },
+                    "status": { "type": "string", "enum": ["ok"] },
+                    "authentication": {
+                      "type": "string",
+                      "enum": ["not_configured"]
+                    },
+                    "businessFeatures": {
+                      "type": "string",
+                      "enum": ["not_implemented"]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "대시보드 연결 확인",
+        "tags": ["대시보드 개발 기반"]
+      }
+    },
     "/v1/ocr/jobs": {
       "post": {
         "description": "metadata의 pageIds[i]가 i번째 files에 대응합니다. 기본 예시는 사진 한 장입니다. 답장 등록은 documentType을 reply_letter로 바꾸세요. 완료된 jobId와 resultVersion을 분석 API에 사용합니다.",
@@ -2234,6 +2274,10 @@
     {
       "name": "OCR 단일 테스트",
       "description": "사진 한 장을 바로 전사합니다. 이미지·결과를 저장하지 않습니다."
+    },
+    {
+      "name": "대시보드 개발 기반",
+      "description": "연결 확인만 제공하며 직원 인증·업무 기능은 미구현입니다."
     },
     {
       "name": "OCR 작업",

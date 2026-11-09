@@ -1,10 +1,10 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "./apps/api/tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "dist-evaluation",
     "noEmit": true,
     "types": ["node", "express", "multer", "supertest"]
   },
-  "include": ["scripts/evaluation/**/*.ts", "test/evaluation.test.ts"]
+  "include": ["scripts/evaluation/**/*.ts", "apps/api/test/evaluation.test.ts"]
 }

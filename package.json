@@ -1,20 +1,24 @@
 {
-  "name": "ongi-ocr-server",
+  "name": "ongi",
   "version": "0.1.0",
   "private": true,
   "engines": {
     "node": ">=22.12.0"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "start": "node dist/main.js",
-    "dev": "tsx watch src/main.ts",
-    "test": "node --import tsx --test test/*.test.ts",
+    "start": "node apps/api/dist/main.js",
+    "dev": "npm run dev:api",
+    "test": "node --import tsx --test --test-reporter=spec apps/api/test/*.test.ts test/tooling.test.mjs",
     "fixtures": "node --import tsx scripts/fixtures.ts",
     "openapi": "node --import tsx scripts/openapi.ts",
     "cleanup": "node --import tsx scripts/cleanup.ts",
-    "format": "prettier --write src test scripts docs README.md package.json tsconfig.json",
-    "format:check": "prettier --check src test scripts docs README.md package.json tsconfig.json",
+    "format": "prettier --write . --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path .prettierignore",
     "eval:init": "node --import tsx scripts/evaluation/cli.ts init",
     "eval:plan": "node --import tsx scripts/evaluation/cli.ts plan",
     "eval:run": "node --import tsx scripts/evaluation/cli.ts run",
@@ -22,24 +26,22 @@
     "eval:typecheck": "tsc -p tsconfig.evaluation.json",
     "eval:references": "node --import tsx scripts/evaluation/cli.ts references",
     "eval:approve": "node --import tsx scripts/evaluation/cli.ts approve",
-    "dev:ocr": "tsx watch src/ocr-main.ts",
-    "start:ocr": "node dist/ocr-main.js",
-    "test:ocr": "node --import tsx --test test/ocr.test.ts test/providers.test.ts",
-    "test:analysis": "node --import tsx --test test/analysis.test.ts"
-  },
-  "dependencies": {
-    "@nestjs/common": "11.2.8",
-    "@nestjs/core": "11.2.8",
-    "@nestjs/platform-express": "11.2.8",
-    "@nestjs/swagger": "^11.0.0",
-    "@supabase/supabase-js": "2.118.0",
-    "dotenv": "^17.0.0",
-    "helmet": "^8.0.0",
-    "multer": "^2.5.0",
-    "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.2",
-    "sharp": "0.35.5",
-    "zod": "^4.0.0"
+    "dev:ocr": "tsx watch apps/api/src/ocr-main.ts",
+    "start:ocr": "node apps/api/dist/ocr-main.js",
+    "test:ocr": "node --import tsx --test apps/api/test/ocr.test.ts apps/api/test/providers.test.ts",
+    "test:analysis": "node --import tsx --test apps/api/test/analysis.test.ts",
+    "dev:api": "npm run dev --workspace @ongi/api",
+    "dev:dashboard": "node scripts/dev.mjs dashboard",
+    "dev:full": "node scripts/dev.mjs full",
+    "build:api": "npm run build --workspace @ongi/api",
+    "typecheck": "npm run typecheck --workspaces --if-present && npm run eval:typecheck",
+    "architecture:check": "node scripts/architecture.mjs",
+    "docs:sync": "npm run openapi && node scripts/docs.mjs --write",
+    "docs:check": "npm run openapi -- --check && node scripts/docs.mjs --check",
+    "docs:coverage": "node scripts/change-docs.mjs",
+    "check": "npm run architecture:check && npm run typecheck && npm test && npm run build && npm run docs:check && npm run docs:coverage && npm run format:check",
+    "finish": "npm run docs:sync && npm run check",
+    "doctor": "node scripts/doctor.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
@@ -50,10 +52,17 @@
     "prettier": "^3.9.10",
     "supertest": "^7.0.0",
     "tsx": "^4.0.0",
-    "typescript": "^5.0.0"
+    "typescript": "^5.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "openapi-typescript": "7.13.0",
+    "marked": "18.1.3"
   },
   "overrides": {
     "multer": "^2.5.0",
-    "js-yaml": "^5.5.0"
+    "js-yaml": "^5.5.0",
+    "@redocly/openapi-core": {
+      "js-yaml": "^4.3.2"
+    }
   }
 }

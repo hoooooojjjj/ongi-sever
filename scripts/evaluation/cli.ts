@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../../apps/api/src/platform/environment";
 import {
   mkdir,
   readdir,
@@ -8,7 +8,7 @@ import {
   unlink,
 } from "node:fs/promises";
 import { resolve, dirname, join, relative } from "node:path";
-import { ServiceError } from "../../src/common/service-error";
+import { ServiceError } from "../../apps/api/src/platform/common/service-error";
 import {
   manifestSchema,
   loadManifest,
