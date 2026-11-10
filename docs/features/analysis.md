@@ -1,4 +1,4 @@
-<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/"]} -->
+<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","scripts/necessity-smoke.ts"]} -->
 
 # 편지 분석 접수·조회
 
@@ -7,6 +7,8 @@
 답장 전 위험/답장 필요성, 답장 후 재작성 검수를 독립 작업으로 관리합니다.
 
 ## 현재 가능한 것
+
+별도 임시 답장 필요성 테스트 API가 있습니다. 직접 텍스트 또는 저장된 OCR을 읽어 Gemini로 판단하고 결과는 저장하지 않습니다. REPLY_NECESSITY_MODE=temporary로 명시적으로 켭니다. 가이드는 임시이며 운영 기준이 아닙니다.
 
 접수·조회·입력 버전 검증·독립 결과·재시도 기반이 있습니다. 기본 분석기는 미등록이므로 GUIDELINE_NOT_CONFIGURED/blocked를 반환합니다.
 
@@ -26,3 +28,5 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 ## 다음 작업
 
 승인된 가이드라인·버전·판정 기준을 받은 뒤 실제 분석기를 별도 구현·평가합니다.
+
+근거 연결 v2: 모델은 서버가 번호를 붙인 원문 구간 ID를 선택합니다. 서버가 해당 구간의 원문과 코드 포인트 위치를 반환하므로 줄바꿈·띄어쓰기 재작성이나 반복 문장의 위치 모호함을 피합니다. 존재하지 않는 구간·판독 불가·불확실 구간과 잘못된 조항은 계속 거부합니다.

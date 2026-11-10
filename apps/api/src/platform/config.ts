@@ -2,6 +2,11 @@ import "./environment";
 import { z } from "zod";
 import { integer, loadOcrConfig } from "../modules/ai/ocr/ocr.config";
 const jobsSchema = z.object({
+  REPLY_NECESSITY_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
+  ANALYSIS_MODEL: z
+    .string()
+    .regex(/^gemini-[a-z0-9.-]+$/)
+    .optional(),
   SUPABASE_URL: z.url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   STORAGE_BUCKET: z
@@ -36,6 +41,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         parsed.error.issues.map((i) => i.path.join(".")).join(","),
     );
   const c = { ...ocr, ...parsed.data };
+  if (c.REPLY_NECESSITY_MODE === "temporary" && !c.GEMINI_API_KEY)
+    throw new Error("GEMINI_API_KEY required for temporary necessity analysis");
   const externalTimeout =
     c.CLOVA_TIMEOUT_MS +
     (c.OCR_PROVIDER === "clova_gemini" ? c.GEMINI_TIMEOUT_MS : 0);
