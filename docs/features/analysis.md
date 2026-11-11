@@ -1,4 +1,4 @@
-<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","scripts/necessity-smoke.ts"]} -->
+<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","scripts/necessity-smoke.ts","scripts/risk-smoke.ts"]} -->
 
 # 편지 분석 접수·조회
 
@@ -14,7 +14,7 @@
 
 ## 아직 안 되는 것
 
-실제 운영 가이드와 분석 모델은 연결하지 않았습니다. 정상·폐기·통과·신뢰도 수치를 실제 판정으로 반환하지 않습니다.
+공식 운영 가이드와 저장형 운영 분석기는 아직 미등록입니다. 임시 필요성·고위험 테스트만 별도 활성화할 수 있으며 정상·폐기·통과·검증된 신뢰도를 확정하지 않습니다. 재작성 검수는 보류 상태입니다.
 
 ## 관련 코드·API
 
@@ -30,3 +30,5 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 승인된 가이드라인·버전·판정 기준을 받은 뒤 실제 분석기를 별도 구현·평가합니다.
 
 근거 연결 v2: 모델은 서버가 번호를 붙인 원문 구간 ID를 선택합니다. 서버가 해당 구간의 원문과 코드 포인트 위치를 반환하므로 줄바꿈·띄어쓰기 재작성이나 반복 문장의 위치 모호함을 피합니다. 존재하지 않는 구간·판독 불가·불확실 구간과 잘못된 조항은 계속 거부합니다.
+
+고위험 테스트: RISK_MODE=temporary로 별도 활성화하며 /v1/analysis/risk/test에서 원문 근거와 검토 추천을 반환합니다. 분석 결과는 저장하지 않으며 의료 진단·안전 보장·자동 대응이 아닙니다. 두 테스트 API의 동시 처리 한도는 합계 1개입니다.

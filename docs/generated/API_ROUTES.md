@@ -12,6 +12,7 @@
 | POST   | /v1/analysis/post-reply           | 답장 후 재작성 검수 접수                     | 서버 API 키    |
 | POST   | /v1/analysis/pre-reply            | 답장 전 분석 접수                            | 서버 API 키    |
 | POST   | /v1/analysis/reply-necessity/test | 임시 가이드로 답장 필요성 테스트 (저장 없음) | 서버 API 키    |
+| POST   | /v1/analysis/risk/test            | 임시 가이드로 고위험 검토 테스트 (저장 없음) | 서버 API 키    |
 | GET    | /v1/dashboard/status              | 대시보드 연결 확인                           | 공개 상태 확인 |
 | POST   | /v1/ocr/jobs                      | 편지 OCR 작업 생성                           | 서버 API 키    |
 | GET    | /v1/ocr/jobs/{jobId}              | OCR 진행 상태 조회                           | 서버 API 키    |

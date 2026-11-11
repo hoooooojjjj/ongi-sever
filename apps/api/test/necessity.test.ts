@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { judgeNecessity } from "../src/modules/ai/analysis/necessity.analyzer";
-import { NecessityTestService } from "../src/modules/ai/analysis/necessity.controller";
+import { AnalysisTestService as NecessityTestService } from "../src/modules/ai/analysis/analysis-test.service";
 import { AnalysisService } from "../src/modules/ai/analysis/analysis.service";
 import { Transcript } from "../src/modules/ai/analysis/analysis.types";
 import { createApp } from "../src/app";
