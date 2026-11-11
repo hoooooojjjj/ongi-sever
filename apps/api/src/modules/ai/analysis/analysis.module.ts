@@ -1,4 +1,8 @@
 import {
+  NecessityTestController,
+  NecessityTestService,
+} from "./necessity.controller";
+import {
   BadRequestException,
   DynamicModule,
   MiddlewareConsumer,
@@ -37,6 +41,22 @@ function analysisJson(req: Request, res: Response, next: NextFunction) {
 export class AnalysisModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(analysisJson).forRoutes(AnalysisController);
+    consumer
+      .apply((req: Request, res: Response, next: NextFunction) =>
+        json({ limit: "128kb", strict: true })(
+          req,
+          res,
+          (error?: { status?: number }) =>
+            next(
+              error
+                ? error.status === 413
+                  ? new PayloadTooLargeException("ANALYSIS_BODY_LIMIT")
+                  : new BadRequestException("INVALID_JSON")
+                : undefined,
+            ),
+        ),
+      )
+      .forRoutes(NecessityTestController);
   }
   static register(
     config: Config,
@@ -47,7 +67,7 @@ export class AnalysisModule implements NestModule {
     for (const analyzer of Object.values(analyzers)) analyzerSpec(analyzer);
     return {
       module: AnalysisModule,
-      controllers: [AnalysisController],
+      controllers: [AnalysisController, NecessityTestController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: REPOSITORY, useValue: ocr },
@@ -55,6 +75,7 @@ export class AnalysisModule implements NestModule {
         { provide: ANALYZERS, useValue: analyzers },
         ApiKeyGuard,
         AnalysisService,
+        NecessityTestService,
         AnalysisWorker,
       ],
       exports: [AnalysisService, AnalysisWorker, ANALYSIS_REPOSITORY],

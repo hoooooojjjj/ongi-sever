@@ -93,6 +93,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/analysis/reply-necessity/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 임시 가이드로 답장 필요성 테스트 (저장 없음)
+     * @description 텍스트 또는 완료된 고민 편지 OCR 참조 중 하나만 입력합니다. 유료 Gemini를 1회 호출하며 자동 재시도·결과 저장·고위험 분석은 하지 않습니다. REPLY_NECESSITY_MODE=temporary 설정이 필요합니다.
+     */
+    post: operations["NecessityTestController_run"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/dashboard/status": {
     parameters: {
       query?: never;
@@ -897,6 +917,80 @@ export interface operations {
         content?: never;
       };
       /** @description Database temporarily unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  NecessityTestController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | {
+              /** @example 보내주신 답장 감사합니다. 항상 건강하세요. */
+              text: string;
+            }
+          | {
+              /** Format: uuid */
+              ocrJobId: string;
+              resultVersion: number;
+            };
+      };
+    };
+    responses: {
+      /** @description 임시 추천·이유·원문 근거·버전. testOnly=true, persisted=false, confidence=null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyzer: {
+              analyzerVersion: string;
+              clauseIds: string[];
+              guidelineHash: string;
+              /** @example temporary-reply-necessity-v1 */
+              guidelineVersion: string;
+              model: string | null;
+              promptVersion: string;
+            };
+            /** @enum {boolean} */
+            persisted: false;
+            /** Format: uuid */
+            requestId: string;
+            result: {
+              /** @enum {number|null} */
+              confidence: null;
+              evidence: {
+                end: number;
+                guidelineClauseId: string;
+                /** Format: uuid */
+                pageId: string;
+                quote: string;
+                /** @enum {string} */
+                source: "incoming";
+                start: number;
+              }[];
+              /** @enum {string} */
+              recommendation:
+                "reply_needed" | "possibly_not_needed" | "undetermined";
+              summary: string;
+            };
+            /** @enum {boolean} */
+            testOnly: true;
+          };
+        };
+      };
+      /** @description 미활성화·동시 처리 중·모델 거절/오류·시간 초과 */
       503: {
         headers: {
           [name: string]: unknown;

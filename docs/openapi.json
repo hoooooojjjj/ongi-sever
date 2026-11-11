@@ -2262,6 +2262,149 @@
         "summary": "분석별 진행 상태와 결과 조회",
         "tags": ["편지 분석"]
       }
+    },
+    "/v1/analysis/reply-necessity/test": {
+      "post": {
+        "description": "텍스트 또는 완료된 고민 편지 OCR 참조 중 하나만 입력합니다. 유료 Gemini를 1회 호출하며 자동 재시도·결과 저장·고위험 분석은 하지 않습니다. REPLY_NECESSITY_MODE=temporary 설정이 필요합니다.",
+        "operationId": "NecessityTestController_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["text"],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "example": "보내주신 답장 감사합니다. 항상 건강하세요."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ocrJobId", "resultVersion"],
+                    "properties": {
+                      "ocrJobId": { "type": "string", "format": "uuid" },
+                      "resultVersion": { "type": "integer", "minimum": 1 }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "임시 추천·이유·원문 근거·버전. testOnly=true, persisted=false, confidence=null.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "requestId",
+                    "testOnly",
+                    "persisted",
+                    "analyzer",
+                    "result"
+                  ],
+                  "properties": {
+                    "requestId": { "type": "string", "format": "uuid" },
+                    "testOnly": { "type": "boolean", "enum": [true] },
+                    "persisted": { "type": "boolean", "enum": [false] },
+                    "analyzer": {
+                      "type": "object",
+                      "required": [
+                        "analyzerVersion",
+                        "guidelineVersion",
+                        "guidelineHash",
+                        "promptVersion",
+                        "model",
+                        "clauseIds"
+                      ],
+                      "properties": {
+                        "analyzerVersion": { "type": "string" },
+                        "guidelineVersion": {
+                          "type": "string",
+                          "example": "temporary-reply-necessity-v1"
+                        },
+                        "guidelineHash": { "type": "string" },
+                        "promptVersion": { "type": "string" },
+                        "model": { "type": "string", "nullable": true },
+                        "clauseIds": {
+                          "type": "array",
+                          "items": { "type": "string" }
+                        }
+                      }
+                    },
+                    "result": {
+                      "type": "object",
+                      "required": [
+                        "recommendation",
+                        "summary",
+                        "confidence",
+                        "evidence"
+                      ],
+                      "properties": {
+                        "recommendation": {
+                          "type": "string",
+                          "enum": [
+                            "reply_needed",
+                            "possibly_not_needed",
+                            "undetermined"
+                          ]
+                        },
+                        "summary": { "type": "string" },
+                        "confidence": {
+                          "type": "number",
+                          "nullable": true,
+                          "enum": [null]
+                        },
+                        "evidence": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "source",
+                              "pageId",
+                              "start",
+                              "end",
+                              "quote",
+                              "guidelineClauseId"
+                            ],
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "enum": ["incoming"]
+                              },
+                              "pageId": { "type": "string", "format": "uuid" },
+                              "start": { "type": "integer", "minimum": 0 },
+                              "end": { "type": "integer", "minimum": 1 },
+                              "quote": { "type": "string" },
+                              "guidelineClauseId": { "type": "string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "미활성화·동시 처리 중·모델 거절/오류·시간 초과"
+          }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "임시 가이드로 답장 필요성 테스트 (저장 없음)",
+        "tags": ["편지 분석"]
+      }
     }
   },
   "info": {

@@ -175,3 +175,13 @@ npm run format:check
 ```
 
 분석 테스트는 PGlite의 실제 PostgreSQL 마이그레이션·HTTP·Worker를 사용합니다. 합성 OCR과 모의 분석기로 검증하며 외부 AI를 호출하지 않습니다. 실제 호스팅 Supabase의 마이그레이션 적용과 네트워크 계약 확인은 별도입니다.
+
+## 임시 답장 필요성 테스트 (저장 없음)
+
+루트 .env에 `REPLY_NECESSITY_MODE=temporary`를 추가하고 기존 GEMINI_API_KEY를 사용합니다. 선택적으로 ANALYSIS_MODEL을 지정하며 미설정 시 GEMINI_MODEL을 사용합니다. 서버 재시작 후 Swagger의 `POST /v1/analysis/reply-necessity/test`에 `{"text":"편지 내용"}` 또는 `{"ocrJobId":"완료된 고민 편지 UUID","resultVersion":1}` 중 하나를 입력합니다. X-API-Key 인증이 필요합니다. 결과는 200, testOnly=true, persisted=false이며 임시 가이드 버전·추천·이유·근거·confidence=null을 반환합니다.
+
+DB/Storage에는 분석 결과를 쓰지 않으며 OCR 재호출·고위험 분석·자동 폐기를 하지 않습니다. 입력 상한은 전체 20,000 코드 포인트/JSON 128KiB, 출력 2,048토큰, 제한 시간 기본 30초입니다. 동시 요청은 ANALYSIS_BUSY, 허위/모호한 인용은 검증 오류로 반환합니다. 오류를 정상 판정으로 바꾸지 않습니다.
+
+`npm run analysis:smoke`는 호출 없이 계획만 표시합니다. `npm run analysis:smoke -- --execute`는 합성 사례 세 개를 최대 1회씩 유료 호출하며 실패 시 중단합니다. 18개 사례의 기대 결과는 임시 가이드 회귀 확인용이며 공식 Ground Truth가 아닙니다. 일반 테스트는 외부 호출을 하지 않습니다. 기존 저장형 분석은 여전히 가이드 미등록 차단 상태입니다.
+
+근거 연결 v2: 모델은 서버가 번호를 붙인 원문 구간 ID를 선택합니다. 서버가 해당 구간의 원문과 코드 포인트 위치를 반환하므로 줄바꿈·띄어쓰기 재작성이나 반복 문장의 위치 모호함을 피합니다. 존재하지 않는 구간·판독 불가·불확실 구간과 잘못된 조항은 계속 거부합니다.
