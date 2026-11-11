@@ -930,6 +930,11 @@
                                         "minLength": 1,
                                         "maxLength": 128
                                       },
+                                      "explanation": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 1000
+                                      },
                                       "status": {
                                         "type": "string",
                                         "enum": [
@@ -1521,6 +1526,11 @@
                                         "minLength": 1,
                                         "maxLength": 128
                                       },
+                                      "explanation": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 1000
+                                      },
                                       "status": {
                                         "type": "string",
                                         "enum": [
@@ -2066,6 +2076,11 @@
                                         "minLength": 1,
                                         "maxLength": 128
                                       },
+                                      "explanation": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 1000
+                                      },
                                       "status": {
                                         "type": "string",
                                         "enum": [
@@ -2546,6 +2561,216 @@
         },
         "security": [{ "apiKey": [] }],
         "summary": "임시 가이드로 고위험 검토 테스트 (저장 없음)",
+        "tags": ["편지 분석"]
+      }
+    },
+    "/v1/analysis/rewrite/test": {
+      "post": {
+        "description": "연결된 원 사연과 답장 텍스트를 모두 전달합니다. DB 조회·관계 검증·결과 저장·대필을 하지 않습니다. REWRITE_MODE=temporary가 필요하며 Gemini 1회 유료 호출이 가능합니다. 통과 추천은 직원 승인·발송 확정이 아닙니다.",
+        "operationId": "RewriteTestController_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["originalText", "replyText"],
+                "properties": {
+                  "originalText": {
+                    "type": "string",
+                    "example": "친구와 다퉈서 마음이 무거워요."
+                  },
+                  "replyText": {
+                    "type": "string",
+                    "example": "친구와 다투고 마음이 무거우셨겠어요. 괜찮다면 잠시 쉬며 마음을 돌봐도 좋겠습니다."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "임시 검수 결과·항목별 설명·양쪽 원문 근거. 저장하지 않습니다.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": { "type": "string", "format": "uuid" },
+                    "testOnly": { "type": "boolean", "enum": [true] },
+                    "persisted": { "type": "boolean", "enum": [false] },
+                    "analyzer": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "summary": { "type": "string", "maxLength": 2000 },
+                        "confidence": {
+                          "type": "number",
+                          "nullable": true,
+                          "enum": [null],
+                          "description": "No calibrated probability is currently available"
+                        },
+                        "evidence": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "enum": ["incoming", "reply"]
+                              },
+                              "pageId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "end": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "quote": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "guidelineClauseId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "pageId",
+                              "start",
+                              "end",
+                              "quote",
+                              "guidelineClauseId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "recommendation": {
+                          "type": "string",
+                          "enum": [
+                            "rewrite_review",
+                            "pass_suggested",
+                            "undetermined"
+                          ]
+                        },
+                        "checks": {
+                          "minItems": 1,
+                          "maxItems": 200,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "criterionId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "explanation": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1000
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "met",
+                                  "needs_revision",
+                                  "unknown",
+                                  "not_applicable"
+                                ]
+                              },
+                              "evidence": {
+                                "maxItems": 100,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "source": {
+                                      "type": "string",
+                                      "enum": ["incoming", "reply"]
+                                    },
+                                    "pageId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    },
+                                    "start": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "end": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "quote": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    "guidelineClauseId": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    }
+                                  },
+                                  "required": [
+                                    "source",
+                                    "pageId",
+                                    "start",
+                                    "end",
+                                    "quote",
+                                    "guidelineClauseId"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": ["criterionId", "status", "evidence"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "summary",
+                        "confidence",
+                        "evidence",
+                        "recommendation",
+                        "checks"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "미활성화·공유 처리 중·공급자/검증/시간 초과 오류"
+          }
+        },
+        "security": [{ "apiKey": [] }],
+        "summary": "원 사연·답장 재작성 검수 (임시 기준·저장 없음)",
         "tags": ["편지 분석"]
       }
     }

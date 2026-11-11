@@ -113,6 +113,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/analysis/rewrite/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 원 사연·답장 재작성 검수 (임시 기준·저장 없음)
+     * @description 연결된 원 사연과 답장 텍스트를 모두 전달합니다. DB 조회·관계 검증·결과 저장·대필을 하지 않습니다. REWRITE_MODE=temporary가 필요하며 Gemini 1회 유료 호출이 가능합니다. 통과 추천은 직원 승인·발송 확정이 아닙니다.
+     */
+    post: operations["RewriteTestController_run"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/analysis/risk/test": {
     parameters: {
       query?: never;
@@ -351,6 +371,7 @@ export interface operations {
                       source: "incoming" | "reply";
                       start: number;
                     }[];
+                    explanation?: string;
                     /** @enum {string} */
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
@@ -576,6 +597,7 @@ export interface operations {
                       source: "incoming" | "reply";
                       start: number;
                     }[];
+                    explanation?: string;
                     /** @enum {string} */
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
@@ -808,6 +830,7 @@ export interface operations {
                       source: "incoming" | "reply";
                       start: number;
                     }[];
+                    explanation?: string;
                     /** @enum {string} */
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
@@ -1011,6 +1034,89 @@ export interface operations {
         };
       };
       /** @description 미활성화·동시 처리 중·모델 거절/오류·시간 초과 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RewriteTestController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @example 친구와 다퉈서 마음이 무거워요. */
+          originalText: string;
+          /** @example 친구와 다투고 마음이 무거우셨겠어요. 괜찮다면 잠시 쉬며 마음을 돌봐도 좋겠습니다. */
+          replyText: string;
+        };
+      };
+    };
+    responses: {
+      /** @description 임시 검수 결과·항목별 설명·양쪽 원문 근거. 저장하지 않습니다. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyzer?: {
+              [key: string]: unknown;
+            };
+            /** @enum {boolean} */
+            persisted?: false;
+            /** Format: uuid */
+            requestId?: string;
+            result?: {
+              checks: {
+                criterionId: string;
+                evidence: {
+                  end: number;
+                  guidelineClauseId: string;
+                  /** Format: uuid */
+                  pageId: string;
+                  quote: string;
+                  /** @enum {string} */
+                  source: "incoming" | "reply";
+                  start: number;
+                }[];
+                explanation?: string;
+                /** @enum {string} */
+                status: "met" | "needs_revision" | "unknown" | "not_applicable";
+              }[];
+              /**
+               * @description No calibrated probability is currently available
+               * @enum {number|null}
+               */
+              confidence: null;
+              evidence: {
+                end: number;
+                guidelineClauseId: string;
+                /** Format: uuid */
+                pageId: string;
+                quote: string;
+                /** @enum {string} */
+                source: "incoming" | "reply";
+                start: number;
+              }[];
+              /** @enum {string} */
+              recommendation:
+                "rewrite_review" | "pass_suggested" | "undetermined";
+              summary: string;
+            } | null;
+            /** @enum {boolean} */
+            testOnly?: true;
+          };
+        };
+      };
+      /** @description 미활성화·공유 처리 중·공급자/검증/시간 초과 오류 */
       503: {
         headers: {
           [name: string]: unknown;

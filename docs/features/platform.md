@@ -37,3 +37,5 @@ PR CI 실행과 필수 검사 설정을 확인하고 실제 배포 환경의 자
 임시 필요성 분석용 opt-in 모드와 별도 모델 설정을 검증합니다.
 
 RISK_MODE는 기본 disabled이며 temporary일 때 Gemini 키를 검증합니다.
+
+REWRITE_MODE opt-in과 공유 슬롯·본문/모델 한도를 검증합니다.

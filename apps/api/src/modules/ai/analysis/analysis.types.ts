@@ -104,6 +104,7 @@ export const resultSchemas = {
           z
             .object({
               criterionId: z.string().min(1).max(128),
+              explanation: z.string().min(1).max(1000).optional(),
               status: z.enum([
                 "met",
                 "needs_revision",

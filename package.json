@@ -43,7 +43,8 @@
     "finish": "npm run docs:sync && npm run check",
     "doctor": "node scripts/doctor.mjs",
     "analysis:smoke": "node --import tsx scripts/necessity-smoke.ts",
-    "analysis:risk:smoke": "node --import tsx scripts/risk-smoke.ts"
+    "analysis:risk:smoke": "node --import tsx scripts/risk-smoke.ts",
+    "analysis:rewrite:smoke": "node --import tsx scripts/rewrite-smoke.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

@@ -46,7 +46,7 @@ export const postRequestSchema: SchemaObject = {
     originalResultVersion: version,
   },
 };
-function taskSchema(kind: keyof typeof resultSchemas): SchemaObject {
+export function taskSchema(kind: keyof typeof resultSchemas): SchemaObject {
   // OpenAPI 3.0 uses nullable rather than the JSON Schema null type.
   const convert = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(convert);
