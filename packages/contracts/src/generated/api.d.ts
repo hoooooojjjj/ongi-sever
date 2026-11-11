@@ -113,6 +113,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/analysis/risk/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 임시 가이드로 고위험 검토 테스트 (저장 없음)
+     * @description 텍스트 또는 완료된 고민 편지 OCR 참조 중 하나만 입력합니다. 유료 Gemini를 1회 호출하며 자동 재시도·결과 저장·업무 확정은 하지 않습니다. RISK_MODE=temporary 설정이 필요합니다. 의료 진단·안전 보장·긴급 대응이 아니며 no_signal_detected는 안전 판정이 아닙니다.
+     */
+    post: operations["RiskTestController_run"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/dashboard/status": {
     parameters: {
       query?: never;
@@ -983,6 +1003,80 @@ export interface operations {
               /** @enum {string} */
               recommendation:
                 "reply_needed" | "possibly_not_needed" | "undetermined";
+              summary: string;
+            };
+            /** @enum {boolean} */
+            testOnly: true;
+          };
+        };
+      };
+      /** @description 미활성화·동시 처리 중·모델 거절/오류·시간 초과 */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  RiskTestController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | {
+              /** @example 요즘 사람들과 연락을 끊고 일상생활을 이어가기 어려울 정도로 힘듭니다. */
+              text: string;
+            }
+          | {
+              /** Format: uuid */
+              ocrJobId: string;
+              resultVersion: number;
+            };
+      };
+    };
+    responses: {
+      /** @description 임시 추천·이유·원문 근거·버전. testOnly=true, persisted=false, confidence=null. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            analyzer: {
+              analyzerVersion: string;
+              clauseIds: string[];
+              guidelineHash: string;
+              /** @example temporary-risk-v1 */
+              guidelineVersion: string;
+              model: string | null;
+              promptVersion: string;
+            };
+            /** @enum {boolean} */
+            persisted: false;
+            /** Format: uuid */
+            requestId: string;
+            result: {
+              /** @enum {number|null} */
+              confidence: null;
+              evidence: {
+                end: number;
+                guidelineClauseId: string;
+                /** Format: uuid */
+                pageId: string;
+                quote: string;
+                /** @enum {string} */
+                source: "incoming";
+                start: number;
+              }[];
+              /** @enum {string} */
+              recommendation:
+                "priority_review" | "no_signal_detected" | "undetermined";
               summary: string;
             };
             /** @enum {boolean} */

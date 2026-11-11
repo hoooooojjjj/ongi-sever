@@ -1,7 +1,7 @@
-import {
-  NecessityTestController,
-  NecessityTestService,
-} from "./necessity.controller";
+import { AnalysisTestService } from "./analysis-test.service";
+import { RiskTestController } from "./risk.controller";
+import { AnalysisTestGate } from "./analysis-test-gate";
+import { NecessityTestController } from "./necessity.controller";
 import {
   BadRequestException,
   DynamicModule,
@@ -56,7 +56,7 @@ export class AnalysisModule implements NestModule {
             ),
         ),
       )
-      .forRoutes(NecessityTestController);
+      .forRoutes(NecessityTestController, RiskTestController);
   }
   static register(
     config: Config,
@@ -67,7 +67,11 @@ export class AnalysisModule implements NestModule {
     for (const analyzer of Object.values(analyzers)) analyzerSpec(analyzer);
     return {
       module: AnalysisModule,
-      controllers: [AnalysisController, NecessityTestController],
+      controllers: [
+        AnalysisController,
+        NecessityTestController,
+        RiskTestController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: REPOSITORY, useValue: ocr },
@@ -75,7 +79,8 @@ export class AnalysisModule implements NestModule {
         { provide: ANALYZERS, useValue: analyzers },
         ApiKeyGuard,
         AnalysisService,
-        NecessityTestService,
+        AnalysisTestGate,
+        AnalysisTestService,
         AnalysisWorker,
       ],
       exports: [AnalysisService, AnalysisWorker, ANALYSIS_REPOSITORY],
