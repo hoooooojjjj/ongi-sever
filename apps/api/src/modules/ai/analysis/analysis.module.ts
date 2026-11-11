@@ -1,3 +1,7 @@
+import {
+  RewriteTestController,
+  RewriteTestService,
+} from "./rewrite.controller";
 import { AnalysisTestService } from "./analysis-test.service";
 import { RiskTestController } from "./risk.controller";
 import { AnalysisTestGate } from "./analysis-test-gate";
@@ -56,7 +60,11 @@ export class AnalysisModule implements NestModule {
             ),
         ),
       )
-      .forRoutes(NecessityTestController, RiskTestController);
+      .forRoutes(
+        NecessityTestController,
+        RiskTestController,
+        RewriteTestController,
+      );
   }
   static register(
     config: Config,
@@ -71,6 +79,7 @@ export class AnalysisModule implements NestModule {
         AnalysisController,
         NecessityTestController,
         RiskTestController,
+        RewriteTestController,
       ],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -80,6 +89,7 @@ export class AnalysisModule implements NestModule {
         ApiKeyGuard,
         AnalysisService,
         AnalysisTestGate,
+        RewriteTestService,
         AnalysisTestService,
         AnalysisWorker,
       ],

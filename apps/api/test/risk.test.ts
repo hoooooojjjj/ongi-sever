@@ -293,7 +293,7 @@ test("risk HTTP is opt-in and authenticated, validates body/limits and never sen
       .send("{")
       .expect(400);
     assert.ok(doc.paths[url]);
-    assert.ok(!doc.paths["/v1/analysis/rewrite/test"]);
+    assert.ok(doc.paths["/v1/analysis/rewrite/test"]);
   } finally {
     await app.close();
     global.fetch = before;

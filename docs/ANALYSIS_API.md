@@ -195,3 +195,13 @@ DB/Storage에는 분석 결과를 쓰지 않으며 OCR 재호출·고위험 분�
 응답은 HTTP 200, testOnly=true, persisted=false, confidence=null과 버전·이유·근거입니다. 전혀 판독되지 않는 입력은 모델 호출 없이 undetermined를 반환합니다. 실제 임상 진단·긴급 대응·자동 분류를 수행하지 않습니다. 기존 저장형 Worker와 재작성 검수는 변경하지 않았습니다.
 
 npm run analysis:risk:smoke는 계획만 표시합니다. -- --execute를 붙이면 합성 사례 최대 3개를 각 1회 호출하고 실패하면 중단합니다. 저장하지 않으며 기본 검사는 유료 호출하지 않습니다. 18개 기대 결과는 공식 Ground Truth나 의료적 정확도가 아닙니다.
+
+## 재작성 검수 테스트
+
+REWRITE_MODE=temporary를 루트 .env에 추가 후 재시작합니다. POST /v1/analysis/rewrite/test에 originalText, replyText를 모두 전달합니다. 서버 API 키 인증을 사용합니다. 원 사연·답장은 상위에서 연결된 쌍이라는 전제이며 ID·DB 조회·관계 검증·저장은 없습니다.
+
+W1 사연 관련성, W2 공감·존중, W3 비난·훈계·강요 방지, W4 개인정보·개인 연락 유도 방지를 임시 기준으로 검수합니다. 각 checks에는 criterionId, status(met/needs_revision/unknown/not_applicable), explanation, evidence를 반환합니다. W2만 해당 없음이 가능합니다. 입증 가능한 보완 항목이 있으면 rewrite_review, 그 외 unknown이 있으면 undetermined, 모두 충족/정당한 해당 없음이면 pass_suggested입니다. 서버가 종합하며 통과는 직원 승인·발송 확정이 아닙니다.
+
+근거 source는 incoming/reply를 구분합니다. W1 보완은 양쪽 근거, 나머지 보완은 답장 근거가 필요합니다. 근거 없는 누락 추정은 unknown으로 남깁니다. 판독 불가·불확실성이 남으면 통과시키지 않습니다. 조언 자체·사연 언급·맞춤법·문체만으로 재작성을 요구하지 않습니다. QR·상담 안내·RAG·새 답장 대필은 제외합니다.
+
+JSON 128KiB, 두 글 합계 20,000 코드 포인트, 출력 4,096토큰, 기본 30초이며 세 테스트 API가 슬롯 1개를 공유합니다. 자동 재시도는 없습니다. npm run analysis:rewrite:smoke는 호출 계획만 표시하며 -- --execute를 붙이면 합성 3쌍을 각 1회 호출하고 실패 시 중단합니다. 일반 검사는 외부 호출하지 않습니다. 기대 결과는 공식 Ground Truth가 아닙니다.
