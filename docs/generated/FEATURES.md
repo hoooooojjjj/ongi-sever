@@ -15,6 +15,6 @@
 | 전체 편지 처리 합성 웹 프로토타입    | 대시보드 | 개발 중 | [자세히](../features/letter-prototype.md)     |
 | OCR·영속 작업                        | AI       | 구현됨  | [자세히](../features/ocr.md)                  |
 | 실행·문서·협업 기반                  | 공동     | 검증됨  | [자세히](../features/platform.md)             |
-| 답장 목록·직원 검수                  | 대시보드 | 예정    | [자세히](../features/reply-review.md)         |
+| 답장 목록·직원 검수                  | 대시보드 | 개발 중 | [자세히](../features/reply-review.md)         |
 | 직원 빠른 확인·정밀 검토             | 대시보드 | 개발 중 | [자세히](../features/review-efficiency.md)    |
 | 역할별 웹 진입·공통 접수 데이터 연결 | 대시보드 | 개발 중 | [자세히](../features/role-data-flow.md)       |

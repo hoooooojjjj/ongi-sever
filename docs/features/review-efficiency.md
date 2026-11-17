@@ -1,10 +1,10 @@
-<!-- feature: {"id":"review-efficiency","title":"직원 빠른 확인·정밀 검토","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/review-routing.ts","apps/dashboard/src/features/prototype/QuickReviewCards.tsx","apps/dashboard/src/shared/ui/ReviewModeTabs.tsx"]} -->
+<!-- feature: {"id":"review-efficiency","title":"직원 빠른 확인·정밀 검토","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/review-routing.ts","apps/dashboard/src/features/prototype/QuickReviewCards.tsx","apps/dashboard/src/shared/ui/ReviewModeTabs.tsx","apps/dashboard/test/review-routing.test.ts"]} -->
 
 # 직원 빠른 확인·정밀 검토
 
 ## 목적
 
-고민 편지 분류 모듈에서 빠른 확인 적격성과 직원 확정을 분리합니다. 직원 답장 검수 모듈은 5번입니다. App 연결은 6번입니다.
+고민 편지 분류·답장 검수 양쪽 모듈에서 빠른 확인 적격성과 직원 확정을 분리합니다. App 연결은 6번입니다.
 
 ## 현재 가능한 것
 
@@ -12,7 +12,7 @@
 
 ## 아직 안 되는 것
 
-실제 인증·API·DB·OCR·AI·발송·다중 기기 공유는 없습니다. 편지·답장·전사·분석은 합성 자료이며 AI 추천은 직원 결정과 분리합니다. 자동 폐기·승인·공개·발송은 하지 않습니다. 전용 review-routing.test.ts는 답장 조회 모듈과 함께 5번에 포함합니다. App·전체 여정은 6번입니다.
+실제 인증·API·DB·OCR·AI·발송·다중 기기 공유는 없습니다. 편지·답장·전사·분석은 합성 자료이며 AI 추천은 직원 결정과 분리합니다. 자동 폐기·승인·공개·발송은 하지 않습니다. 양쪽 조회 모듈과 전용 review-routing.test.ts를 이번 단계에 포함합니다. App·전체 여정은 6번입니다.
 
 ## 관련 코드·API
 
@@ -20,7 +20,7 @@ review-routing.ts·QuickReviewCards.tsx·ReviewModeTabs.tsx와 공통 최종 명
 
 ## 검증 방법
 
-격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: intake-folders.test.ts, prototype.test.ts, data-service.test.ts, role-data-flow.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다.
+격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: mailboxes.test.ts, review-routing.test.ts, revision-feedback.test.ts, prototype.test.ts, data-service.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다.
 
 ## 다음 작업
 

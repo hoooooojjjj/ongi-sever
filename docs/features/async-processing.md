@@ -4,14 +4,14 @@
 
 ## 목적
 
-Mock 비동기 작업과 공통 표시를 고민 편지 분류 모듈에 연결합니다. App 연결은 6번입니다.
+Mock 비동기 작업과 공통 표시를 고민 편지 분류·답장 검수 양쪽 모듈에 연결합니다. App 연결은 6번입니다.
 
 ## 현재 가능한 것
 
 - 접수 직후 ID·사본을 저장하며 편지/답장별 분석이 독립적으로 진행됩니다. OCR은 pending/processing/completed/failed/unreadable, AI는 pending/processing/completed/failed/skipped입니다.
 - 실패·판독 불가는 직접 확인 대상으로 남고 명시적 재시도만 실행합니다. 작업 ID·입력 버전·예정 시각으로 복원하며 오래된 결과가 직원 결정을 덮지 않습니다.
 - ProcessingStatus는 표시·콜백, PrototypeProcessingPanel은 공개 서비스 조회·재시도만 연결합니다. Provider 구독이 UI를 갱신하고 타이머는 Mock 서비스만 소유합니다.
-- 폴더·목록·열린 상세가 같은 작업 상태를 조회합니다. 직원 답장 검수 모듈은 5번입니다. 저장 오류 차단과 OCR 유지 AI 재시도를 보존합니다.
+- 폴더·목록·열린 상세가 같은 작업 상태를 조회합니다. 답장 검수 모듈도 같은 연결을 사용합니다. 저장 오류 차단과 OCR 유지 AI 재시도를 보존합니다.
 
 ## 아직 안 되는 것
 
@@ -23,7 +23,7 @@ processing-model.ts·processing.ts·mock-processing-service.ts와 공통 UI·기
 
 ## 검증 방법
 
-격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: intake-folders.test.ts, prototype.test.ts, data-service.test.ts, role-data-flow.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다. 실제 OCR/AI 실행을 검증한 것이 아닙니다.
+격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: mailboxes.test.ts, review-routing.test.ts, revision-feedback.test.ts, prototype.test.ts, data-service.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다. 실제 OCR/AI 실행을 검증한 것이 아닙니다.
 
 ## 다음 작업
 
