@@ -412,6 +412,15 @@
         "tags": ["OCR 작업"]
       }
     },
+    "/health/release": {
+      "get": {
+        "operationId": "HealthController_release",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "summary": "배포 커밋 식별자",
+        "tags": ["상태 확인"]
+      }
+    },
     "/health/live": {
       "get": {
         "operationId": "HealthController_live",

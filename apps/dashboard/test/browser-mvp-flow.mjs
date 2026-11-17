@@ -30,7 +30,10 @@ const port = await new Promise((resolve) => {
 const api = spawn(
   process.execPath,
   ["--import", "tsx", "apps/api/test/mvp-browser-server.ts"],
-  { stdio: ["ignore", "pipe", "inherit"] },
+  {
+    stdio: ["ignore", "pipe", "inherit"],
+    env: { ...process.env, BROWSER_WEB_ORIGIN: `http://127.0.0.1:${port}` },
+  },
 );
 let apiOutput = "";
 api.stdout.on("data", (b) => {
@@ -62,6 +65,8 @@ try {
       env: {
         ...process.env,
         DASHBOARD_API_TARGET: `http://127.0.0.1:${apiPort}`,
+        VITE_API_BASE_URL: `http://127.0.0.1:${apiPort}`,
+        VITE_APP_BASE_PATH: "/",
       },
       stdio: "ignore",
     },
@@ -138,6 +143,12 @@ try {
     url: base + "/dashboard/postman/?backend=api",
   });
   await tab.click("시연 우체부 가");
+  assert.equal(
+    await tab.evaluate(
+      "!!document.querySelector('[aria-label=\"시연 역할 전환\"]')",
+    ),
+    false,
+  );
   await tab.click("편지 확인·선택");
   await tab.click("이 편지에 답장할게요");
   await tab.click("내 답장 등록해서 보내기");

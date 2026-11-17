@@ -98,7 +98,9 @@ async function main() {
     logger: false,
     bodyParser: false,
   });
-  configureHttp(app, "full", undefined, true);
+  configureHttp(app, "full", undefined, true, [
+    process.env.BROWSER_WEB_ORIGIN ?? "",
+  ]);
   await app.listen(0, "127.0.0.1");
   console.log(JSON.stringify({ port: app.getHttpServer().address().port }));
 }

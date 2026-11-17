@@ -28,3 +28,7 @@
 **/README.md
 **/*.test.ts
 **/.env*
+
+!Dockerfile.api
+!deployment/
+!deployment/release.json

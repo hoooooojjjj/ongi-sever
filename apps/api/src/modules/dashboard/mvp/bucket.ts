@@ -22,6 +22,10 @@ export class SupabaseMvpBucket implements Bucket {
       });
     return this.checking;
   }
+  async ready() {
+    this.checkedAt = 0;
+    await this.privateBucket();
+  }
   async upload(path: string, bytes: Buffer, type: string) {
     await this.privateBucket();
     const { error } = await this.db.storage

@@ -25,6 +25,7 @@ export type Rows = Record<Table, Row[]>;
 export const emptyRows = (): Rows =>
   Object.fromEntries(tables.map((t) => [t, []])) as unknown as Rows;
 export interface Store {
+  ready?(): Promise<void>;
   load(): Promise<Rows>;
   commit(reads: unknown[], writes: unknown[]): Promise<void>;
 }
@@ -81,6 +82,11 @@ export class SupabaseMvpStore implements Store {
           }),
       },
     });
+  }
+  async ready() {
+    const { data, error } = await this.db.rpc("service_deployment_ready");
+    if (error || data !== true)
+      throw new ServiceUnavailableException("MVP_SCHEMA_NOT_READY");
   }
   async load(): Promise<Rows> {
     const { data, error } = await this.db.rpc("service_snapshot");

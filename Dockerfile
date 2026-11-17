@@ -23,6 +23,7 @@ COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=build --chown=node:node /app/apps/dashboard/package.json ./apps/dashboard/package.json
 COPY --from=build --chown=node:node /app/apps/dashboard/dist ./apps/dashboard/dist
 COPY --from=build --chown=node:node /app/packages/contracts ./packages/contracts
+COPY --chown=node:node deployment/release.json ./deployment/release.json
 USER node
 EXPOSE 3000
 CMD ["node", "apps/api/dist/main.js"]

@@ -152,3 +152,7 @@ curl -fsS "http://localhost:3000/v1/ocr/jobs/$ONGI_JOB_ID/result" \
 분석 요청 예시의 UUID는 실제 완료된 영속 OCR 작업 ID로 교체해야 합니다. OCR 단일 테스트의 requestId는 사용할 수 없습니다. 현재 가이드 미등록 응답은 예시에도 blocked로 표시합니다. OCR 작업 기본 metadata는 파일 한 장과 대응하며 여러 페이지일 때 pageIds와 files 순서를 맞춰야 합니다.
 
 API 키는 문서 예시에 포함하지 않고 브라우저 영구 저장도 활성화하지 않습니다. Swagger가 외부 validator로 문서를 보내지 않도록 설정했습니다. 현재 접속 서버를 기준으로 요청하므로 개발 포트나 배포 주소가 바뀌어도 문서의 서버 주소를 하드코딩하지 않습니다.
+
+## 실행 모드 구분
+
+이 문서의 OCR/기존 저장 분석 계약과 별도로 [공유 MVP](MVP_BACKEND.md)는 실제 업무 저장과 임시 분석을 연결합니다. 기존 저장 분석의 blocked 설명을 전체 AI 기능의 상태로 해석하지 않습니다. 배포 설정은 [가이드](DEPLOYMENT.md)를 참고하세요.

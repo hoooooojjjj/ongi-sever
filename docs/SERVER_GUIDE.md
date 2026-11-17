@@ -1,6 +1,6 @@
 # 온기 AI 서버 설정 안내
 
-사람이 직접 읽고 손편지로 답하는 업무를 보조하는 NestJS·TypeScript·Supabase 초기 서버입니다. **업로드 → 영속 작업 → OCR → 페이지별 조회**를 구현했습니다. 편지 분석 접수·조회 기반이 있으며 실제 판정은 가이드 미등록으로 차단됩니다. 직원 업무 엔티티·인증·대시보드 실제 화면·RAG·배정·발송 관리는 아직 구현하지 않았습니다.
+손편지 업무를 보조하는 NestJS·TypeScript·Supabase 서버입니다. 사진 OCR과 작업 조회, 임시 필요성·고위험·재작성 분석, 별도 공유 MVP의 편지/답장 업무 저장을 구현했습니다. 기본 Mock 개발과 실제 MVP를 구분합니다. 기존 OCR 참조형 저장 분석은 공식 분석기 미등록으로 blocked이며, 별도 임시 분석과 MVP 업무 분석은 설정을 켜면 실행됩니다. 직원 인증·실제 발송·RAG는 후속입니다. 로컬 실행은 이 문서, 실제 분리 배포는 [배포 가이드](DEPLOYMENT.md)를 참고하세요.
 
 ## 실행 환경과 검증 범위
 
@@ -153,3 +153,5 @@ Gemini 단독/결합 평가 도구를 추가했습니다. 현재 기본값은 Fl
 [분석 API 안내](ANALYSIS_API.md)에 접수·조회·상태·호출 예시를 정리했습니다. 전체 서버에는 `POST /v1/analysis/pre-reply`, `POST /v1/analysis/post-reply`, `GET /v1/analysis/jobs/:analysisJobId`가 있습니다. OCR 단독 서버에는 포함하지 않습니다.
 
 기존 프로젝트는 먼저 `supabase/migrations/202611020001_analysis.sql`을 SQL Editor에서 한 번 실행합니다. 신규 프로젝트는 OCR 두 마이그레이션 뒤에 적용합니다. 현재 가이드라인/실제 분석기는 미등록이며 결과는 분석별 `blocked / GUIDELINE_NOT_CONFIGURED`입니다. 이 상태에서는 외부 AI를 호출하지 않습니다.
+
+공유 MVP를 사용하면 추가 업무 마이그레이션 두 개와 별도 Private 버킷도 필요합니다. 적용 순서는 [최초 배포 체크리스트](DEPLOYMENT_TOMORROW.md)를 참고하세요.

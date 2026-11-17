@@ -39,7 +39,7 @@
     "docs:sync": "npm run openapi && node scripts/docs.mjs --write",
     "docs:check": "npm run openapi -- --check && node scripts/docs.mjs --check",
     "docs:coverage": "node scripts/change-docs.mjs",
-    "check": "npm run architecture:check && npm run typecheck && npm test && npm run build && npm run docs:check && npm run docs:coverage && npm run format:check",
+    "check": "npm run deploy:config:check && npm run architecture:check && npm run typecheck && npm test && npm run build && npm run docs:check && npm run docs:coverage && npm run format:check",
     "finish": "npm run docs:sync && npm run check",
     "doctor": "node scripts/doctor.mjs",
     "analysis:smoke": "node --import tsx scripts/necessity-smoke.ts",
@@ -48,7 +48,9 @@
     "mvp:cleanup": "node --import tsx scripts/mvp-cleanup.ts",
     "dev:mvp": "node scripts/dev.mjs mvp",
     "test:browser": "node apps/dashboard/test/browser-service-flow.mjs",
-    "test:mvp:browser": "node apps/dashboard/test/browser-mvp-flow.mjs"
+    "test:mvp:browser": "node apps/dashboard/test/browser-mvp-flow.mjs",
+    "deploy:check": "node --import tsx scripts/deployment/check.ts",
+    "deploy:config:check": "node scripts/deployment/config-check.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

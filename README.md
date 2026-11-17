@@ -49,3 +49,5 @@ AI 서버 기본 포트는 3000이며 `PORT`로 변경할 수 있습니다. 기�
 ## 실제 공유 MVP 테스트
 
 [설정·보관·전체 흐름](docs/MVP_BACKEND.md)을 먼저 읽고 테스트 DB 마이그레이션과 비공개 업무 버킷을 준비하세요. `npm run dev:mvp`는 인증 없는 공유 업무 서버/화면을 사용하며 사진 업로드 시 실제 OCR·AI 비용이 발생할 수 있습니다. `npm run dev:dashboard`는 계속 합성 Mock입니다. 업무 자료는 자동 삭제하지 않습니다.
+
+배포 준비와 계정에서 직접 할 일은 [최초 배포 체크리스트](docs/DEPLOYMENT_TOMORROW.md)에 있습니다.

@@ -1,0 +1,36 @@
+{
+  "public": {
+    "VITE_DASHBOARD_MODE": "Vercel Production: api; Preview: mock",
+    "VITE_API_BASE_URL": "Production: Railway HTTPS origin, no trailing slash; Preview: empty",
+    "VITE_APP_BASE_PATH": "Vercel: /; local/integrated: /dashboard/"
+  },
+  "server": {
+    "NODE_ENV": "Railway: production",
+    "CORS_ALLOWED_ORIGINS": "Exact Vercel HTTPS origin(s), comma-separated; no trailing slash",
+    "MVP_ENABLED": "true",
+    "MVP_STORAGE_BUCKET": "service-private, private",
+    "SUPABASE_URL": "Existing shared project URL",
+    "SUPABASE_SERVICE_ROLE_KEY": "SERVER SECRET",
+    "STORAGE_BUCKET": "ocr-private, private",
+    "API_KEYS": "SERVER SECRET JSON; stable principal names",
+    "OCR_PROVIDER": "clova_gemini",
+    "CLOVA_INVOKE_URL": "SERVER SECRET full invoke URL",
+    "CLOVA_SECRET": "SERVER SECRET",
+    "GEMINI_API_KEY": "SERVER SECRET",
+    "GEMINI_MODEL": "Keep the current tested model",
+    "REPLY_NECESSITY_MODE": "temporary",
+    "RISK_MODE": "temporary",
+    "REWRITE_MODE": "temporary",
+    "WORKER_ENABLED": "true",
+    "ANALYSIS_WORKER_ENABLED": "false for MVP; legacy stored analyzers remain unregistered"
+  },
+  "githubSecrets": ["RAILWAY_TOKEN", "VERCEL_TOKEN"],
+  "githubVariables": [
+    "RAILWAY_PROJECT_ID",
+    "RAILWAY_SERVICE_ID",
+    "RAILWAY_ENVIRONMENT_ID",
+    "API_URL",
+    "VERCEL_ORG_ID",
+    "VERCEL_PROJECT_ID"
+  ]
+}

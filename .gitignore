@@ -16,3 +16,5 @@ dist-evaluation/
 apps/dashboard/public/guide/
 
 apps/dashboard/.guide/
+
+.vercel/

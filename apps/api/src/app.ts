@@ -1,3 +1,5 @@
+import { HealthController } from "./modules/ai/jobs/health.controller";
+import { MvpService } from "./modules/dashboard/mvp/service";
 import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -14,5 +16,15 @@ export async function createApp(c: Config, override: AiOverrides = {}) {
     logger: override.logger === false ? false : ["error", "warn", "log"],
     bodyParser: false,
   });
-  return configureHttp(app, "full", undefined, c.MVP_ENABLED);
+  if (c.MVP_ENABLED)
+    app
+      .get(HealthController)
+      .setAdditionalReadiness(() => app.get(MvpService).ready());
+  return configureHttp(
+    app,
+    "full",
+    undefined,
+    c.MVP_ENABLED,
+    c.CORS_ALLOWED_ORIGINS,
+  );
 }

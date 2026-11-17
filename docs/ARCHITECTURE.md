@@ -12,7 +12,7 @@ React는 화면을, NestJS는 API와 Worker를 담당합니다. 운영에서는 
                                   기존 Supabase·CLOVA·Gemini
 ```
 
-위 흐름의 업무 서비스·직원 인증은 앞으로 구현합니다. 현재 대시보드 API는 정적 연결 확인만 제공합니다.
+업무 서비스는 명시적 공유 MVP 모드에서 구현돼 있습니다. 기본 Mock 개발은 정적 연결 확인과 합성 상태를 사용하며, 직원 인증은 후속입니다. 분리 배포는 Vercel 화면과 Railway API/Worker를 사용하고 로컬 통합 서버 실행도 유지합니다.
 
 ## 담당과 의존성
 
@@ -26,7 +26,7 @@ React는 화면을, NestJS는 API와 Worker를 담당합니다. 운영에서는 
 
 AI 공개 진입점은 `apps/api/src/modules/ai/index.ts`이며 `AiModule`과 `AiGateway`를 제공합니다. 전체 앱은 `DashboardModule.withAi(AiModule.register(...))`로 한 번 등록한 AI 모듈을 연결합니다. 대시보드 서버에서 공개 Gateway를 주입할 수 있으며 같은 인스턴스를 재사용합니다. 컨트롤러끼리 호출하거나 서버 자신의 HTTP API로 재호출하지 않습니다. Worker·공급자를 중복 등록하지 않습니다.
 
-Gateway는 `requestOcr`, `getOcrJob`, `getOcrResult`, `requestPreReply`, `requestPostReply`, `getAnalysisJob`을 제공합니다. 인증된 서버 측 사용자에 매핑된 principal을 전달하며 브라우저가 보내온 principal을 신뢰하지 않습니다. OCR 등록에는 기존 idempotency key와 파일·메타데이터를 사용합니다. OCR 및 분석의 입력·버전·소유자 검증은 기존 서비스를 통과합니다.
+Gateway는 업무 스냅샷용 `analyzeSnapshot`과 사진 검증용 `validateImage`, 기존 `requestOcr`, `getOcrJob`, `getOcrResult`, `requestPreReply`, `requestPostReply`, `getAnalysisJob`을 제공합니다. 인증된 서버 측 사용자에 매핑된 principal을 전달하며 브라우저가 보내온 principal을 신뢰하지 않습니다. OCR 등록에는 기존 idempotency key와 파일·메타데이터를 사용합니다. OCR 및 분석의 입력·버전·소유자 검증은 기존 서비스를 통과합니다.
 
 현재 Gateway와 기존 AI HTTP API는 있지만 직원 계정을 기존 principal에 연결하는 정책은 없습니다. 로그인 개발 시 이 매핑·기존 작업 접근 정책을 함께 정합니다.
 
@@ -34,14 +34,14 @@ Gateway는 `requestOcr`, `getOcrJob`, `getOcrResult`, `requestPreReply`, `reques
 
 - 기존 `/v1/ocr/*`, `/v1/analysis/*`는 서버 간 `X-API-Key` 인증을 유지합니다. 이를 React에 전달하지 않습니다.
 - `/v1/dashboard/status`는 공개된 정적 연결 확인입니다. 비밀·직원·업무 데이터가 없습니다.
-- 나머지 `/v1/dashboard/*`는 전역 HTTP 미들웨어에서 503 `DASHBOARD_AUTH_NOT_CONFIGURED`로 차단합니다. 새 컨트롤러에 인증 장식을 빠뜨려도 현재는 열리지 않습니다.
+- 기본 실행에서 나머지 `/v1/dashboard/*`는 전역 HTTP 미들웨어에서 503 `DASHBOARD_AUTH_NOT_CONFIGURED`로 차단합니다. 새 컨트롤러에 인증 장식을 빠뜨려도 현재는 열리지 않습니다.
 - 향후 직원 인증·허용 계정·역할·행위 권한을 구현하는 작업에서 차단기를 검증된 인증 처리로 교체합니다. 임시 API 키 또는 query parameter로 우회하지 않습니다.
 - 전체 서버는 루트 `.env`를 읽습니다. 기본 개발은 `.env`를 읽지 않고 외부 Worker를 구성하지 않습니다. Vite는 화면 폴더의 환경설정만 사용하며 루트 환경파일을 공개하지 않습니다.
 - 브라우저의 `VITE_*` 값은 공개됩니다. 서버 키·실제 편지·주소·연락처를 예제·로그·스크린샷에 넣지 않습니다.
 
 ## DB 소유권과 상태
 
-기존 `ocr_*`, `analysis_*` 테이블과 RPC는 AI 영역입니다. 대시보드에서 직접 수정하지 않고 공개 서비스를 호출합니다. 향후 업무 테이블은 `service_` 접두사를 사용하고 업무 모듈에서 관리합니다. 실제 업무 테이블은 이번에 만들지 않았습니다.
+기존 `ocr_*`, `analysis_*` 테이블과 RPC는 AI 영역입니다. 대시보드에서 직접 수정하지 않고 공개 서비스를 호출합니다. 업무 테이블은 `service_` 접두사를 사용하며 업무 모듈이 문서 버전·작성 회차·직원 결정·분석 실행을 관리합니다. 기존 OCR 작업이 만료돼도 업무 원본과 결과는 보존합니다.
 
 `supabase/migrations`는 하나로 유지합니다. 적용한 SQL은 고치지 않고 날짜·순번이 있는 새 파일을 추가합니다. AI 작업 완료와 직원의 분류·승인·발송은 다른 상태입니다. 한쪽 완료를 다른 쪽 승인으로 자동 바꾸지 않습니다.
 

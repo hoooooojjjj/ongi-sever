@@ -1,3 +1,4 @@
+import { releaseInfo } from "../../../platform/release";
 import {
   ANALYSIS_REPOSITORY,
   AnalysisRepository,
@@ -9,6 +10,15 @@ import { Repository, Storage } from "./jobs.types";
 @ApiTags("상태 확인")
 @Controller("health")
 export class HealthController {
+  private additionalReadiness?: () => Promise<void>;
+  setAdditionalReadiness(check: () => Promise<void>) {
+    this.additionalReadiness = check;
+  }
+  @Get("release")
+  @ApiOperation({ summary: "배포 커밋 식별자" })
+  release() {
+    return releaseInfo();
+  }
   constructor(
     @Inject(REPOSITORY) private repo: Repository,
     @Inject(STORAGE) private storage: Storage,
@@ -27,6 +37,7 @@ export class HealthController {
       this.storage.ready(),
       this.analysis.ready(),
     ]);
+    await this.additionalReadiness?.();
     return { status: "ready" };
   }
 }

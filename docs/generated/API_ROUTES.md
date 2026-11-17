@@ -8,6 +8,7 @@
 | ------ | ------------------------------------ | -------------------------------------------------------------------------------- | -------------- |
 | GET    | /health/live                         | 프로세스 상태 확인                                                               | 공개 상태 확인 |
 | GET    | /health/ready                        | DB·Private 버킷·분석 테이블 준비 상태 확인                                       | 공개 상태 확인 |
+| GET    | /health/release                      | 배포 커밋 식별자                                                                 | 공개 상태 확인 |
 | GET    | /v1/analysis/jobs/{analysisJobId}    | 분석별 진행 상태와 결과 조회                                                     | 서버 API 키    |
 | POST   | /v1/analysis/post-reply              | 답장 후 재작성 검수 접수                                                         | 서버 API 키    |
 | POST   | /v1/analysis/pre-reply               | 답장 전 분석 접수                                                                | 서버 API 키    |

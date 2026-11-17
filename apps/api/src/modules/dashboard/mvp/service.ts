@@ -23,6 +23,7 @@ import {
 export const MVP_STORE = Symbol("MVP_STORE");
 export const MVP_BUCKET = Symbol("MVP_BUCKET");
 export interface Bucket {
+  ready?(): Promise<void>;
   upload(path: string, bytes: Buffer, type: string): Promise<void>;
   read(path: string): Promise<Buffer>;
   url(path: string): Promise<string>;
@@ -39,6 +40,12 @@ export class MvpService {
       MAX_TOTAL_PIXELS: 50000000,
     },
   ) {}
+  async ready() {
+    await Promise.all([
+      this.store.ready ? this.store.ready() : this.store.load().then(() => {}),
+      this.bucket.ready?.(),
+    ]);
+  }
   async transaction<T>(fn: (u: UnitOfWork) => T | Promise<T>) {
     const u = new UnitOfWork(await this.store.load());
     const value = await fn(u);

@@ -1,4 +1,4 @@
-<!-- feature: {"id":"platform","title":"실행·문서·협업 기반","owner":"공동","status":"검증됨","paths":["apps/api/src/platform/","apps/api/src/app.ts","apps/api/src/main.ts","packages/contracts/","scripts/","package.json","Dockerfile",".dockerignore","supabase/migrations/"]} -->
+<!-- feature: {"id":"platform","title":"실행·문서·협업 기반","owner":"공동","status":"검증됨","paths":["apps/api/src/platform/","apps/api/src/app.ts","apps/api/src/main.ts","packages/contracts/","scripts/","package.json","Dockerfile","Dockerfile.api","deployment/",".dockerignore","supabase/migrations/"]} -->
 
 # 실행·문서·협업 기반
 
@@ -43,3 +43,7 @@ REWRITE_MODE opt-in과 공유 슬롯·본문/모델 한도를 검증합니다.
 ## 2026-11-18 공유 MVP 연결
 
 명시적 MVP 모드의 실제 서버 연결을 추가했습니다. 기존 Mock/AI 테스트 계약과 구분하며 [업무 서버 기능](mvp-backend.md)과 [설정·보관·제한](../MVP_BACKEND.md)을 참고하세요. 원격 DB 적용과 외부 호출은 별도 검증입니다.
+
+## 분리 배포 준비
+
+Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.

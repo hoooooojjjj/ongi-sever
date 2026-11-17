@@ -9,7 +9,18 @@ export function configureHttp(
   mode: "full" | "ocr" | "dashboard" = "full",
   dashboardDirectory?: string,
   mvpEnabled = false,
+  allowedOrigins: string[] = [],
 ) {
+  app.enableCors({
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allow: boolean) => void,
+    ) => callback(null, !origin || allowedOrigins.includes(origin)),
+    credentials: false,
+    methods: ["GET", "HEAD", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Idempotency-Key"],
+    maxAge: 600,
+  });
   app.use(helmet());
   app.use(
     (

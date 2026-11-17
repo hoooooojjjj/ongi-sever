@@ -1,0 +1,12 @@
+.git/
+.env
+.env.*
+**/.env
+**/.env.*
+.vercel/
+node_modules/
+**/node_modules/
+**/dist/
+fixtures/
+evaluation/private/
+docs/

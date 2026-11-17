@@ -1,3 +1,4 @@
+import { apiUrl } from "../../shared/api/url";
 import type { MvpEnvelope } from "@ongi/contracts";
 import type { PrototypeDataService } from "./service";
 import type { DemoState, Page } from "./model";
@@ -16,7 +17,7 @@ const empty = (): DemoState => ({
   inbox: { folderIds: [], replyVersions: {} },
 });
 export async function mvpFetch(path: string, init?: RequestInit) {
-  const response = await fetch(base + path, {
+  const response = await fetch(apiUrl(base + path), {
     ...init,
     headers: { Accept: "application/json", ...init?.headers },
     credentials: "same-origin",

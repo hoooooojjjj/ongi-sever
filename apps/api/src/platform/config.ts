@@ -1,7 +1,25 @@
 import "./environment";
 import { z } from "zod";
 import { integer, loadOcrConfig } from "../modules/ai/ocr/ocr.config";
+export function parseOrigins(value: string) {
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => {
+      const u = new URL(v);
+      if (
+        !["http:", "https:"].includes(u.protocol) ||
+        u.username ||
+        u.password ||
+        u.origin !== v
+      )
+        throw new Error("CORS_ALLOWED_ORIGINS must contain exact origins");
+      return u.origin;
+    });
+}
 const jobsSchema = z.object({
+  CORS_ALLOWED_ORIGINS: z.string().default("").transform(parseOrigins),
   MVP_ENABLED: z
     .enum(["true", "false"])
     .default("false")

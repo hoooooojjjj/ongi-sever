@@ -32,3 +32,7 @@ npm run test:ocr 및 전체 HTTP·SQL·Worker·평가 테스트. 이번 구조 �
 ## 다음 작업
 
 업무 엔티티와 OCR 결과 버전을 연결하고 직원 확인·수정 이력을 설계합니다.
+
+## 분리 배포 준비
+
+Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.

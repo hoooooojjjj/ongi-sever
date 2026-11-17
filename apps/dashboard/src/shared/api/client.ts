@@ -1,8 +1,9 @@
+import { apiUrl } from "./url";
 import type { ApiError, DashboardConnection } from "@ongi/contracts";
 export async function getDashboardConnection(
   signal?: AbortSignal,
 ): Promise<DashboardConnection> {
-  const response = await fetch("/v1/dashboard/status", {
+  const response = await fetch(apiUrl("/v1/dashboard/status"), {
     signal,
     credentials: "same-origin",
     headers: { Accept: "application/json" },
