@@ -1,0 +1,344 @@
+/** Browser-only demonstration models. These are not a published HTTP contract. */
+import type { ProcessingJob, ProcessingTarget } from "./processing-model";
+import { needsDirectReview } from "./processing-model";
+export type Role = "volunteer" | "staff" | "postman";
+export const categories = [
+  "학교",
+  "가족",
+  "진로",
+  "관계",
+  "건강",
+  "기타",
+] as const;
+export type Category = (typeof categories)[number];
+export type LetterStatus =
+  | "pending"
+  | "held"
+  | "available"
+  | "assignment_pending"
+  | "claimed"
+  | "review"
+  | "revision"
+  | "shipping"
+  | "meeting"
+  | "resolved"
+  | "discarded";
+export type AnalysisKind =
+  "normal" | "risk" | "unreadable" | "unnecessary" | "awaiting";
+export interface Page {
+  id: string;
+  name: string;
+  src: string;
+}
+export interface HistoryEntry {
+  at: string;
+  action: string;
+  actor: string;
+  note: string;
+}
+export interface Analysis {
+  kind: AnalysisKind;
+  necessity: "needed" | "unnecessary" | "unknown";
+  confidence: number | null;
+  /** Retained legacy illustrative number, never displayed as model confidence. */
+  sampleConfidence?: number;
+  evidence: string[];
+  riskSignals: string[];
+}
+export interface ReviewPreference {
+  mode: "detailed";
+  at: string;
+  actor: string;
+  reason: string;
+  inputVersion: number;
+}
+/** Demo attestation to the exact result shown; not an authentication token. */
+export interface ReviewConfirmation {
+  stamp: string;
+  confirmed: boolean;
+}
+export interface Letter {
+  reviewPreference?: ReviewPreference;
+  processing: ProcessingJob;
+  id: string;
+  folderId: string;
+  pages: Page[];
+  region: string;
+  receivedAt: string;
+  text: string;
+  analysis: Analysis;
+  category: Category;
+  status: LetterStatus;
+  decision?: "normal" | "risk" | "discard";
+  memo: string;
+  riskSignal: string;
+  holdReason?: string;
+  heldAt?: string;
+  /** Explicitly resumed manual review, independent of technical processing. */
+  reviewResumedAt?: string;
+  postmanId?: string;
+  selectedAt?: string;
+  /** Legacy compatibility field; never used as a staff approval requirement. */
+  assignedAt?: string;
+  excludedPostmen: string[];
+  round: number;
+  history: HistoryEntry[];
+}
+export interface Folder {
+  id: string;
+  region: string;
+  collectedAt: string;
+  receivedAt: string;
+  volunteer: string;
+  submissionKey?: string;
+}
+export type Recommendation = "unreadable" | "rewrite" | "pass" | "analyzing";
+export type ReplyStatus = "review" | "revision" | "rejected" | "shipping";
+export interface Reply {
+  reviewPreference?: ReviewPreference;
+  processing: ProcessingJob;
+  id: string;
+  letterId: string;
+  postmanId: string;
+  pages: Page[];
+  text: string;
+  submittedAt: string;
+  status: ReplyStatus;
+  recommendation: Recommendation;
+  confidence: number | null;
+  sampleConfidence?: number;
+  issues: string[];
+  evidence: string[];
+  rag: string;
+  memo: string;
+  message: string;
+  feedbackIssues: string[];
+  history: HistoryEntry[];
+  version: number;
+  evaluation: boolean[];
+  previousVersions: ReplyVersion[];
+  approvedVersion?: number;
+}
+export type ReplyVersion = Pick<
+  Reply,
+  | "version"
+  | "pages"
+  | "text"
+  | "submittedAt"
+  | "recommendation"
+  | "confidence"
+  | "issues"
+  | "evidence"
+  | "rag"
+  | "memo"
+  | "message"
+  | "feedbackIssues"
+  | "evaluation"
+  | "status"
+  | "processing"
+  | "reviewPreference"
+>;
+export const meetingActions = [
+  "전문 상담가 답장",
+  "외부 기관 연계",
+  "일반 편지로 전환",
+  "재논의",
+] as const;
+export type MeetingAction = (typeof meetingActions)[number];
+export interface MeetingDecision {
+  action: MeetingAction;
+  assignee: string;
+  memo: string;
+  reason: string;
+  todo: string;
+}
+export interface Meeting {
+  id: string;
+  startedAt: string;
+  finishedAt?: string;
+  letterIds: string[];
+  decisions: Record<string, MeetingDecision>;
+  rounds: Record<string, number>;
+}
+export interface DemoState {
+  version: 3;
+  now: string;
+  folders: Folder[];
+  letters: Letter[];
+  replies: Reply[];
+  meetings: Meeting[];
+  imports: string[];
+  inbox: { folderIds: string[]; replyVersions: Record<string, number> };
+}
+export interface IntakeReceipt {
+  folders: { id: string; receivedAt: string }[];
+  replies: { id: string; version: number }[];
+}
+export interface BatchReceipt {
+  folder: Folder;
+  letterIds: string[];
+}
+export function batchKey(input: BatchInput) {
+  return (
+    "batch:" +
+    input.letters
+      .map((l) => l.id)
+      .sort()
+      .join(",")
+  );
+}
+export interface LetterDraft {
+  id: string;
+  pages: Page[];
+}
+export function createLetterDraft(pages: Page[], id?: string): LetterDraft {
+  return {
+    id: id ?? "A-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
+    pages,
+  };
+}
+export interface BatchInput {
+  region: string;
+  collectedAt: string;
+  volunteer: string;
+  letters: LetterDraft[];
+}
+export type Command =
+  | { type: "uploadBatch"; input: BatchInput }
+  | { type: "importLetters" }
+  | { type: "importReplies" }
+  | { type: "acknowledgeIntake"; receipt: IntakeReceipt }
+  | {
+      type: "requestDetailedReview";
+      target: ProcessingTarget;
+      id: string;
+      reason?: string;
+    }
+  | {
+      type: "classify";
+      ids: string[];
+      decision: "normal" | "risk" | "discard" | "hold";
+      category?: Category;
+      memo?: string;
+      riskSignal?: string;
+      manualReview?: boolean;
+      holdReason?: string;
+      quickReview?: Record<string, ReviewConfirmation>;
+    }
+  | { type: "updateHeld"; id: string; reason: string; memo: string }
+  | { type: "resumeReview"; id: string }
+  | { type: "claim"; id: string; postmanId: string }
+  | { type: "assign"; id: string; postmanId: string; approve: boolean }
+  | { type: "release"; id: string; postmanId: string }
+  | {
+      type: "submitReply";
+      id: string;
+      postmanId: string;
+      pages: Page[];
+      guidelines: boolean;
+    }
+  | {
+      type: "review";
+      ids: string[];
+      decision: "pass" | "revision" | "reject";
+      memo: string;
+      message: string;
+      issues: string[];
+      evaluation: boolean[];
+      versions: Record<string, number>;
+      manualReview?: boolean;
+      quickReview?: Record<string, ReviewConfirmation>;
+    }
+  | { type: "startMeeting" }
+  | { type: "saveMeeting"; letterId: string; decision: MeetingDecision }
+  | { type: "finishMeeting" }
+  | { type: "advanceTime"; days: number }
+  | {
+      type: "processingTick";
+      target: ProcessingTarget;
+      id: string;
+      jobId: string;
+      inputVersion: number;
+      at: number;
+    }
+  | { type: "retryProcessing"; target: ProcessingTarget; id: string }
+  | { type: "reset" };
+export const statusLabels: Record<LetterStatus | ReplyStatus, string> = {
+  pending: "검토 대기",
+  held: "보류",
+  available: "답장할 편지 선택 가능",
+  assignment_pending: "이전 선택 정보 확인 필요",
+  claimed: "작성 중",
+  review: "검수 중",
+  revision: "수정 요청",
+  shipping: "발송 대기",
+  meeting: "회의 안건",
+  resolved: "대응 결정 완료",
+  discarded: "직원 확정 · 답장 불필요",
+  rejected: "반려",
+};
+export const analysisLabels: Record<AnalysisKind | Recommendation, string> = {
+  normal: "일반",
+  risk: "고위험 의심",
+  unreadable: "판독 불가",
+  unnecessary: "답장 불필요 검토 추천",
+  rewrite: "재작성 검토",
+  pass: "통과 추천",
+  analyzing: "AI 분석 중 (모의)",
+  awaiting: "분석 결과 대기",
+};
+export function pending(l: Letter) {
+  return l.status === "pending";
+}
+export function priority(l: Letter) {
+  return (
+    pending(l) &&
+    (!!l.reviewPreference ||
+      needsDirectReview(l.processing) ||
+      ["risk", "unreadable", "unnecessary"].includes(l.analysis.kind) ||
+      l.analysis.necessity === "unnecessary")
+  );
+}
+export function canReadAssignedLetter(l: Letter, account: string) {
+  return (
+    l.postmanId === account &&
+    l.decision === "normal" &&
+    ["claimed", "review", "revision", "shipping"].includes(l.status)
+  );
+}
+export function daysLeft(l: Pick<Letter, "receivedAt">, now: string) {
+  return Math.max(
+    0,
+    Math.ceil(
+      (Date.parse(l.receivedAt) + 7 * 86400000 - Date.parse(now)) / 86400000,
+    ),
+  );
+}
+export function waitingDays(l: Letter, now: string) {
+  return Math.max(
+    0,
+    Math.floor((Date.parse(now) - Date.parse(l.receivedAt)) / 86400000),
+  );
+}
+export function availableLetters(s: DemoState, postmanId: string) {
+  return s.letters.filter(
+    (l) =>
+      l.status === "available" &&
+      l.decision === "normal" &&
+      !l.excludedPostmen.includes(postmanId),
+  );
+}
+export function reviewOrder(a: Reply, b: Reply) {
+  const order: Recommendation[] = [
+    "unreadable",
+    "rewrite",
+    "pass",
+    "analyzing",
+  ];
+  return (
+    Number(needsDirectReview(b.processing)) -
+      Number(needsDirectReview(a.processing)) ||
+    order.indexOf(a.recommendation) - order.indexOf(b.recommendation) ||
+    (b.confidence ?? 0) - (a.confidence ?? 0)
+  );
+}
