@@ -55,4 +55,4 @@ Figma 외형을 공통 UI와 토큰에 적용합니다. 실제 업무 API 연결
 
 ## 분리 배포 준비
 
-Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.
+Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. `full` workflow는 Railway가 GitHub `main`에서 준비한 같은 커밋을 확인한 뒤에만 이 화면을 Vercel 운영으로 승격합니다. Railway watch path가 동일 소스 재업로드를 생략할 때도 화면 배포가 불필요하게 대기하지 않습니다. 실제 클라우드/실기기 확인은 별도 범위입니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.

@@ -46,4 +46,4 @@ REWRITE_MODE opt-in과 공유 슬롯·본문/모델 한도를 검증합니다.
 
 ## 분리 배포 준비
 
-Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.
+Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 제공합니다. Railway는 연결된 GitHub `main`을 직접 배포하고, 수동 workflow는 동일 소스를 CLI로 재업로드하지 않습니다. Railway가 제공하는 Git 커밋 값과 준비 상태를 확인한 뒤 Vercel 화면만 승격하므로, watch path의 “변경 없음” 대기로 배포가 멈추지 않습니다. 실제 클라우드/실기기 확인은 별도 범위입니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.

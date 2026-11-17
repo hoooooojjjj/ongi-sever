@@ -1,10 +1,10 @@
-<!-- feature: {"id":"letter-prototype","title":"전체 편지 처리 합성 웹 프로토타입","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/","apps/dashboard/src/features/volunteer/","apps/dashboard/src/features/postman/","apps/dashboard/src/features/meetings/","apps/dashboard/test/"]} -->
+<!-- feature: {"id":"letter-prototype","title":"역할별 편지 처리 업무 흐름","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/","apps/dashboard/src/features/volunteer/","apps/dashboard/src/features/postman/","apps/dashboard/src/features/meetings/","apps/dashboard/test/"]} -->
 
-# 전체 편지 처리 합성 웹 프로토타입
+# 역할별 편지 처리 업무 흐름
 
 ## 목적
 
-PNG 6개의 정보구조에 따라 봉사자 → 직원 → 우체부 → 직원 흐름을 브라우저에서 시연합니다. `AGENTS.md`와 `docs/product/PRD_ANALYSIS.md`를 PNG와 이전 요청보다 우선 적용합니다. 스타일은 임시안이며 추후 Figma 외형과 레이아웃으로 교체합니다.
+봉사자 → 직원 → 우체부 → 직원의 편지 처리 흐름을 제공합니다. `AGENTS.md`와 `docs/product/PRD_ANALYSIS.md`를 PNG와 이전 요청보다 우선 적용합니다. 스타일은 임시안이며 추후 Figma 외형과 레이아웃으로 교체합니다.
 
 ## 현재 가능한 것
 
@@ -37,7 +37,7 @@ PNG 6개의 정보구조에 따라 봉사자 → 직원 → 우체부 → 직원
 
 ### PNG와 정책의 차이
 
-| PNG·이전 요청                              | 우선 적용하는 정책                                   | 현재 프로토타입 동작                                                                              |
+| PNG·이전 요청                              | 우선 적용하는 정책                                   | 현재 동작                                                                              |
 | ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | AI 미충족 판정 → 자동 폐기, 일반 검토 제외 | 일반/답장 불필요까지 직원 최종 판단                  | 답장 불필요 검토 추천으로 직원 대기 목록에 유지. 직원 확정도 업무상 기록이며 사본을 삭제하지 않음 |
 | 일반 편지 7일 후 자동 공개                 | 직원 확정 후 공개. 7일은 검토 기한 시연값            | 시간 진행은 표시만 갱신. 직원 확정 전에는 공개하지 않으며 운영 공개/보관 만료 정책과 구분         |
@@ -99,7 +99,7 @@ Mock 경로는 네트워크를 호출하지 않습니다. 기존 status 클라�
 
 기존 부분 집합은 `prototype.test.ts` 11개, `processing.test.ts` 7개, `mailboxes.test.ts` 6개, `workflow-views.test.ts` 4개, `role-data-flow.test.ts` 5개, `selection.test.ts` 6개, `revision-feedback.test.ts` 6개, `intake-folders.test.ts` 6개, `review-routing.test.ts` 8개로 총 59개 상태/서비스/조회 검사입니다. 저장소 15개·서비스 4개·공통 UI 5개를 더한 최신 전체는 83개이며 성공 결과는 위에 연결한 과거 기록을 따릅니다. 자율 선택·잠금·대기 데이터 복원과 보존·자동 업무 처리 차단·구버전 검수 거절·보류·두 업무 조회·역할별 접수와 확인 버전을 검사합니다. 브라우저 자동화는 격리된 Chrome 9227에서 `browser-quick-review.mjs`, `browser-intake-folders.mjs`, `browser-revision-feedback.mjs`, `browser-role-flow.mjs`, `browser-selection.mjs`, `browser-processing.mjs`, `browser-smoke.mjs` → `browser-details.mjs`, `browser-mailboxes.mjs`입니다. 개인 Chrome 프로필에는 실행하지 않습니다. 해당 임시 프로필의 합성 시연 키만 초기화하고 캡처는 OS 임시 폴더에 저장합니다. 실제 외부 호출은 수행하지 않았습니다.
 
-Windows에서 기존 루트 개발 스크립트의 npm 실행 오류가 발생하면 프론트엔드만 `npm.cmd run dev --workspace @ongi/dashboard`로 실행할 수 있습니다. 이 프로토타입은 업무 서버 없이 동작합니다. 이미 5173 서버가 있으면 새로 실행하지 않고 해당 주소를 사용합니다. 루트 전체 검사에서 확인한 기존 Windows 호환성 문제는 [변경 기록](../changes/2026-11-17-letter-prototype.md)에 명시했습니다.
+Windows에서 기존 루트 개발 스크립트의 npm 실행 오류가 발생하면 프론트엔드만 `npm.cmd run dev --workspace @ongi/dashboard`로 실행할 수 있습니다. 기본 개발 모드는 업무 서버 없이 동작합니다. 이미 5173 서버가 있으면 새로 실행하지 않고 해당 주소를 사용합니다. 루트 전체 검사에서 확인한 기존 Windows 호환성 문제는 [변경 기록](../changes/2026-11-17-letter-prototype.md)에 명시했습니다.
 
 저장소 보존 검사는 `node --import tsx --test apps/dashboard/test/repository.test.ts`의 15개 메모리 저장소 테스트로 실행합니다. 서비스 경계 검사 4개와 공통 UI 검사 5개를 포함한 현재 전체 검사는 83개입니다. `shared-ui.test.ts`는 기존 대시보드 JSX 설정으로 공통 UI를 서비스/Provider 없이 렌더링하고 의존성 경계를 검사합니다. 읽기 오류 후 복구한 구버전 데이터도 동일한 원본 문자열의 마이그레이션 결과를 재사용하므로 첫 저장 전에 작업 ID를 다시 만들지 않습니다. 복구 화면은 `node apps/dashboard/test/browser-storage-recovery.mjs`로 별도 포트의 로컬 Vite와 새로운 임시 Chrome 프로필에서 확인합니다. 손상값 유지·재읽기·초기화 취소/최종 확인·다른 탭 복구·접근 거부 해제를 검증하며 개인 브라우저 프로필은 사용하지 않습니다. 이 스크립트는 Windows의 기본 Chrome 설치 경로를 사용합니다.
 
