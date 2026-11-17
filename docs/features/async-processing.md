@@ -1,10 +1,10 @@
-<!-- feature: {"id":"async-processing","title":"비동기 OCR·AI 처리 상태 시연","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/processing-model.ts","apps/dashboard/src/features/prototype/processing.ts","apps/dashboard/src/features/prototype/mock-processing-service.ts","apps/dashboard/test/processing.test.ts"]} -->
+<!-- feature: {"id":"async-processing","title":"비동기 OCR·AI 처리 상태 시연","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/processing-model.ts","apps/dashboard/src/features/prototype/processing.ts","apps/dashboard/src/features/prototype/mock-processing-service.ts","apps/dashboard/test/processing.test.ts","apps/dashboard/src/shared/ui/ProcessingStatus.tsx","apps/dashboard/src/features/prototype/PrototypeProcessingPanel.tsx"]} -->
 
 # 비동기 OCR·AI 처리 상태 시연
 
 ## 목적
 
-첫 커밋에서는 React와 분리된 비동기 Mock 작업 모델·전이·서비스를 제공합니다. 대시보드 진행 배지·상세 자동 갱신 UI는 후속입니다. 실제 OCR·AI를 실행하지 않습니다.
+두 번째 커밋에서는 첫 커밋의 비동기 Mock 작업 위에 공통 상태 표시와 서비스 조회·재시도 연결 컴포넌트를 추가합니다. 실제 업무 목록/상세에 배치하는 작업은 후속입니다. 실제 OCR·AI를 실행하지 않습니다.
 
 ## 현재 가능한 것
 
@@ -15,9 +15,12 @@
 - 상태 조회·구독·오류·명시적 재시도를 [공개 서비스](role-data-flow.md)로 제공합니다. Mock 서비스만 타이머를 소유합니다. 관찰 재연결과 분석 재시도는 구분합니다.
 - 저장 오류가 있으면 후속 쓰기를 차단하고 처리 오류를 알립니다. 직원 분류·보류·답장 검수는 가상 분석 결과가 변경하지 않습니다.
 
+- ProcessingStatus는 외부 상태·집계·재시도 콜백·피드백을 표시하며 Mock·Repository·업무 훅을 직접 호출하지 않습니다.
+- PrototypeProcessingPanel이 공개 서비스의 상태를 조회하고 명시적 retry 콜백을 연결합니다. Provider의 업무 snapshot 구독이 상태 변경을 React에 전달하며 화면 내부에 가상 분석 타이머를 두지 않습니다.
+
 ## 아직 안 되는 것
 
-현재 시작 화면에는 이 처리 상태를 연결하지 않습니다. 처리 패널·목록 집계·재시도 버튼·Provider 수명주기·브라우저 실시간 검증은 이후 커밋입니다. 실제 OCR/AI·polling·SSE·WebSocket·서버 Worker·운영 DB·품질/신뢰도 검증은 없습니다.
+현재 시작 화면에는 이 처리 상태를 연결하지 않습니다. 공통 패널·재시도 콜백·Provider 수명주기는 준비되어 있지만 실제 접수/검수 목록·통계·상세 배치와 전체 사용자 여정은 이후 커밋입니다. 실제 OCR/AI·polling·SSE·WebSocket·서버 Worker·운영 DB·품질/신뢰도 검증은 없습니다.
 
 ## 관련 코드·API
 
@@ -30,8 +33,8 @@
 
 ## 검증 방법
 
-격리된 첫 커밋 스냅샷에서 `node --import tsx --test apps/dashboard/test/processing.test.ts`를 실행하고 공통 4개 테스트와 타입 검사도 함께 확인합니다. 화면 검증은 하지 않습니다. [과거 비동기 개발 기록](../changes/2026-11-17-async-mock-processing.md)의 브라우저 결과는 당시 전체 작업본 기록입니다.
+첫 커밋과 두 번째 커밋 대상만 있는 격리 스냅샷에서 `node --import tsx --test apps/dashboard/test/processing.test.ts`를 실행하고 첫 커밋 4개 회귀와 shared-ui.test.ts·role-data-flow.test.ts, 타입/빌드도 함께 확인합니다. 공통 UI 검사는 상태별 표시와 재시도 props·실행 권한의 분리를 확인하며 실제 전체 대시보드 화면 검증과 구분합니다. [과거 비동기 개발 기록](../changes/2026-11-17-async-mock-processing.md)의 브라우저 결과는 당시 전체 작업본 기록입니다.
 
 ## 다음 작업
 
-상태를 전달받는 공통 UI와 서비스 조회·재시도를 연결하는 기능 래퍼를 추가합니다. 실제 서버의 작업·입력/결과 버전·관찰 이벤트·재시도 계약은 백엔드 담당과 합의합니다.
+준비된 상태 UI·기능 래퍼를 실제 업무 목록/상세와 통계에 배치합니다. 실제 서버의 작업·입력/결과 버전·관찰 이벤트·재시도 계약은 백엔드 담당과 합의합니다.
