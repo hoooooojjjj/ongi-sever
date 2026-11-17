@@ -49,7 +49,12 @@ import {
 import type { MailboxId } from "./mailboxes";
 import { HeldLetterPanel } from "./HeldLetterPanel";
 import { useIntake } from "../prototype/useIntake";
-import { selectIntakeFolders, intakeMetrics, summarizeFolder } from "./folders";
+import {
+  selectIntakeFolders,
+  intakeMetrics,
+  summarizeFolder,
+  calculateIntakeKPIs,
+} from "./folders";
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
 export function IncomingLettersPage({
   folderId,
@@ -67,7 +72,7 @@ export function IncomingLettersPage({
   const intake = useIntake("letter");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
-  const [sort, setSort] = useState(mailbox === "all" ? "recent" : "priority");
+  const [sort, setSort] = useState(mailbox === "all" ? "deadline" : "priority");
   const [tab, setTab] = useState("all");
   const [view, setView] = useState(
     initialView ?? (mailbox === "all" ? "folders" : "letters"),
@@ -82,6 +87,7 @@ export function IncomingLettersPage({
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
   const [bulkReviewed, setBulkReviewed] = useState(false);
   const [bulkIds, setBulkIds] = useState<string[]>([]);
+  const [showDiscardLog, setShowDiscardLog] = useState(false);
   const [bulkProofs, setBulkProofs] = useState<
     Record<string, ReviewConfirmation>
   >({});
@@ -138,6 +144,10 @@ export function IncomingLettersPage({
     tab,
     sort,
   });
+  const kpi = calculateIntakeKPIs(state.letters);
+  const regions = Array.from(
+    new Set(state.folders.map((f) => f.region)),
+  ).filter(Boolean);
   const folderSummary =
     folder && summarizeFolder(folder, state.letters, state.inbox.folderIds);
   const l = folderLetters.find((l) => l.id === letterId);
@@ -237,49 +247,21 @@ export function IncomingLettersPage({
     );
   return (
     <>
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">고민 편지 접수·분류 / {box.label}</p>
-          <h1>
-            {folder
-              ? folder.region + " · " + dateLabel(folder.collectedAt)
-              : box.label}
-          </h1>
-          <p className="muted">
-            {folder ? folder.id + " · " : ""}
-            {box.description}
-          </p>
-          {folder && folderSummary && (
-            <p className="muted">
-              수거 {dateLabel(folder.collectedAt)} · 업로드{" "}
-              {dateLabel(folder.receivedAt)} · 봉사자 {folder.volunteer}{" "}
-              (시연용) · 접수 {folderSummary.total}통 · 분류 완료{" "}
-              {folderSummary.classified}통
+      {!folder && mailbox === "all" ? (
+        <header className="intake-page-header">
+          <div className="header-titles">
+            <h1 className="header-title">고민 편지 분류</h1>
+            <p className="header-subtitle">
+              접수 폴더 {state.folders.length}개 · 검수 대기 편지{" "}
+              {kpi.pendingTotal}통
             </p>
-          )}
-        </div>
-        {folder ? (
-          <Button
-            onClick={() => {
-              navigate(mailboxPath(mailbox));
-              setSearch("");
-            }}
-          >
-            접수 현황으로
-          </Button>
-        ) : mailbox === "reply" ? (
-          <Button onClick={() => navigate("staff/assignments")}>
-            우체부 선택 현황 (
-            {
-              state.letters.filter(
-                (l) => !!l.postmanId && l.decision === "normal",
-              ).length
-            }
-            )
-          </Button>
-        ) : mailbox === "all" || mailbox === "processing" ? (
-          <div>
-            <small>미확인 접수 묶음 {intake.unseen}개</small>
+          </div>
+          <div className="header-actions">
+            {intake.unseen > 0 && (
+              <span className="unseen-badge">
+                미확인 묶음 {intake.unseen}개
+              </span>
+            )}
             <Button
               disabled={intake.busy}
               onClick={() => {
@@ -289,8 +271,63 @@ export function IncomingLettersPage({
               새 접수 편지 불러오기
             </Button>
           </div>
-        ) : null}
-      </header>
+        </header>
+      ) : (
+        <header className="page-heading">
+          <div>
+            <p className="eyebrow">고민 편지 접수·분류 / {box.label}</p>
+            <h1>
+              {folder
+                ? folder.region + " · " + dateLabel(folder.collectedAt)
+                : box.label}
+            </h1>
+            <p className="muted">
+              {folder ? folder.id + " · " : ""}
+              {box.description}
+            </p>
+            {folder && folderSummary && (
+              <p className="muted">
+                수거 {dateLabel(folder.collectedAt)} · 업로드{" "}
+                {dateLabel(folder.receivedAt)} · 봉사자 {folder.volunteer}{" "}
+                (시연용) · 접수 {folderSummary.total}통 · 분류 완료{" "}
+                {folderSummary.classified}통
+              </p>
+            )}
+          </div>
+          {folder ? (
+            <Button
+              onClick={() => {
+                navigate(mailboxPath(mailbox));
+                setSearch("");
+              }}
+            >
+              접수 현황으로
+            </Button>
+          ) : mailbox === "reply" ? (
+            <Button onClick={() => navigate("staff/assignments")}>
+              우체부 선택 현황 (
+              {
+                state.letters.filter(
+                  (l) => !!l.postmanId && l.decision === "normal",
+                ).length
+              }
+              )
+            </Button>
+          ) : mailbox === "processing" ? (
+            <div>
+              <small>미확인 접수 묶음 {intake.unseen}개</small>
+              <Button
+                disabled={intake.busy}
+                onClick={() => {
+                  void intake.load();
+                }}
+              >
+                새 접수 편지 불러오기
+              </Button>
+            </div>
+          ) : null}
+        </header>
+      )}
       <TaskFeedback {...task} />
       <TaskFeedback {...intake} message="" />
       {intake.message && (
@@ -313,7 +350,62 @@ export function IncomingLettersPage({
           )}
         </div>
       )}
-      {mailbox === "review" ? (
+      {!folder && mailbox === "all" ? (
+        <div className="intake-kpi-grid" aria-label="고민 편지 현황 요약">
+          {/* 1. 우선 검토 카드 (노란색 강조) */}
+          <div className="intake-kpi-card intake-kpi-card-urgent">
+            <div className="kpi-label">우선 검토</div>
+            <div className="kpi-value">{kpi.urgent.total}통</div>
+            <div className="kpi-desc">
+              고위험 의심 {kpi.urgent.riskCount} · 판독 불가{" "}
+              {kpi.urgent.unreadableCount}
+            </div>
+          </div>
+
+          {/* 2. 일반 편지 카드 */}
+          <div className="intake-kpi-card">
+            <div className="kpi-label">일반 편지</div>
+            <div className="kpi-value">{kpi.normal.total}통</div>
+            <div className="kpi-desc">7일 미검수 시 자동 등록</div>
+          </div>
+
+          {/* 3. 회의 안건 카드 */}
+          <div className="intake-kpi-card">
+            <div className="kpi-label">회의 안건</div>
+            <div className="kpi-value">{kpi.meeting.total}통</div>
+            <div className="kpi-desc">논의 전</div>
+          </div>
+
+          {/* 4. AI 자동 폐기 카드 */}
+          <div className="intake-kpi-card">
+            <div className="kpi-label">AI 자동 폐기</div>
+            <div className="kpi-value">{kpi.discard.total}통</div>
+            <button
+              type="button"
+              className="kpi-link-btn"
+              onClick={() => setShowDiscardLog(true)}
+              aria-label="AI 자동 폐기 기록 보기"
+            >
+              기록 보기
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6 3.5L10.5 8L6 12.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      ) : mailbox === "review" ? (
         <ReviewModeTabs
           value={reviewMode}
           onChange={setReviewMode}
@@ -340,56 +432,82 @@ export function IncomingLettersPage({
         />
       )}
       <div className="toolbar">
-        <Field label={showLetters ? "편지 검색" : "폴더·편지 검색"}>
+        <Field label={showLetters ? "편지 검색" : "폴더 · 지역 검색"}>
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
-              showLetters
-                ? "편지·폴더 ID, 내용, 메모"
-                : "폴더 ID, 지역, 봉사자, 편지 코드"
+              showLetters ? "편지·폴더 ID, 내용, 메모" : "폴더 · 지역 검색"
             }
           />
         </Field>
-        {mailbox === "reply" ? (
-          <Select
-            label="우체부 전달 상태"
-            value={progress}
-            onChange={(e) => setProgress(e.target.value)}
-          >
-            <option value="">전달 상태 전체</option>
-            {Object.entries(replyProgressLabels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </Select>
+        {!folder && mailbox === "all" && !showLetters ? (
+          <>
+            <Select
+              label="지역"
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+            >
+              <option value="">지역 전체</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="정렬"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="deadline">자동 등록 임박 순</option>
+              <option value="urgent">우선 검토 많은 순</option>
+              <option value="recent">최신 접수 순</option>
+            </Select>
+          </>
         ) : (
-          <Select
-            label="직원 분류 상태"
-            value={classification}
-            onChange={(e) => setClassification(e.target.value)}
-          >
-            <option value="">분류 상태 전체</option>
-            <option value="pending">분류 미확정</option>
-            <option value="held">분류 보류</option>
-            <option value="normal">일반 확정</option>
-            <option value="risk">고위험군 확정</option>
-            <option value="discard">답장 불필요 확정</option>
-          </Select>
+          <>
+            {mailbox === "reply" ? (
+              <Select
+                label="우체부 전달 상태"
+                value={progress}
+                onChange={(e) => setProgress(e.target.value)}
+              >
+                <option value="">전달 상태 전체</option>
+                {Object.entries(replyProgressLabels).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Select
+                label="직원 분류 상태"
+                value={classification}
+                onChange={(e) => setClassification(e.target.value)}
+              >
+                <option value="">분류 상태 전체</option>
+                <option value="pending">분류 미확정</option>
+                <option value="held">분류 보류</option>
+                <option value="normal">일반 확정</option>
+                <option value="risk">고위험군 확정</option>
+                <option value="discard">답장 불필요 확정</option>
+              </Select>
+            )}
+            <Select
+              label="정렬"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="deadline">
+                {showLetters ? "오래 기다린 순" : "자동 등록 임박 순"}
+              </option>
+              <option value="priority">우선 검토 순</option>
+              <option value="recent">최신 접수 순</option>
+            </Select>
+          </>
         )}
-        <Select
-          label="정렬"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="priority">우선 검토 순</option>
-          <option value="deadline">
-            {showLetters ? "오래 기다린 순" : "검토 기한 임박 순"}
-          </option>
-          <option value="recent">최근 접수 순</option>
-        </Select>
       </div>
       <AdvancedFilters active={activeFilters}>
         <Select
@@ -614,6 +732,78 @@ export function IncomingLettersPage({
           now={state.now}
           onOpen={(id) => navigate(mailboxPath(mailbox, id))}
         />
+      )}
+      {showDiscardLog && (
+        <Modal
+          title="AI 답장 미충족 자동 폐기 기록 (읽기 전용)"
+          onClose={() => setShowDiscardLog(false)}
+        >
+          <div className="discard-log-wrap">
+            <p className="notice">
+              AI 사전 분석 결과 고민 내용 부재 또는 답장 작성 기준에 미충족하여
+              자동 폐기된 편지 기록입니다. 직원의 복원 기능은 제공되지 않으며
+              읽기 전용 로그로 보존됩니다.
+            </p>
+            <div className="table-wrap">
+              <table className="workflow-table">
+                <thead>
+                  <tr>
+                    <th>편지 코드</th>
+                    <th>접수일 · 지역</th>
+                    <th>사전 분석 결과</th>
+                    <th>판단 근거</th>
+                    <th>내용 미리보기</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kpi.discard.letters.map((letter) => (
+                    <tr key={letter.id}>
+                      <td>
+                        <strong>{letter.id}</strong>
+                      </td>
+                      <td>
+                        {dateLabel(letter.receivedAt)}
+                        <small>
+                          {letter.region} · {letter.folderId}
+                        </small>
+                      </td>
+                      <td>
+                        <Badge tone="warning">답장 미충족</Badge>
+                      </td>
+                      <td>
+                        {letter.analysis.evidence?.length
+                          ? letter.analysis.evidence.join(" · ")
+                          : "고민 상담 내용 불충족"}
+                      </td>
+                      <td>
+                        <span
+                          className="discard-text-preview"
+                          title={letter.text}
+                        >
+                          {letter.text
+                            ? letter.text.slice(0, 35) + "..."
+                            : "(작성 내용 없음)"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!kpi.discard.letters.length && (
+                <Empty>자동 폐기된 편지 기록이 없습니다.</Empty>
+              )}
+            </div>
+            <div
+              style={{
+                marginTop: "1.5rem",
+                display: "flex",
+                justifyContent: "flex-end",
+              }}
+            >
+              <Button onClick={() => setShowDiscardLog(false)}>닫기</Button>
+            </div>
+          </div>
+        </Modal>
       )}
       {bulk && (
         <Modal

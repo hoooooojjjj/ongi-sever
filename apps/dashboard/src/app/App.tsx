@@ -205,9 +205,7 @@ function PrototypeApp() {
         <MvpIntakePage />
       ) : route[0] === "guide" ? (
         <div className="guide-page">
-          <Button onClick={() => navigate("staff/folders")}>
-            ← 대시보드
-          </Button>
+          <Button onClick={() => navigate("staff/folders")}>← 대시보드</Button>
           <DevelopmentGuide />
         </div>
       ) : !validRole ? (

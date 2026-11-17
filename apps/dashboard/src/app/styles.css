@@ -493,7 +493,9 @@ label {
   font-weight: 400;
   color: var(--color-muted, #6e6a60);
   background: transparent;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 .sidebar-menu-item:hover {
   background: rgba(0, 0, 0, 0.04);
@@ -1025,4 +1027,402 @@ dialog::backdrop {
   .row {
     flex-wrap: wrap;
   }
+  .intake-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .intake-table-container {
+    overflow-x: auto;
+  }
+}
+
+/* ==========================================================================
+   Figma W-02: 고민 편지 분류 (접수 폴더 목록) 전용 스타일
+   ========================================================================== */
+
+.intake-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+
+.intake-page-header .header-titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.intake-page-header .header-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.intake-page-header .header-subtitle {
+  font-size: 13px;
+  font-weight: 400;
+  color: #6e6a60;
+  margin: 6px 0 0 0;
+}
+
+.intake-page-header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.intake-page-header .unseen-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8a6d00;
+  background-color: #fff8d6;
+  padding: 4px 10px;
+  border-radius: 4px;
+}
+
+/* 4대 KPI 요약 카드 그리드 */
+.intake-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.intake-kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #eceae4;
+  border-radius: 12px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 110px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.intake-kpi-card .kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6e6a60;
+  margin-bottom: 8px;
+}
+
+.intake-kpi-card .kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 8px;
+  line-height: 1;
+}
+
+.intake-kpi-card .kpi-desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8c877d;
+}
+
+/* 우선 검토 카드 (노란색 강조 카드) */
+.intake-kpi-card.intake-kpi-card-urgent {
+  background-color: #fdd509;
+  border: 1px solid #e5be00;
+}
+
+.intake-kpi-card.intake-kpi-card-urgent .kpi-label {
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.intake-kpi-card.intake-kpi-card-urgent .kpi-value {
+  color: #1a1a1a;
+}
+
+.intake-kpi-card.intake-kpi-card-urgent .kpi-desc {
+  color: #594b00;
+  font-weight: 500;
+}
+
+/* AI 자동 폐기 기록 보기 링크 버튼 */
+.kpi-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6e6a60;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  transition: color 0.15s ease;
+}
+
+.kpi-link-btn:hover {
+  color: #1a1a1a;
+  text-decoration: underline;
+}
+
+/* 접수 폴더 목록 테이블 */
+.intake-table-container {
+  background-color: #ffffff;
+  border: 1px solid #eceae4;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.intake-folders-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.intake-folders-table thead th {
+  background-color: #fbfbf9;
+  padding: 14px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6e6a60;
+  border-bottom: 1px solid #eceae4;
+  white-space: nowrap;
+}
+
+.intake-folders-table tbody tr.folder-row {
+  cursor: pointer;
+  border-bottom: 1px solid #eceae4;
+  transition: background-color 0.15s ease;
+}
+
+.intake-folders-table tbody tr.folder-row:last-child {
+  border-bottom: none;
+}
+
+.intake-folders-table tbody tr.folder-row:hover {
+  background-color: #f8f7f4;
+}
+
+/* D-0 ~ D-3 임박 행 강조 */
+.intake-folders-table tbody tr.folder-row.folder-row-urgent {
+  border-left: 4px solid #fdd509;
+  background-color: #fffdf5;
+}
+
+.intake-folders-table tbody tr.folder-row.folder-row-urgent:hover {
+  background-color: #fff8e0;
+}
+
+.intake-folders-table tbody tr.folder-row.folder-row-completed {
+  opacity: 0.85;
+}
+
+.intake-folders-table tbody td {
+  padding: 16px 18px;
+  vertical-align: middle;
+  color: #1a1a1a;
+}
+
+/* 열별 정렬 및 여백 */
+.intake-folders-table .col-folder {
+  min-width: 240px;
+}
+
+.intake-folders-table .col-letters {
+  width: 90px;
+}
+
+.intake-folders-table .col-urgent {
+  width: 130px;
+}
+
+.intake-folders-table .col-normal {
+  width: 90px;
+}
+
+.intake-folders-table .col-discard {
+  width: 100px;
+}
+
+.intake-folders-table .col-deadline {
+  min-width: 170px;
+}
+
+.intake-folders-table .col-status {
+  width: 120px;
+}
+
+.intake-folders-table .col-action {
+  width: 40px;
+  text-align: right;
+  padding-right: 18px;
+}
+
+/* 폴더명 셀 */
+.folder-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.folder-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.folder-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.folder-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.folder-meta {
+  font-size: 12px;
+  font-weight: 400;
+  color: #8c877d;
+}
+
+.badge-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #1a1a1a;
+  border-radius: 4px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  margin-left: 4px;
+}
+
+.letters-count {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+/* 둥근 칩 (우선 검토 등) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip.chip-urgent {
+  background-color: #fdecec;
+  color: #e5484d;
+  border: 1px solid #f9d2d4;
+}
+
+.chip.chip-done {
+  background-color: #ffffff;
+  color: #6e6a60;
+  border: 1px solid #e0ddd6;
+  font-weight: 500;
+}
+
+.chip.chip-analyzing {
+  background-color: #f1f0ec;
+  color: #6e6a60;
+  font-weight: 500;
+}
+
+.cell-count {
+  font-size: 14px;
+  color: #1a1a1a;
+}
+
+/* 자동 등록까지 D-Day 텍스트 */
+.dday-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.dday-text.dday-today {
+  color: #e5484d;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.dday-text.dday-urgent {
+  color: #8a5a00;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.dday-text.dday-normal {
+  color: #6e6a60;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.dday-text.dday-none {
+  color: #8c877d;
+  font-size: 13px;
+}
+
+/* 상태 칩 */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-chip.status-completed {
+  background-color: #e6f7ed;
+  color: #1b7f45;
+}
+
+.status-chip.status-analyzing {
+  background-color: #fff8d6;
+  color: #8a6d00;
+}
+
+.status-chip.status-reviewing {
+  background-color: #fff3b3;
+  color: #755900;
+}
+
+.status-chip.status-done {
+  background-color: #ffffff;
+  color: #6e6a60;
+  border: 1px solid #eceae4;
+  font-weight: 500;
+}
+
+.action-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8c877d;
+}
+
+.discard-text-preview {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  color: #6e6a60;
+  font-size: 12px;
 }

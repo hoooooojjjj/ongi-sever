@@ -16,6 +16,7 @@ import {
   selectIntakeFolders,
   summarizeFolder,
   intakeMetrics,
+  calculateIntakeKPIs,
 } from "../src/features/incoming-letters/folders";
 import {
   selectMailbox,
@@ -267,4 +268,46 @@ test("empty legacy folders remain visible, totals are unfiltered and selectors n
   assert.equal(metrics[1].value, s.letters.length);
   selectIntakeFolders(s, "review", { search: "서울", sort: "deadline" });
   assert.deepEqual(s, before);
+});
+
+test("W-02 intake KPIs and folder summary calculate urgent, normal, discard counts and D-day deadline sort correctly", () => {
+  const { s, seoul, daegu } = uploaded();
+  // seoul 편지 0: risk (우선 검토)
+  s.letters.find((l) => l.id === "SEOUL-0")!.analysis.kind = "risk";
+  // seoul 편지 1: unreadable (우선 검토)
+  s.letters.find((l) => l.id === "SEOUL-1")!.analysis.kind = "unreadable";
+  // seoul 편지 2: normal
+  s.letters.find((l) => l.id === "SEOUL-2")!.analysis.kind = "normal";
+  // seoul 편지 3: unnecessary (자동 폐기)
+  s.letters.find((l) => l.id === "SEOUL-3")!.analysis.kind = "unnecessary";
+  s.letters.find((l) => l.id === "SEOUL-3")!.analysis.necessity = "unnecessary";
+  // seoul 편지 4: normal
+  s.letters.find((l) => l.id === "SEOUL-4")!.analysis.kind = "normal";
+
+  const seoulSummary = summarizeFolder(seoul, s.letters, [], s.now);
+  assert.equal(seoulSummary.urgentCount, 2);
+  assert.equal(seoulSummary.normalCount, 2);
+  assert.equal(seoulSummary.discardCount, 1);
+  assert.equal(seoulSummary.isCompleted, false);
+  assert.equal(seoulSummary.daysLeft, 7);
+
+  // daegu의 모든 편지를 완료 상태(available, normal)로 변경
+  for (const l of s.letters.filter((l) => l.folderId === daegu.id)) {
+    l.status = "available";
+    l.decision = "normal";
+  }
+  const daeguSummary = summarizeFolder(daegu, s.letters, [], s.now);
+  assert.equal(daeguSummary.isCompleted, true);
+  assert.equal(daeguSummary.daysLeft, null);
+
+  // 정렬 확인: 등록 완료(daegu)는 맨 아래, 미완료(seoul)가 맨 앞
+  const sorted = selectIntakeFolders(s, "all", { sort: "deadline" });
+  const sortedIds = sorted.map((x) => x.folder.id);
+  assert.ok(sortedIds.indexOf(seoul.id) < sortedIds.indexOf(daegu.id));
+
+  // KPI 집계 확인
+  const kpis = calculateIntakeKPIs(s.letters);
+  assert.ok(kpis.urgent.total >= 2);
+  assert.ok(kpis.normal.total >= 2);
+  assert.ok(kpis.discard.total >= 1);
 });

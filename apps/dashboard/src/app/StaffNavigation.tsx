@@ -131,7 +131,7 @@ export function StaffNavigation({
           </span>
           <span className="sidebar-label">회의 안건</span>
           {meetingCount > 0 && (
-            <span className="sidebar-badge">안건 {meetingCount}</span>
+            <span className="sidebar-badge">논의 전 {meetingCount}</span>
           )}
         </a>
 
