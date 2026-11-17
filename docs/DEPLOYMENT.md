@@ -17,7 +17,7 @@ Root Directory가 apps/dashboard이면 루트 lockfile·공유 contracts 설치�
 5. 서버/공유 코드도 바뀌었으면 full. 화면만 바뀌었으면 frontend를 선택합니다. frontend는 실행 중 서버 이후의 차이가 화면·문서·Vercel 설정뿐인지 검사하고 나머지 변경은 full을 요구합니다.
 6. Summary의 배포 주소에서 확인합니다. 같은 공유 환경이므로 배포 시간은 테스트 참여자에게 미리 알립니다.
 
-워크플로는 검사 → API 이미지 빌드 → Railway 업로드 → 해당 revision의 준비 확인 → Vercel 빌드/운영 배포 순서입니다. 배포 토큰은 필요한 단계에만 주입합니다. 배포 준비 확인은 실제 AI를 호출하지 않습니다. GitHub의 concurrency로 배포를 직렬화합니다. 코드와 변수의 자동 운영 배포가 이 흐름을 우회하지 않게 유지합니다.
+Railway 서비스는 연결된 GitHub `main`을 직접 배포합니다. 워크플로는 검사·API Docker 빌드 검증 후 Railway의 **같은 커밋**이 `/health/release`와 `/health/ready`를 통과할 때까지 기다리고, 그 뒤에만 Vercel 화면을 운영 배포합니다. 동일 소스를 `railway up`으로 다시 올리면 Railway watch path가 새 배포를 생략해 CI가 대기할 수 있으므로 사용하지 않습니다. 배포 준비 확인은 실제 AI를 호출하지 않습니다. GitHub의 concurrency로 Vercel 승격을 직렬화합니다.
 
 ## DB 변경
 

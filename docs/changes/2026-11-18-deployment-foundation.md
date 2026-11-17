@@ -21,3 +21,7 @@ SERVER_GUIDE와 START_HERE의 오래된 미구현/차단 설명을 현재 실행
 - Vercel용 base=/·API origin 설정으로 별도 임시 폴더에 생산 빌드하고 /assets 경로와 공개 API 주소 반영을 확인했습니다. 기존 로컬용 빌드 결과는 유지했습니다.
 - 공식 Vercel/Railway JSON 스키마의 설정 키와 고정 Railway CLI 도움말을 확인했습니다. 워크플로 YAML 파싱·설정/환경변수 문서 일치·타입·영역 경계·문서/공유 타입 최신 상태 검사를 통과했습니다.
 - 실제 Docker 엔진, GitHub 배포 workflow, Vercel/Railway 클라우드, Supabase 새 SQL, 외부 모니터 알림과 실기기 Safari/Chrome은 미실시입니다. 최초 계정 설정 후 체크리스트로 확인해야 합니다.
+
+## Railway 동일 소스 재업로드 대기 수정
+
+Railway Git 소스가 이미 `main`을 배포한 경우 `railway up --ci`는 watch path 판정으로 새 배포를 만들지 않으면서 CI를 대기시킬 수 있습니다. 수동 workflow는 동일 스냅샷을 다시 업로드하지 않고 Railway가 GitHub에서 배포한 현재 커밋을 `/health/release`로 확인한 뒤 준비 상태를 확인하도록 바꿨습니다. 실행 중인 Railway가 제공하는 `RAILWAY_GIT_COMMIT_SHA`를 이미지 안의 기본 `development` 표기보다 우선하여 확인 가능한 커밋을 정확히 노출합니다.

@@ -11,6 +11,18 @@ import { MvpService } from "../src/modules/dashboard/mvp/service";
 import { apiUrl } from "../../dashboard/src/shared/api/url";
 import { loadConfig, parseOrigins } from "../src/platform/config";
 import { SupabaseMvpBucket } from "../src/modules/dashboard/mvp/bucket";
+import { releaseInfo } from "../src/platform/release";
+
+test("deployment release uses Railway's Git commit ahead of the image fallback", () => {
+  const previous = process.env.RAILWAY_GIT_COMMIT_SHA;
+  process.env.RAILWAY_GIT_COMMIT_SHA = "a".repeat(40);
+  try {
+    assert.deepEqual(releaseInfo(), { revision: "a".repeat(40) });
+  } finally {
+    if (previous === undefined) delete process.env.RAILWAY_GIT_COMMIT_SHA;
+    else process.env.RAILWAY_GIT_COMMIT_SHA = previous;
+  }
+});
 
 test("deployment permits only exact configured browser origins, supports multipart headers and keeps API errors as JSON", async () => {
   const { app } = await createApp(

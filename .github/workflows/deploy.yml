@@ -22,10 +22,7 @@ jobs:
     timeout-minutes: 30
     environment: shared-mvp
     env:
-      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
       API_URL: ${{ vars.API_URL }}
-      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
-      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
     steps:
@@ -43,25 +40,21 @@ jobs:
       - run: npm run check
       - name: Validate deploy credentials and target settings
         env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node -e 'for(const k of ["RAILWAY_TOKEN","VERCEL_TOKEN","RAILWAY_PROJECT_ID","RAILWAY_SERVICE_ID","RAILWAY_ENVIRONMENT_ID","API_URL","VERCEL_ORG_ID","VERCEL_PROJECT_ID"])if(!process.env[k])throw new Error("Missing setting "+k);const u=new URL(process.env.API_URL);if(u.protocol!=="https:"||u.origin!==process.env.API_URL)throw new Error("API_URL must be exact HTTPS origin")'
+        run: node -e 'for(const k of ["VERCEL_TOKEN","API_URL","VERCEL_ORG_ID","VERCEL_PROJECT_ID"])if(!process.env[k])throw new Error("Missing setting "+k);const u=new URL(process.env.API_URL);if(u.protocol!=="https:"||u.origin!==process.env.API_URL)throw new Error("API_URL must be exact HTTPS origin")'
       - name: Verify frontend-only compatibility
         if: ${{ inputs.component == 'frontend' }}
         run: node scripts/deployment/frontend-base.mjs
-      - name: Stamp backend revision
-        if: ${{ inputs.component == 'full' }}
-        run: node -e 'require("node:fs").writeFileSync("deployment/release.json", JSON.stringify({revision:require("node:child_process").execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim()}))'
       - name: Build API image without credentials
         if: ${{ inputs.component == 'full' }}
         run: docker build -f Dockerfile.api -t ongi-api:release .
       - name: Install pinned deploy tools
-        run: npm install --global @railway/cli@5.74.1 vercel@65.17.0
-      - name: Deploy backend
+        run: npm install --global vercel@65.17.0
+      - name: Wait for backend deployed from Railway Git source
         if: ${{ inputs.component == 'full' }}
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-        run: railway up --ci --project "$RAILWAY_PROJECT_ID" --service "$RAILWAY_SERVICE_ID" --environment "$RAILWAY_ENVIRONMENT_ID"
+        run: |
+          echo "Railway deploys the linked main commit directly from GitHub."
+          echo "This workflow waits for that exact commit instead of uploading an identical snapshot again."
       - name: Wait for the exact backend revision
         run: node scripts/deployment/wait-ready.mjs "$API_URL" "${EXPECTED_BACKEND_REVISION:-$(git rev-parse HEAD)}"
       - name: Build and promote frontend
