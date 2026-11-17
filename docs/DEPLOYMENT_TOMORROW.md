@@ -20,7 +20,7 @@
 - **Root Directory는 저장소 루트**, Node 22, Install `npm ci`, Build `npm run build --workspace @ongi/dashboard`, Output `apps/dashboard/dist`. 저장소의 vercel.json이 기준입니다.
 - Settings → Domains에서 기본 서비스 주소를 확인합니다. 이 주소의 origin을 다음 Railway CORS에 넣습니다.
 - Production 환경에는 [환경변수 표](DEPLOYMENT_ENV.md)의 public 3개를 넣습니다. API URL은 Railway 생성 후 채웁니다. Preview는 mock, API 주소는 빈 값, base는 /로 설정합니다.
-- main의 Git 자동 운영 배포는 vercel.json에서 꺼져 있습니다. 초기 Import의 배포가 없거나 Mock이어도 아래 수동 배포로 완성합니다. feature PR 미리보기는 Mock으로 확인합니다.
+- GitHub `main` 커밋은 자동 배포됩니다. 다만 `apps/dashboard`, `packages/contracts`, 의존성 파일 또는 `vercel.json`이 바뀌지 않은 API 전용 커밋은 Vercel 빌드를 건너뜁니다. feature PR 미리보기도 같은 규칙을 따릅니다.
 
 ## 4. Railway 프로젝트와 API 서비스 만들기
 
@@ -29,7 +29,7 @@
 - 배포 리전 Singapore, Replica 1, Serverless/App Sleeping 끄기. Healthcheck `/health/ready`. 데이터 Volume은 필요 없습니다.
 - 최초 서버 배포 후 Settings → Networking → Generate Domain으로 HTTPS API 주소를 만듭니다. 도메인의 target port는 실행 중 PORT와 맞춥니다. 고정이 필요하면 PORT=3000과 target port 3000을 함께 설정합니다.
 - CORS_ALLOWED_ORIGINS에는 Vercel 서비스 origin을 정확하게 넣습니다. URL 끝 /와 경로는 제외합니다.
-- 자동 배포는 초기 연결 후 끄고, 이후에는 GitHub 수동 배포를 사용합니다. 처음 Variables/DB 준비 전 빌드가 실행돼 실패했다면 준비 후 다시 배포합니다.
+- GitHub `main`의 API 관련 변경은 Railway가 자동 배포합니다. Railway의 watch path 밖인 대시보드 전용 변경은 Railway 빌드를 건너뜁니다. 처음 Variables/DB 준비 전 빌드가 실행돼 실패했다면 준비 후 다시 배포합니다.
 - 성공 확인: `/health/live`는 ok, `/health/ready`는 ready. 오류면 Railway Logs에서 오류 코드와 변수 이름만 확인합니다.
 
 ## 5. 주소·배포 토큰 연결
