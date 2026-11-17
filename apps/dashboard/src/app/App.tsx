@@ -8,10 +8,7 @@ import {
   useTask,
 } from "../features/prototype/PrototypeContext";
 import { demoPostmen } from "../features/prototype/fixtures";
-import {
-  mailboxPath,
-  isMailboxId,
-} from "../features/incoming-letters/mailboxes";
+import { isMailboxId } from "../features/incoming-letters/mailboxes";
 import { isReplyMailboxId } from "../features/reply-review/mailboxes";
 import { StaffNavigation } from "./StaffNavigation";
 import type { Role } from "../features/prototype/model";
@@ -238,19 +235,12 @@ function PrototypeApp() {
         <div className={role === "staff" ? "workspace" : "role-workspace"}>
           {role === "staff" ? (
             <aside className="sidebar">
-              <a className="brand" href={`#/${mailboxPath("all")}`}>
-                <span className="brand-symbol">✉</span> 온기 관리자
-              </a>
               <StaffNavigation
                 route={route}
                 letters={state.letters}
                 replies={state.replies}
+                onLogout={logout}
               />
-              <div className="sidebar-footer">
-                <strong>시연 직원</strong>
-                <small>실제 로그인·권한 없음</small>
-                <Button onClick={logout}>로그아웃</Button>
-              </div>
             </aside>
           ) : (
             <div className="role-header">
