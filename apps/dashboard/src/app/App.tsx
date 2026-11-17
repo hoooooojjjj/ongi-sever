@@ -99,7 +99,7 @@ function PrototypeApp() {
   return (
     <>
       <div className="demo-banner">
-        <strong>온기종기 · 기능형 프로토타입</strong>
+        <strong>온기종기</strong>
         <span>
           {apiMode()
             ? "공유 MVP · 실제 OCR/AI · 인증 없음 · 직원 최종 결정"
@@ -110,9 +110,9 @@ function PrototypeApp() {
         )}
         {(!apiMode() || role === "staff") && (
           <label>
-            시연 역할{" "}
+            역할{" "}
             <select
-              aria-label="시연 역할 전환"
+              aria-label="역할 전환"
               value={role}
               onChange={(e) => enterRole(e.target.value as Role)}
             >
@@ -209,7 +209,7 @@ function PrototypeApp() {
       ) : route[0] === "guide" ? (
         <div className="guide-page">
           <Button onClick={() => navigate("staff/folders")}>
-            ← 프로토타입
+            ← 대시보드
           </Button>
           <DevelopmentGuide />
         </div>
