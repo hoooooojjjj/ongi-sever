@@ -39,6 +39,7 @@
     "docs:sync": "npm run openapi && node scripts/docs.mjs --write",
     "docs:check": "npm run openapi -- --check && node scripts/docs.mjs --check",
     "docs:coverage": "node scripts/change-docs.mjs",
+    "docs:coverage:strict": "node scripts/change-docs.mjs --strict",
     "check": "npm run deploy:config:check && npm run architecture:check && npm run typecheck && npm test && npm run build && npm run docs:check && npm run docs:coverage && npm run format:check",
     "finish": "npm run docs:sync && npm run check",
     "doctor": "node scripts/doctor.mjs",

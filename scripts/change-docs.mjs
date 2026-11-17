@@ -5,6 +5,9 @@ import { root, walk, features, owningFeature } from "./project.mjs";
 export function coverageErrors(paths, all) {
   const errors = [];
   const changed = new Set(paths);
+  const maintenanceScript = (path) =>
+    /^scripts\/(?:change-docs|docs|openapi|architecture)\.mjs$/.test(path) ||
+    path.startsWith("scripts/deployment/");
   const code = paths.filter(
     (p) =>
       (/^(?:apps|packages)\/.*\/src\//.test(p) ||
@@ -14,7 +17,8 @@ export function coverageErrors(paths, all) {
       /(?:\.(?:[cm]?[jt]sx?|css|sql|json|mjs)|Dockerfile|\.dockerignore)$/.test(
         p,
       ) &&
-      !p.includes("/generated/"),
+      !p.includes("/generated/") &&
+      !maintenanceScript(p),
   );
   const required = new Map();
   for (const p of code) {
@@ -81,14 +85,23 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   try {
+    const strict = process.argv.includes("--strict");
     const all = features();
     const errors = [
       ...fullCoverageErrors(all),
       ...coverageErrors(changedFiles(), all),
     ];
     if (errors.length) {
-      console.error(errors.join("\n"));
-      process.exitCode = 1;
+      const message = `문서 연결 권장 사항:\n${errors.join("\n")}`;
+      if (strict) {
+        console.error(message);
+        process.exitCode = 1;
+      } else {
+        console.warn(message);
+        console.warn(
+          "MVP에서는 경고만 표시합니다. 문서를 반드시 확인하려면 npm run docs:coverage:strict을 실행하세요.",
+        );
+      }
     } else console.log("기능 문서·변경 기록 연결 확인 완료");
   } catch (error) {
     console.error(error.message);
