@@ -10,7 +10,8 @@
 | 편지 분석 접수·조회                  | AI       | 구현됨  | [자세히](../features/analysis.md)             |
 | 비동기 OCR·AI 처리 상태 시연         | 대시보드 | 개발 중 | [자세히](../features/async-processing.md)     |
 | 대시보드 개발 시작 환경              | 대시보드 | 검증됨  | [자세히](../features/dashboard-foundation.md) |
-| 고민 편지 목록·분류                  | 대시보드 | 예정    | [자세히](../features/incoming-letters.md)     |
+| 고민 편지 목록·분류                  | 대시보드 | 개발 중 | [자세히](../features/incoming-letters.md)     |
+| 단계별 고민 편지함·보류 검토         | 대시보드 | 개발 중 | [자세히](../features/letter-mailboxes.md)     |
 | 전체 편지 처리 합성 웹 프로토타입    | 대시보드 | 개발 중 | [자세히](../features/letter-prototype.md)     |
 | OCR·영속 작업                        | AI       | 구현됨  | [자세히](../features/ocr.md)                  |
 | 실행·문서·협업 기반                  | 공동     | 검증됨  | [자세히](../features/platform.md)             |
