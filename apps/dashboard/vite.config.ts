@@ -10,6 +10,22 @@ export default defineConfig({
     {
       name: "ongi-local-guide",
       configureServer(server) {
+        // Short development entrances; deployed server routes stay under /dashboard.
+        server.middlewares.use((req, res, next) => {
+          const pathname = (req.url ?? "").split("?")[0];
+          if (
+            ["/upload", "/upload/", "/postman", "/postman/"].includes(pathname)
+          ) {
+            res.statusCode = 302;
+            res.setHeader(
+              "Location",
+              "/dashboard" + pathname.replace(/\/$/, "") + "/",
+            );
+            res.end();
+            return;
+          }
+          next();
+        });
         server.middlewares.use("/dashboard/guide", (req, res, next) => {
           let path: string;
           try {

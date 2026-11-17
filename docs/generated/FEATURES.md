@@ -18,3 +18,4 @@
 | 답장 목록·직원 검수                  | 대시보드 | 개발 중 | [자세히](../features/reply-review.md)         |
 | 직원 빠른 확인·정밀 검토             | 대시보드 | 개발 중 | [자세히](../features/review-efficiency.md)    |
 | 역할별 웹 진입·공통 접수 데이터 연결 | 대시보드 | 개발 중 | [자세히](../features/role-data-flow.md)       |
+| 직원 분류·답장 검수 업무 분리        | 대시보드 | 개발 중 | [자세히](../features/staff-workflows.md)      |

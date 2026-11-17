@@ -1,8 +1,6 @@
-<!-- feature: {"id":"letter-mailboxes","title":"단계별 고민 편지함·보류 검토","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/incoming-letters/mailboxes.ts","apps/dashboard/src/features/incoming-letters/HeldLetterPanel.tsx","apps/dashboard/test/mailboxes.test.ts"]} -->
+<!-- feature: {"id":"letter-mailboxes","title":"단계별 고민 편지함·보류 검토","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/incoming-letters/mailboxes.ts","apps/dashboard/src/features/incoming-letters/HeldLetterPanel.tsx","apps/dashboard/test/mailboxes.test.ts","apps/dashboard/test/browser-mailboxes.mjs"]} -->
 
 # 단계별 고민 편지함·보류 검토
-
-> 커밋 5 범위: 아래는 구현된 기능 모듈의 동작 설명입니다. App·사이드바·전체 역할 진입/스타일은 6번에서 연결합니다. 전체 브라우저 재현 절차는 6번 대상이며 이번 단계는 관련 단위·타입·빌드를 검증합니다.
 
 ## 목적
 
@@ -10,7 +8,7 @@
 
 ## 현재 가능한 것
 
-직원 사이드바의 고민 편지 접수·분류 아래 접수 현황·분류 검토 대기·분류 보류·우체부 전달 현황 네 메뉴를 제공합니다. 분석 진행과 분류 처리 기록은 상세 필터의 추가 목록 링크 및 이전 주소로 유지합니다. 하나의 `state.letters`에서 조회하며 편지 ID나 데이터를 복제하지 않습니다. 목록·폴더·열린 상세·통계·사이드바는 기존 저장소 구독으로 함께 갱신됩니다. 회의는 별도 메뉴이며 조회 전용 우체부 선택 현황은 전달 현황에서 접근합니다. 우체부가 제출한 답장의 검수/기록은 독립된 답장 업무 (`staff-workflows.md`, 후속 문서)입니다.
+직원 사이드바의 고민 편지 접수·분류 아래 접수 현황·분류 검토 대기·분류 보류·우체부 전달 현황 네 메뉴를 제공합니다. 분석 진행과 분류 처리 기록은 상세 필터의 추가 목록 링크 및 이전 주소로 유지합니다. 하나의 `state.letters`에서 조회하며 편지 ID나 데이터를 복제하지 않습니다. 목록·폴더·열린 상세·통계·사이드바는 기존 저장소 구독으로 함께 갱신됩니다. 회의는 별도 메뉴이며 조회 전용 우체부 선택 현황은 전달 현황에서 접근합니다. 우체부가 제출한 답장의 검수/기록은 독립된 [답장 업무](staff-workflows.md)입니다.
 
 | 편지함           | 조회 조건                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
