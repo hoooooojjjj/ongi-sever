@@ -8,6 +8,7 @@ export function configureHttp(
   app: INestApplication,
   mode: "full" | "ocr" | "dashboard" = "full",
   dashboardDirectory?: string,
+  mvpEnabled = false,
 ) {
   app.use(helmet());
   app.use(
@@ -20,7 +21,16 @@ export function configureHttp(
       next();
     },
   );
-  if (mode !== "ocr") app.use(dashboardAccess);
+  if (mode !== "ocr")
+    app.use((req: any, res: any, next: any) => {
+      if (
+        mode === "full" &&
+        mvpEnabled &&
+        /^\/v1\/dashboard\/mvp(?:\/|$)/.test(req.path)
+      )
+        return next();
+      return dashboardAccess(req, res, next);
+    });
   app.useGlobalFilters(new SafeErrorFilter());
   if (mode !== "ocr") serveDashboard(app, dashboardDirectory);
   const config = new DocumentBuilder()

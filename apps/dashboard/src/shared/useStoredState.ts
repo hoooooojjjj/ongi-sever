@@ -1,7 +1,8 @@
 import { useState } from "react";
 /** Only demo drafts/preferences; never passwords, SMS codes, or real identities. */
-export function useStoredState<T>(key: string, initial: T) {
+export function useStoredState<T>(key: string, initial: T, persist = true) {
   const [value, setValue] = useState<T>(() => {
+    if (!persist) return initial;
     try {
       const raw = localStorage.getItem(key);
       return raw ? (JSON.parse(raw) as T) : initial;
@@ -11,6 +12,11 @@ export function useStoredState<T>(key: string, initial: T) {
   });
   const [error, setError] = useState("");
   function save(next: T) {
+    if (!persist) {
+      setValue(next);
+      setError("");
+      return;
+    }
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setValue(next);

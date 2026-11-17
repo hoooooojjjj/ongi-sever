@@ -1,3 +1,4 @@
+import { apiMode } from "../prototype/api-mode";
 import { useState } from "react";
 import type { BatchReceipt, LetterDraft, Page } from "../prototype/model";
 import { createLetterDraft } from "../prototype/model";
@@ -35,6 +36,7 @@ export function VolunteerPage({ name }: { name: string }) {
       letters: [],
       pages: [],
     },
+    !apiMode(),
   );
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
@@ -170,7 +172,11 @@ export function VolunteerPage({ name }: { name: string }) {
         <div className="batch-grid">
           {draft.letters.map((l, i) => (
             <div className="batch-item" key={l.id}>
-              <img src={l.pages[0].src} alt={`${i + 1}번째 편지`} />
+              {l.pages[0].src.startsWith("data:text/plain") ? (
+                <span>임시 텍스트 편지</span>
+              ) : (
+                <img src={l.pages[0].src} alt={`${i + 1}번째 편지`} />
+              )}
               <strong>
                 {i + 1}번째 · {l.pages.length}장
               </strong>

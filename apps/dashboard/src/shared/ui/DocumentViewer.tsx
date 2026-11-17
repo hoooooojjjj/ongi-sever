@@ -16,14 +16,14 @@ export function DocumentViewer({
   title?: string;
   original?: { pages: Page[]; text: string };
 }) {
-  const [tab, setTab] = useState("image");
+  const [tab, setTab] = useState(pages.some((p) => p.src) ? "image" : "text");
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
   const documentKey = pages.map((p) => p.id).join("|");
   useEffect(() => {
     setPage(0);
-    setTab("image");
+    setTab(pages.some((p) => p.src) ? "image" : "text");
     setZoom(100);
     setRotation(0);
   }, [documentKey]);
@@ -40,7 +40,7 @@ export function DocumentViewer({
         items={[
           { id: "image", label: title },
           ...(original ? [{ id: "original", label: "원 고민 편지" }] : []),
-          ...(!unreadable ? [{ id: "text", label: "텍스트 (가상 OCR)" }] : []),
+          ...(!unreadable ? [{ id: "text", label: "텍스트" }] : []),
         ]}
       />
       {unreadable && (
@@ -103,7 +103,7 @@ export function DocumentViewer({
           </div>
           <div className="document-canvas">
             <img
-              src={active[index]?.src}
+              src={active[index]?.src || undefined}
               alt={`${tab === "original" ? "원 고민 편지" : title} ${index + 1}장`}
               style={{ width: `${zoom}%`, transform: `rotate(${rotation}deg)` }}
             />
@@ -112,9 +112,9 @@ export function DocumentViewer({
       )}
       {evidence.length > 0 && (
         <div className="evidence">
-          <strong>가상 근거 문장</strong>
-          {evidence.map((e) => (
-            <button key={e} onClick={() => setTab("text")}>
+          <strong>근거 문장</strong>
+          {evidence.map((e, index) => (
+            <button key={`${index}:${e}`} onClick={() => setTab("text")}>
               “{e}” → 텍스트에서 확인
             </button>
           ))}

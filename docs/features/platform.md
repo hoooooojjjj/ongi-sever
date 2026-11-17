@@ -39,3 +39,7 @@ PR CI 실행과 필수 검사 설정을 확인하고 실제 배포 환경의 자
 RISK_MODE는 기본 disabled이며 temporary일 때 Gemini 키를 검증합니다.
 
 REWRITE_MODE opt-in과 공유 슬롯·본문/모델 한도를 검증합니다.
+
+## 2026-11-18 공유 MVP 연결
+
+명시적 MVP 모드의 실제 서버 연결을 추가했습니다. 기존 Mock/AI 테스트 계약과 구분하며 [업무 서버 기능](mvp-backend.md)과 [설정·보관·제한](../MVP_BACKEND.md)을 참고하세요. 원격 DB 적용과 외부 호출은 별도 검증입니다.

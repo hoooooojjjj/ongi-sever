@@ -79,7 +79,7 @@ try {
   assert.ok(
     await b.evaluate("document.querySelector('.document-canvas img').complete"),
   );
-  await b.click("텍스트 (가상 OCR)");
+  await b.click("텍스트");
   await until(
     () => letter(batch[0].id),
     (l) => l.processing.ocrStatus === "completed",

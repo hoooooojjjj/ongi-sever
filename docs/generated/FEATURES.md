@@ -13,6 +13,7 @@
 | 고민 편지 목록·분류                  | 대시보드 | 개발 중 | [자세히](../features/incoming-letters.md)     |
 | 단계별 고민 편지함·보류 검토         | 대시보드 | 개발 중 | [자세히](../features/letter-mailboxes.md)     |
 | 전체 편지 처리 합성 웹 프로토타입    | 대시보드 | 개발 중 | [자세히](../features/letter-prototype.md)     |
+| 공유 MVP 업무 서버와 OCR·AI 연결     | 공동     | 구현됨  | [자세히](../features/mvp-backend.md)          |
 | OCR·영속 작업                        | AI       | 구현됨  | [자세히](../features/ocr.md)                  |
 | 실행·문서·협업 기반                  | 공동     | 검증됨  | [자세히](../features/platform.md)             |
 | 답장 목록·직원 검수                  | 대시보드 | 개발 중 | [자세히](../features/reply-review.md)         |

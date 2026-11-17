@@ -1,18 +1,11 @@
 import { availableLetters, batchKey } from "./model";
-import type { DemoState } from "./model";
+import { newIntake } from "./model";
+export { newIntake } from "./model";
 import type { PrototypeRepository } from "./repository";
 import type { ProcessingSource } from "./mock-processing-service";
 import type { PrototypeDataService } from "./service";
 export type { PrototypeDataService } from "./service";
 
-export function newIntake(s: DemoState) {
-  return {
-    folders: s.folders.filter((f) => !s.inbox.folderIds.includes(f.id)),
-    replies: s.replies.filter(
-      (r) => r.version > (s.inbox.replyVersions[r.id] ?? 0),
-    ),
-  };
-}
 /** Mock adapter: translates application methods to private repository commands. */
 export function createPrototypeDataService(
   repository: PrototypeRepository,

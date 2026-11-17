@@ -153,6 +153,131 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/dashboard/mvp/assets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 원 사연·답장용 사진 한 장 등록. 여러 장은 순서대로 등록 후 하나의 content로 제출 */
+    post: operations["MvpController_upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/commands/{command}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 검증된 업무 명령 실행
+     * @description intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.
+     */
+    post: operations["MvpController_command"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/config": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 공유 테스트 공간 설정·시연용 참여자 */
+    get: operations["MvpController_configView"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/letters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 원 사연 목록 (상태·검색·페이지 조회) */
+    get: operations["MvpController_letters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/replies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 답장 목록 (상태·검색·페이지 조회) */
+    get: operations["MvpController_replies"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/runs/{runId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 분석 결과와 변경하지 않는 실행 시도 이력 조회 */
+    get: operations["MvpController_run"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/dashboard/mvp/snapshot": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 역할 화면용 공유 업무 상태·문서·개별 처리 결과 조회
+     * @description MVP 소규모 공유 공간용 초기 캐시입니다. 비밀키는 포함하지 않습니다. actor는 인증이 아닌 시연 식별자입니다.
+     */
+    get: operations["MvpController_snapshot"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/dashboard/status": {
     parameters: {
       query?: never;
@@ -1196,6 +1321,397 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  MvpController_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_command: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | {
+              actor: string;
+              args: {
+                /** Format: date-time */
+                collectedAt: string;
+                letters: {
+                  content: {
+                    pages?: {
+                      /** Format: uuid */
+                      assetId: string;
+                    }[];
+                    text?: string;
+                  };
+                }[];
+                region: string;
+                volunteer: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** @enum {string} */
+                category: "학교" | "가족" | "진로" | "관계" | "건강" | "기타";
+                /** @enum {string} */
+                decision: "normal" | "risk" | "discard" | "hold";
+                holdReason?: string;
+                ids: string[];
+                manualReview?: boolean;
+                /** @default  */
+                memo: string;
+                quickReview?: {
+                  [key: string]: {
+                    confirmed: boolean;
+                    stamp: string;
+                  };
+                };
+                /** @default  */
+                riskSignal: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+                memo: string;
+                reason: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+                reason?: string;
+                /** @enum {string} */
+                target: "letter" | "reply";
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+                postmanId: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+                postmanId: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                content: {
+                  pages?: {
+                    /** Format: uuid */
+                    assetId: string;
+                  }[];
+                  text?: string;
+                };
+                /** @constant */
+                guidelines: true;
+                /** Format: uuid */
+                id: string;
+                postmanId: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** @enum {string} */
+                decision: "pass" | "revision" | "reject";
+                evaluation: boolean[];
+                ids: string[];
+                issues: string[];
+                manualReview?: boolean;
+                memo: string;
+                message: string;
+                quickReview?: {
+                  [key: string]: {
+                    confirmed: boolean;
+                    stamp: string;
+                  };
+                };
+                versions: {
+                  [key: string]: number;
+                };
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                folders: {
+                  /** Format: uuid */
+                  id: string;
+                  receivedAt: string;
+                }[];
+                replies: {
+                  /** Format: uuid */
+                  id: string;
+                  version: number;
+                }[];
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: Record<string, never>;
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                decision: {
+                  /** @enum {string} */
+                  action:
+                    | "전문 상담가 답장"
+                    | "외부 기관 연계"
+                    | "일반 편지로 전환"
+                    | "재논의";
+                  assignee: string;
+                  memo: string;
+                  reason: string;
+                  todo: string;
+                };
+                /** Format: uuid */
+                letterId: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: Record<string, never>;
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                target: "letter" | "reply";
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_configView: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_letters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_replies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  MvpController_snapshot: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 상태·행 버전·문서 버전·분석 실행·시연용 참여자 */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            actors: {
+              [key: string]: unknown;
+            }[];
+            documents: {
+              [key: string]: unknown;
+            }[];
+            runs: {
+              [key: string]: unknown;
+            }[];
+            state: {
+              [key: string]: unknown;
+            };
+            versions: {
+              [key: string]: number;
+            };
+          };
+        };
       };
     };
   };

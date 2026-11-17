@@ -93,7 +93,12 @@ export class AnalysisModule implements NestModule {
         AnalysisTestService,
         AnalysisWorker,
       ],
-      exports: [AnalysisService, AnalysisWorker, ANALYSIS_REPOSITORY],
+      exports: [
+        AnalysisService,
+        AnalysisWorker,
+        ANALYSIS_REPOSITORY,
+        AnalysisTestGate,
+      ],
     };
   }
 }

@@ -1,3 +1,4 @@
+import { chromeExecutable } from "./browser-executable.mjs";
 // Own temporary browser profile and Vite process; never connects to a user's tab.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -53,7 +54,7 @@ const tabs = [];
 try {
   await until(async () => (await fetch(url)).ok);
   chrome = spawn(
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    chromeExecutable,
     [
       "--headless=new",
       `--user-data-dir=${profile}`,

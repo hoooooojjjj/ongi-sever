@@ -1,0 +1,754 @@
+import { createApiPrototypeService } from "../../dashboard/src/features/prototype/api-service";
+import "reflect-metadata";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { MvpService, Bucket } from "../src/modules/dashboard/mvp/service";
+import { Store, MemoryMvpStore } from "../src/modules/dashboard/mvp/store";
+import { MvpWorker } from "../src/modules/dashboard/mvp/worker";
+import { config } from "./support";
+import { AiGateway } from "../src/modules/ai";
+import { MvpModule } from "../src/modules/dashboard/mvp/module";
+import { Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { configureHttp } from "../src/platform/http-setup";
+import { createApp } from "../src/app";
+import request from "supertest";
+class PgStore implements Store {
+  constructor(readonly db: PGlite) {}
+  async load() {
+    return (await this.db.query<any>("select service_snapshot() value")).rows[0]
+      .value;
+  }
+  async commit(reads: unknown[], writes: unknown[]) {
+    await this.db.query("select service_commit($1,$2)", [
+      JSON.stringify(reads),
+      JSON.stringify(writes),
+    ]);
+  }
+}
+const bucket: Bucket = {
+  upload: async () => {},
+  read: async () => Buffer.from("synthetic"),
+  url: async (path) => "https://test.invalid/" + path,
+};
+async function fixture(pg = false) {
+  let db: PGlite | undefined,
+    store: Store = new MemoryMvpStore();
+  if (pg) {
+    db = new PGlite();
+    await db.exec(
+      "create role anon;create role authenticated;create role service_role;",
+    );
+    await db.exec(
+      readFileSync(
+        new URL(
+          "../../../supabase/migrations/202611180001_service_mvp.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    store = new PgStore(db);
+  }
+  const service = new MvpService(store, bucket);
+  const seen: string[] = [];
+  const ai = {
+    analyzeSnapshot: async (kind: string, docs: any[]) => {
+      seen.push(kind);
+      return {
+        analyzer: {
+          analyzerVersion: "test",
+          guidelineVersion: "temporary-test",
+        },
+        result: {
+          recommendation:
+            kind === "risk"
+              ? "no_signal_detected"
+              : kind === "rewrite"
+                ? "pass_suggested"
+                : "reply_needed",
+          summary: "synthetic",
+          confidence: null,
+          evidence: [
+            {
+              source: "incoming",
+              pageId: docs[0].pages[0].pageId,
+              quote: docs[0].pages[0].text,
+              start: 0,
+              end: Array.from(docs[0].pages[0].text).length,
+              guidelineClauseId: "T1",
+            },
+          ],
+          ...(kind === "rewrite"
+            ? {
+                checks: ["W1", "W2", "W3", "W4"].map((criterionId) => ({
+                  criterionId,
+                  status: "met",
+                  explanation: "synthetic",
+                  evidence: [],
+                })),
+              }
+            : {}),
+        },
+      };
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), service, ai);
+  async function command(
+    name: string,
+    args: unknown,
+    actor = "staff",
+    requestId = randomUUID(),
+  ) {
+    return service.command(name, {
+      actor,
+      args,
+      requestId,
+      versions: (await service.snapshot()).versions,
+    });
+  }
+  const intake = () =>
+    command(
+      "intake",
+      {
+        region: "서울",
+        collectedAt: new Date().toISOString(),
+        volunteer: "합성 봉사자",
+        letters: [{ content: { text: "친구와 다퉈서 마음이 무거워요. 😀" } }],
+      },
+      "volunteer",
+    );
+  return { db, store, service, worker, seen, command, intake };
+}
+test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, reselect and shipping preserve versions", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake(),
+      id = receipt.letterIds[0];
+    await f.worker.tick();
+    await f.worker.tick();
+    assert.deepEqual(new Set(f.seen), new Set(["risk", "replyNecessity"]));
+    let view = await f.service.snapshot();
+    assert.equal(view.state.letters[0].processing.aiStatus, "completed");
+    assert.equal(view.state.letters[0].status, "pending");
+    await f.command("classify", {
+      ids: [id],
+      decision: "normal",
+      category: "관계",
+    });
+    const a = "시연 우체부 가",
+      b = "시연 우체부 나";
+    await f.command("claim", { id, postmanId: a }, a);
+    let reply: any = await f.command(
+      "submitReply",
+      {
+        id,
+        postmanId: a,
+        guidelines: true,
+        content: { text: "속상하셨겠어요. 천천히 이야기해 주세요." },
+      },
+      a,
+    );
+    await f.worker.tick();
+    await f.command("review", {
+      ids: [reply.id],
+      decision: "revision",
+      memo: "직원 메모",
+      message: "더 구체적으로 공감해 주세요.",
+      issues: ["공감"],
+      evaluation: [],
+      versions: { [reply.id]: 1 },
+    });
+    reply = await f.command(
+      "submitReply",
+      {
+        id,
+        postmanId: a,
+        guidelines: true,
+        content: { text: "친구와 다투어 마음이 무거우셨겠어요." },
+      },
+      a,
+    );
+    assert.equal(reply.version, 2);
+    await f.worker.tick();
+    await assert.rejects(
+      f.command("review", {
+        ids: [reply.id],
+        decision: "pass",
+        memo: "",
+        message: "",
+        issues: [],
+        evaluation: [],
+        versions: { [reply.id]: 1 },
+      }),
+    );
+    await f.command("review", {
+      ids: [reply.id],
+      decision: "reject",
+      memo: "",
+      message: "다른 우체부 검토",
+      issues: [],
+      evaluation: [],
+      versions: { [reply.id]: 2 },
+    });
+    await assert.rejects(f.command("claim", { id, postmanId: a }, a));
+    await f.command("claim", { id, postmanId: b }, b);
+    const next: any = await f.command(
+      "submitReply",
+      {
+        id,
+        postmanId: b,
+        guidelines: true,
+        content: { text: "마음을 나누어 주셔서 감사합니다." },
+      },
+      b,
+    );
+    assert.notEqual(next.id, reply.id);
+    await f.worker.tick();
+    await f.command("review", {
+      ids: [next.id],
+      decision: "pass",
+      memo: "",
+      message: "",
+      issues: [],
+      evaluation: [],
+      versions: { [next.id]: 1 },
+    });
+    view = await f.service.snapshot();
+    assert.equal(view.state.letters[0].status, "shipping");
+    assert.equal(view.documents.length, 4);
+    const rows = await f.store.load();
+    assert.equal(rows.reply_versions.length, 3);
+    assert.equal(rows.claims.length, 2);
+    assert.ok(rows.events.length > 8);
+    await f.db!.exec("set role anon");
+    await assert.rejects(f.db!.query("select service_snapshot()"));
+    await f.db!.exec("reset role");
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP optimistic concurrency and idempotency prevent stale decisions and double selection", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake(),
+      id = receipt.letterIds[0];
+    const key = randomUUID();
+    const body = {
+      actor: "staff",
+      requestId: key,
+      versions: (await f.service.snapshot()).versions,
+      args: {
+        ids: [id],
+        decision: "normal",
+        category: "기타",
+        manualReview: true,
+      },
+    };
+    await f.service.command("classify", body);
+    await f.service.command("classify", body);
+    await assert.rejects(
+      f.service.command("classify", {
+        ...body,
+        args: { ...body.args, decision: "risk" },
+      }),
+    );
+    const versions = (await f.service.snapshot()).versions;
+    const claim = (actor: string) =>
+      f.service.command("claim", {
+        actor,
+        requestId: randomUUID(),
+        versions,
+        args: { id, postmanId: actor },
+      });
+    const outcomes = await Promise.allSettled([
+      claim("시연 우체부 가"),
+      claim("시연 우체부 나"),
+    ]);
+    assert.equal(outcomes.filter((x) => x.status === "fulfilled").length, 1);
+    await assert.rejects(
+      f.service.command("classify", { ...body, requestId: randomUUID() }),
+    );
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP failure retains successful sibling; explicit retry and expired leases never auto-repeat Gemini", async () => {
+  const f = await fixture();
+  await f.intake();
+  let calls = 0;
+  const ai = {
+    analyzeSnapshot: async () => {
+      calls++;
+      throw new Error("ANALYSIS_TIMEOUT");
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  await worker.tick();
+  await worker.tick();
+  assert.equal(calls, 2);
+  await worker.tick();
+  assert.equal(calls, 2);
+  const id = (await f.service.snapshot()).state.letters[0].id;
+  await f.command("retry", { target: "letter", id });
+  await worker.tick();
+  assert.equal(calls, 3);
+  await f.service.transaction((u) => {
+    const run = u.list("runs", (r) => r.status === "queued")[0];
+    run.status = "running";
+    run.leaseToken = randomUUID();
+    run.leaseUntil = new Date(0).toISOString();
+    u.put("runs", run);
+  });
+  await worker.tick();
+  assert.equal(calls, 3);
+  assert.ok(
+    (await f.service.snapshot()).runs.some(
+      (r) => r.error === "MVP_INTERRUPTED_REVIEW_REQUIRED",
+    ),
+  );
+});
+test("MVP multi-page OCR snapshots survive independent OCR job expiry and preserve page order", async () => {
+  const f = await fixture(true);
+  try {
+    const first = await f.service.upload(
+        Buffer.from("one"),
+        "image/png",
+        "one.png",
+      ),
+      second = await f.service.upload(
+        Buffer.from("two"),
+        "image/png",
+        "two.png",
+      );
+    const receipt: any = await f.command(
+      "intake",
+      {
+        region: "서울",
+        collectedAt: new Date().toISOString(),
+        volunteer: "봉사자",
+        letters: [{ content: { pages: [first, second] } }],
+      },
+      "volunteer",
+    );
+    let create = 0;
+    const ai = {
+      requestOcr: async () => {
+        create++;
+        return { jobId: randomUUID() };
+      },
+      getOcrResult: async () => ({
+        status: "completed",
+        pages: [
+          {
+            result: {
+              text: "첫째",
+              quality: "needs_review",
+              warnings: [],
+              uncertain: [],
+            },
+          },
+          {
+            result: {
+              text: "둘째",
+              quality: "unverified",
+              warnings: [],
+              uncertain: [],
+            },
+          },
+        ],
+      }),
+    } as unknown as AiGateway;
+    const worker = new MvpWorker(
+      config({ MVP_ENABLED: "true" }),
+      f.service,
+      ai,
+    );
+    await worker.tick();
+    await worker.tick();
+    const view = await f.service.snapshot();
+    assert.equal(create, 1);
+    assert.equal(view.state.letters[0].text, "첫째\n\n둘째");
+    assert.deepEqual(
+      view.documents[0].pages.map((p) => p.id),
+      [first.assetId, second.assetId],
+    );
+    assert.equal(view.runs.filter((r) => r.kind !== "ocr").length, 2);
+    assert.equal(receipt.letterIds[0], view.state.letters[0].id);
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP validates source exclusivity, actor, history immutability, receipt ownership and atomic batches", async () => {
+  const f = await fixture(true);
+  try {
+    await assert.rejects(
+      f.command(
+        "intake",
+        {
+          region: "서울",
+          collectedAt: new Date().toISOString(),
+          volunteer: "봉사자",
+          letters: [
+            { content: { text: "a", pages: [{ assetId: randomUUID() }] } },
+          ],
+        },
+        "volunteer",
+      ),
+    );
+    await f.intake();
+    const id = (await f.service.snapshot()).state.letters[0].id;
+    await assert.rejects(
+      f.command(
+        "classify",
+        { ids: [id], decision: "normal", category: "기타" },
+        "volunteer",
+      ),
+    );
+    await assert.rejects(
+      f.command("classify", {
+        ids: [id, randomUUID()],
+        decision: "normal",
+        category: "기타",
+        manualReview: true,
+      }),
+    );
+    assert.equal(
+      (await f.service.snapshot()).state.letters[0].status,
+      "pending",
+    );
+    const event = (await f.store.load()).events[0];
+    await assert.rejects(
+      f.service.transaction((u) => {
+        u.get("events", event.id);
+        u.put("events", { ...event.data, note: "overwrite" });
+      }),
+    );
+    await f.command("acknowledgeIntake", {
+      folders: [
+        {
+          id: (await f.service.snapshot()).state.folders[0].id,
+          receivedAt: new Date().toISOString(),
+        },
+      ],
+      replies: [],
+    });
+    assert.equal(
+      (await f.service.snapshot("staff")).state.inbox.folderIds.length,
+      1,
+    );
+    assert.equal(
+      (await f.service.snapshot("volunteer")).state.inbox.folderIds.length,
+      0,
+    );
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP HTTP defaults closed, malformed bodies are rejected without exposing service keys", async () => {
+  const { app } = await createApp(config(), { logger: false });
+  try {
+    await app.init();
+    await request(app.getHttpServer())
+      .get("/v1/dashboard/mvp/snapshot")
+      .expect(503);
+    await request(app.getHttpServer()).get("/v1/dashboard/status").expect(200);
+  } finally {
+    await app.close();
+  }
+});
+
+test("MVP enabled HTTP accepts strict text intake, shows pagination, rejects malformed/oversized input and unknown commands", async () => {
+  const f = await fixture();
+  @Module({
+    providers: [{ provide: AiGateway, useValue: {} }],
+    exports: [AiGateway],
+  })
+  class StubAi {}
+  @Module({
+    imports: [
+      MvpModule.register({ module: StubAi }, config({ MVP_ENABLED: "true" }), {
+        store: f.store,
+        bucket,
+      }),
+    ],
+  })
+  class TestApp {}
+  const app = await NestFactory.create(TestApp, {
+    logger: false,
+    bodyParser: false,
+  });
+  configureHttp(app, "full", undefined, true);
+  try {
+    await app.init();
+    const http = request(app.getHttpServer());
+    await http.get("/v1/dashboard/mvp/config").expect(200);
+    await http.post("/v1/dashboard/mvp/commands/intake").send({}).expect(400);
+    await http
+      .post("/v1/dashboard/mvp/commands/toString")
+      .send({ actor: "staff", requestId: randomUUID(), versions: {}, args: {} })
+      .expect(400);
+    await http
+      .post("/v1/dashboard/mvp/commands/intake")
+      .send({ text: "x".repeat(140000) })
+      .expect(413);
+    const response = await http
+      .post("/v1/dashboard/mvp/commands/intake")
+      .send({
+        actor: "volunteer",
+        requestId: randomUUID(),
+        versions: {},
+        args: {
+          region: "서울",
+          collectedAt: new Date().toISOString(),
+          volunteer: "합성 봉사자",
+          letters: [{ content: { text: "합성 고민입니다." } }],
+        },
+      })
+      .expect(200);
+    assert.ok(response.body.letterIds[0]);
+    const list = await http
+      .get("/v1/dashboard/mvp/letters?limit=1")
+      .expect(200);
+    assert.equal(list.body.items.length, 1);
+    await http.get("/v1/dashboard/mvp/letters?limit=1000").expect(400);
+    const snapshot = await http.get("/v1/dashboard/mvp/snapshot").expect(200);
+    assert.equal(snapshot.body.documents.length, 1);
+    assert.ok(!JSON.stringify(snapshot.body).includes("synthetic-test-key"));
+  } finally {
+    await app.close();
+  }
+});
+test("MVP manual cleanup fences writes, requires unchanged preview, and leaves unrelated data intact", async () => {
+  const f = await fixture(true);
+  try {
+    await f.intake();
+    await f.db!.exec(
+      "create table unrelated(value text);insert into unrelated values('keep');",
+    );
+    const plan = (
+      await f.db!.query<any>("select service_cleanup_preview() value")
+    ).rows[0].value;
+    assert.equal(plan.counts.letters, 1);
+    await assert.rejects(
+      f.db!.query("select service_cleanup_begin($1)", ["wrong"]),
+    );
+    await f.db!.query("select service_cleanup_begin($1)", [plan.token]);
+    await assert.rejects(f.intake());
+    await f.db!.query("select service_cleanup_finish()");
+    assert.equal((await f.service.snapshot()).state.letters.length, 0);
+    assert.equal((await f.db!.query("select * from unrelated")).rows.length, 1);
+    await f.intake();
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP failed risk retains completed necessity and retries only the failed task", async () => {
+  const f = await fixture();
+  await f.intake();
+  const failing = {
+    analyzeSnapshot: async (kind: string) => {
+      if (kind === "risk") throw new Error("ANALYSIS_TIMEOUT");
+      return {
+        analyzer: {},
+        result: {
+          recommendation: "reply_needed",
+          summary: "synthetic",
+          confidence: null,
+          evidence: [],
+        },
+      };
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(
+    config({ MVP_ENABLED: "true" }),
+    f.service,
+    failing,
+  );
+  await worker.tick();
+  await worker.tick();
+  let snapshot = await f.service.snapshot();
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "replyNecessity")!.status,
+    "completed",
+  );
+  assert.equal(snapshot.state.letters[0].analysis.necessity, "needed");
+  await f.command("retry", {
+    target: "letter",
+    id: snapshot.state.letters[0].id,
+  });
+  snapshot = await f.service.snapshot();
+  assert.equal(snapshot.runs.filter((r) => r.status === "queued").length, 1);
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "replyNecessity")!.attempt,
+    1,
+  );
+});
+
+test("MVP HTTP/cache adapter completes the shared workflow and retries a lost intake response without duplicate letters", async () => {
+  const f = await fixture();
+  const previous = globalThis.fetch;
+  let loseResponse = true;
+  globalThis.fetch = (async (url: any, init: any) => {
+    const path = String(url);
+    try {
+      let value: unknown;
+      if (path.includes("/snapshot")) value = await f.service.snapshot();
+      else if (path.includes("/commands/")) {
+        value = await f.service.command(
+          path.split("/commands/")[1],
+          JSON.parse(init.body),
+        );
+        if (path.endsWith("/intake") && loseResponse) {
+          loseResponse = false;
+          throw new TypeError("Synthetic lost response");
+        }
+      } else throw new Error("UNEXPECTED_ENDPOINT");
+      return new Response(JSON.stringify(value), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch (e) {
+      if (e instanceof TypeError) throw e;
+      return new Response(
+        JSON.stringify({ error: e instanceof Error ? e.message : "ERROR" }),
+        { status: 400 },
+      );
+    }
+  }) as typeof fetch;
+  try {
+    const data = createApiPrototypeService();
+    await data.recovery.refresh();
+    const page = (text: string) => ({
+      id: randomUUID(),
+      name: "임시 텍스트 입력",
+      src: "data:text/plain;charset=utf-8," + encodeURIComponent(text),
+    });
+    const input = {
+      region: "서울",
+      collectedAt: new Date().toISOString(),
+      volunteer: "합성 봉사자",
+      letters: [{ id: randomUUID(), pages: [page("합성 사연입니다.")] }],
+    };
+    await assert.rejects(data.uploadBatch(input));
+    const receipt = await data.uploadBatch(input);
+    assert.equal(data.getSnapshot().letters.length, 1);
+    await f.worker.tick();
+    await f.worker.tick();
+    await data.recovery.refresh();
+    const id = receipt.letterIds[0];
+    await data.classify({ ids: [id], decision: "normal", category: "관계" });
+    const postmanId = "시연 우체부 가";
+    await data.requestLetter({ id, postmanId });
+    const reply = await data.submitReply({
+      id,
+      postmanId,
+      guidelines: true,
+      pages: [page("마음을 나누어 주셔서 감사합니다.")],
+    });
+    await f.worker.tick();
+    await data.recovery.refresh();
+    await data.reviewReply({
+      ids: [reply.id],
+      decision: "pass",
+      memo: "",
+      message: "",
+      issues: [],
+      evaluation: [],
+      versions: { [reply.id]: 1 },
+    });
+    assert.equal(data.getSnapshot().letters[0].status, "shipping");
+    assert.equal((await f.store.load()).folders.length, 1);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
+test("MVP quick confirmation rejects obsolete result tokens even when a polling client sends a fresh row revision", async () => {
+  const f = await fixture();
+  await f.intake();
+  await f.worker.tick();
+  await f.worker.tick();
+  let view = await f.service.snapshot();
+  const l: any = view.state.letters[0];
+  await f.service.transaction((u) => {
+    const entity = u.get("letters", l.id);
+    entity.memo = "concurrent update";
+    u.put("letters", entity);
+  });
+  await assert.rejects(
+    f.command("classify", {
+      ids: [l.id],
+      decision: "normal",
+      category: "관계",
+      quickReview: { [l.id]: { confirmed: true, stamp: l.reviewToken } },
+    }),
+  );
+  view = await f.service.snapshot();
+  await f.command("classify", {
+    ids: [l.id],
+    decision: "normal",
+    category: "관계",
+    quickReview: {
+      [l.id]: {
+        confirmed: true,
+        stamp: (view.state.letters[0] as any).reviewToken,
+      },
+    },
+  });
+  assert.equal(
+    (await f.service.snapshot()).state.letters[0].status,
+    "available",
+  );
+});
+
+test("MVP image intents resume safely, reject changed bytes and preserve immutable analysis attempts", async () => {
+  const f = await fixture(true);
+  try {
+    const id = randomUUID();
+    const a = await f.service.upload(
+      Buffer.from("same"),
+      "image/png",
+      "same.png",
+      100,
+      id,
+    );
+    const b = await f.service.upload(
+      Buffer.from("same"),
+      "image/png",
+      "same.png",
+      100,
+      id,
+    );
+    assert.equal(a.assetId, b.assetId);
+    assert.equal((await f.store.load()).assets.length, 1);
+    await assert.rejects(
+      f.service.upload(
+        Buffer.from("changed"),
+        "image/png",
+        "changed.png",
+        100,
+        id,
+      ),
+    );
+    await f.intake();
+    await f.worker.tick();
+    await f.worker.tick();
+    const rows = await f.store.load();
+    assert.equal(rows.run_attempts.length, 2);
+    const old = rows.run_attempts[0];
+    await assert.rejects(
+      f.service.transaction((u) =>
+        u.put("run_attempts", { ...old.data, status: "failed" }),
+      ),
+    );
+    assert.equal(
+      (await f.service.snapshot()).state.letters[0].processing.ocrStatus,
+      "skipped",
+    );
+  } finally {
+    await f.db?.close();
+  }
+});

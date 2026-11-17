@@ -24,7 +24,12 @@ export type LetterStatus =
   | "resolved"
   | "discarded";
 export type AnalysisKind =
-  "normal" | "risk" | "unreadable" | "unnecessary" | "awaiting";
+  | "normal"
+  | "risk"
+  | "unreadable"
+  | "unnecessary"
+  | "undetermined"
+  | "awaiting";
 export interface Page {
   id: string;
   name: string;
@@ -58,6 +63,7 @@ export interface ReviewConfirmation {
   confirmed: boolean;
 }
 export interface Letter {
+  reviewToken?: string;
   reviewPreference?: ReviewPreference;
   processing: ProcessingJob;
   id: string;
@@ -92,9 +98,11 @@ export interface Folder {
   volunteer: string;
   submissionKey?: string;
 }
-export type Recommendation = "unreadable" | "rewrite" | "pass" | "analyzing";
+export type Recommendation =
+  "unreadable" | "rewrite" | "pass" | "undetermined" | "analyzing";
 export type ReplyStatus = "review" | "revision" | "rejected" | "shipping";
 export interface Reply {
+  reviewToken?: string;
   reviewPreference?: ReviewPreference;
   processing: ProcessingJob;
   id: string;
@@ -286,6 +294,7 @@ export const analysisLabels: Record<AnalysisKind | Recommendation, string> = {
   pass: "통과 추천",
   analyzing: "AI 분석 중 (모의)",
   awaiting: "분석 결과 대기",
+  undetermined: "판단 보류 · 직접 확인",
 };
 export function pending(l: Letter) {
   return l.status === "pending";
@@ -295,7 +304,9 @@ export function priority(l: Letter) {
     pending(l) &&
     (!!l.reviewPreference ||
       needsDirectReview(l.processing) ||
-      ["risk", "unreadable", "unnecessary"].includes(l.analysis.kind) ||
+      ["risk", "unreadable", "unnecessary", "undetermined"].includes(
+        l.analysis.kind,
+      ) ||
       l.analysis.necessity === "unnecessary")
   );
 }
@@ -341,4 +352,13 @@ export function reviewOrder(a: Reply, b: Reply) {
     order.indexOf(a.recommendation) - order.indexOf(b.recommendation) ||
     (b.confidence ?? 0) - (a.confidence ?? 0)
   );
+}
+
+export function newIntake(s: DemoState) {
+  return {
+    folders: s.folders.filter((f) => !s.inbox.folderIds.includes(f.id)),
+    replies: s.replies.filter(
+      (r) => r.version > (s.inbox.replyVersions[r.id] ?? 0),
+    ),
+  };
 }

@@ -1,3 +1,5 @@
+import { apiMode } from "../prototype/api-mode";
+import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
@@ -765,6 +767,7 @@ function LetterDetail({
       {l.status === "held" && (
         <HeldLetterPanel key={`${l.id}-held`} letter={l} />
       )}
+      <MvpAnalysisPanel id={l.id} />
       <div className="detail-grid">
         <Card>
           <DocumentViewer
@@ -778,7 +781,9 @@ function LetterDetail({
           <h2>
             {unreadable
               ? "W-05 · 직원 직접 판독"
-              : "W-04 · AI 사전 분석 (합성)"}
+              : apiMode()
+                ? "W-04 · 임시 가이드 사전 분석"
+                : "W-04 · AI 사전 분석 (합성)"}
           </h2>
           <PrototypeProcessingPanel
             job={l.processing}
@@ -786,7 +791,9 @@ function LetterDetail({
             id={l.id}
           />
           <p className="notice">
-            AI 추천과 신뢰도는 준비된 가상 값입니다. 직원이 최종 판단합니다.
+            {apiMode()
+              ? "임시 가이드에 따른 추천입니다. 직원이 최종 판단합니다."
+              : "AI 추천과 신뢰도는 준비된 가상 값입니다. 직원이 최종 판단합니다."}
           </p>
           <h3>
             {analysisLabels[l.analysis.kind]}{" "}

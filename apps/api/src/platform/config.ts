@@ -2,6 +2,14 @@ import "./environment";
 import { z } from "zod";
 import { integer, loadOcrConfig } from "../modules/ai/ocr/ocr.config";
 const jobsSchema = z.object({
+  MVP_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  MVP_STORAGE_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .default("service-private"),
   REWRITE_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
   RISK_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
   REPLY_NECESSITY_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
@@ -50,6 +58,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     !c.GEMINI_API_KEY
   )
     throw new Error("GEMINI_API_KEY required for temporary analysis");
+  if (c.MVP_STORAGE_BUCKET === c.STORAGE_BUCKET)
+    throw new Error(
+      "MVP_STORAGE_BUCKET must be separate from expiring OCR storage",
+    );
   const externalTimeout =
     c.CLOVA_TIMEOUT_MS +
     (c.OCR_PROVIDER === "clova_gemini" ? c.GEMINI_TIMEOUT_MS : 0);

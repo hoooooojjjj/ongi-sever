@@ -27,7 +27,7 @@ export function replyReviewReady(r: Reply) {
 }
 function technicalReasons(item: Letter | Reply) {
   const reasons: string[] = [];
-  if (item.processing.ocrStatus !== "completed")
+  if (!["completed", "skipped"].includes(item.processing.ocrStatus))
     reasons.push(
       item.processing.ocrStatus === "unreadable"
         ? "판독 불가 · 직원 직접 확인"
@@ -97,6 +97,7 @@ export const canQuickLetter = (l: Letter) => quickLetterReasons(l).length === 0;
 export const canQuickReply = (r: Reply) => quickReplyReasons(r).length === 0;
 /** Local result fingerprint. API integration should use server-issued input/result versions. */
 export function reviewStamp(item: Letter | Reply) {
+  if (item.reviewToken) return item.reviewToken;
   return JSON.stringify({
     id: item.id,
     job: item.processing,

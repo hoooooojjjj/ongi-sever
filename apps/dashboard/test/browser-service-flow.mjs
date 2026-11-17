@@ -1,3 +1,4 @@
+import { chromeExecutable } from "./browser-executable.mjs";
 // Reuse existing journeys against an owned temporary profile and private ports.
 // Only server/CDP addresses are substituted; existing assertions remain intact.
 import { spawn } from "node:child_process";
@@ -61,7 +62,7 @@ let chrome, control;
 try {
   await ready(async () => (await fetch(base + "/dashboard/")).ok);
   chrome = spawn(
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    chromeExecutable,
     [
       "--headless=new",
       `--user-data-dir=${profile}`,

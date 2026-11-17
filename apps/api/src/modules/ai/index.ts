@@ -2,3 +2,5 @@
 export { AiModule } from "./ai.module";
 export type { AiOverrides } from "./ai.module";
 export { AiGateway } from "./ai.gateway";
+
+export type { AiDocumentSnapshot } from "./ai.gateway";

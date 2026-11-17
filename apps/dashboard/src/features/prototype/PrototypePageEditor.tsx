@@ -1,3 +1,5 @@
+import { apiMode } from "./api-mode";
+import { MvpPageEditor } from "./MvpPageEditor";
 import { useState } from "react";
 import type { Page } from "./model";
 import { samplePage } from "./fixtures";
@@ -15,6 +17,7 @@ export function PrototypePageEditor({
   reply?: boolean;
 }) {
   const [quality, setQuality] = useState("정상");
+  if (apiMode()) return <MvpPageEditor pages={pages} onChange={onChange} />;
   return (
     <PageEditor
       pages={pages}

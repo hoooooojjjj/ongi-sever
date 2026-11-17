@@ -1,3 +1,5 @@
+import { apiMode } from "./api-mode";
+import { createApiPrototypeService } from "./api-service";
 import {
   createContext,
   useContext,
@@ -21,7 +23,11 @@ export function PrototypeProvider({
   children: ReactNode;
   service?: PrototypeDataService;
 }) {
-  const [data] = useState(() => service ?? createMockPrototypeService());
+  const [data] = useState(
+    () =>
+      service ??
+      (apiMode() ? createApiPrototypeService() : createMockPrototypeService()),
+  );
   const storageError = useSyncExternalStore(
     data.subscribe,
     data.recovery.getError,

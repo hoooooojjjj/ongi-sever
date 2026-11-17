@@ -1,7 +1,13 @@
+import { apiMode } from "../prototype/api-mode";
+import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
+import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { guidelineItems, revisionOptions } from "../prototype/fixtures";
+import {
+  guidelineItems as mockGuidelineItems,
+  revisionOptions,
+} from "../prototype/fixtures";
 import { analysisLabels, statusLabels } from "../prototype/model";
 import type { Letter, Reply, ReviewConfirmation } from "../prototype/model";
 import {
@@ -560,6 +566,7 @@ function ReplyDetail({
       <TaskFeedback {...task} />
       <div className="detail-grid">
         <Card>
+          <MvpAnalysisPanel id={r.id} />
           <DocumentViewer
             pages={r.pages}
             text={r.text}
@@ -573,7 +580,9 @@ function ReplyDetail({
           <h2>
             {unreadable
               ? "W-09 · 직원 직접 판독"
-              : "W-08 · AI 검수 결과 (합성)"}
+              : apiMode()
+                ? "W-08 · 임시 가이드 검수 결과"
+                : "W-08 · AI 검수 결과 (합성)"}
           </h2>
           <PrototypeProcessingPanel
             job={r.processing}
@@ -582,8 +591,9 @@ function ReplyDetail({
             canRetry={r.status === "review"}
           />
           <p className="notice">
-            AI 추천·신뢰도·RAG는 시연용 합성 정보입니다. 실제 운영 가이드와 분석
-            결과가 아닙니다.
+            {apiMode()
+              ? "임시 기준에 따른 검토 추천입니다. 항목별 결과·원문 근거는 처리 결과에서 확인하세요. QR·RAG는 검사하지 않습니다."
+              : "AI 추천·신뢰도·RAG는 시연용 합성 정보입니다. 실제 운영 가이드와 분석 결과가 아닙니다."}
           </p>
           <h3>
             {r.processing.aiStatus === "completed"
@@ -611,7 +621,10 @@ function ReplyDetail({
           ) : manualMode ? (
             <fieldset disabled={!editable || task.busy}>
               <legend>가이드라인 직접 평가 (네 항목 모두 선택)</legend>
-              {guidelineItems.slice(0, 4).map((g, i) => (
+              {(apiMode()
+                ? mvpGuidelineItems
+                : mockGuidelineItems.slice(0, 4)
+              ).map((g, i) => (
                 <Field key={g.title} label={g.title}>
                   <select
                     value={
@@ -635,7 +648,7 @@ function ReplyDetail({
             </fieldset>
           ) : (
             <>
-              {guidelineItems.slice(0, 4).map((g) => (
+              {(apiMode() ? [] : mockGuidelineItems.slice(0, 4)).map((g) => (
                 <p className="row between" key={g.title}>
                   <span>{g.title}</span>
                   <Badge
@@ -648,7 +661,7 @@ function ReplyDetail({
               {r.evidence.map((e) => (
                 <blockquote key={e}>{e}</blockquote>
               ))}
-              <details>
+              <details hidden={apiMode()}>
                 <summary>RAG 참고 근거 (가상)</summary>
                 <p>{r.rag}</p>
               </details>
@@ -715,7 +728,7 @@ function ReplyDetail({
                 {r.evaluation
                   .map(
                     (v, i) =>
-                      `${guidelineItems[i].title} ${v ? "충족" : "미충족"}`,
+                      `${(apiMode() ? mvpGuidelineItems : mockGuidelineItems)[i].title} ${v ? "충족" : "미충족"}`,
                   )
                   .join(" · ")}
               </p>

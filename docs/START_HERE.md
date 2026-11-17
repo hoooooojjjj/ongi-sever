@@ -62,3 +62,7 @@ Codex에게 관련 기능 문서·변경 기록 갱신과 `npm run finish`를 �
 | 문서 검사 실패            | 관련 기능 설명을 수정하고 `npm run docs:sync`, 이후 `npm run finish`               |
 | 전체 서버 설정 오류       | 기본 개발에는 `.env`가 불필요. 전체 연동은 AI 담당과 공유한 루트 `.env` 확인       |
 | 브라우저 안내 문서 404    | `npm run dev:dashboard`로 실행했는지 확인. 운영 빌드에는 개발 안내를 제공하지 않음 |
+
+## 공유 MVP 연결 모드
+
+실제 업무 DB·사진 OCR·임시 분석 연결은 [MVP 실행 안내](MVP_BACKEND.md)를 따릅니다. 기본 Mock과 분리되며 `npm run dev:mvp`에서 명시적으로 선택합니다. 인증은 생략하고 직원 결정과 업무 자료는 서버에 보존합니다.

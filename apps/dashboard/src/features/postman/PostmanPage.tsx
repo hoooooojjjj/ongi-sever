@@ -1,3 +1,5 @@
+import { apiMode } from "../prototype/api-mode";
+import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { useState } from "react";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { guidelineItems } from "../prototype/fixtures";
@@ -40,6 +42,7 @@ export function PostmanPage({ account }: { account: string }) {
   const [drafts, save, error] = useStoredState<Record<string, Page[]>>(
     "ongi.prototype.reply-drafts",
     {},
+    !apiMode(),
   );
   const pages = drafts[`${account}/${upload}`] ?? [];
   const savePages = (pages: Page[]) =>
@@ -89,7 +92,11 @@ export function PostmanPage({ account }: { account: string }) {
           <br />
           나누어 주세요
         </h1>
-        <p className="muted">일반 분류가 확정된 합성 편지만 표시합니다.</p>
+        <p className="muted">
+          {apiMode()
+            ? "직원이 일반 분류로 확정한 편지만 표시합니다."
+            : "일반 분류가 확정된 합성 편지만 표시합니다."}
+        </p>
       </header>
       <Tabs
         value={tab}
@@ -276,7 +283,7 @@ export function PostmanPage({ account }: { account: string }) {
           <p className="notice">
             PNG에 제공된 시연용 임시안입니다. 확정된 운영 가이드가 아닙니다.
           </p>
-          {guidelineItems.map((g) => (
+          {(apiMode() ? mvpGuidelineItems : guidelineItems).map((g) => (
             <Card key={g.title}>
               <h3>{g.title}</h3>
               <p>{g.text}</p>

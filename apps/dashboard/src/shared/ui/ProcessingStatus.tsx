@@ -2,7 +2,13 @@ import type { ComponentProps, ReactNode } from "react";
 import { Badge, Button, TaskFeedback } from "./Primitives";
 export interface ProcessingDisplayState {
   id: string;
-  ocrStatus: "pending" | "processing" | "completed" | "failed" | "unreadable";
+  ocrStatus:
+    | "pending"
+    | "processing"
+    | "completed"
+    | "failed"
+    | "unreadable"
+    | "skipped";
   aiStatus: "pending" | "processing" | "completed" | "failed" | "skipped";
   error?: string;
 }
@@ -10,6 +16,7 @@ export const ocrLabels = {
   pending: "OCR 대기",
   processing: "OCR 처리 중",
   completed: "OCR 완료",
+  skipped: "OCR 생략 · 텍스트 입력",
   failed: "OCR 실패",
   unreadable: "판독 불가",
 };

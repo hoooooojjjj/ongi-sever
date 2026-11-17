@@ -1,3 +1,5 @@
+import { apiMode } from "../features/prototype/api-mode";
+import { MvpIntakePage } from "../features/prototype/MvpIntakePage";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -87,14 +89,23 @@ function PrototypeApp() {
     setSession(next);
     persistRole(role === "staff" ? false : "");
   }
-  const authenticated = role === "staff" ? session.staff : !!session[role];
+  const authenticated = apiMode()
+    ? role !== "postman" || demoPostmen.includes(session.postman)
+    : role === "staff"
+      ? session.staff
+      : !!session[role];
   const mailbox =
     route[1] === "letters" && isMailboxId(route[2]) ? route[2] : "all";
   return (
     <>
       <div className="demo-banner">
         <strong>온기종기 · 기능형 프로토타입</strong>
-        <span>모든 편지·OCR·AI 결과는 합성 데이터 · 실제 인증 아님</span>
+        <span>
+          {apiMode()
+            ? "공유 MVP · 실제 OCR/AI · 인증 없음 · 직원 최종 결정"
+            : "모든 편지·OCR·AI 결과는 합성 데이터 · 실제 인증 아님"}
+        </span>
+        {apiMode() && <a href="/dashboard/#/intake">간단 편지 접수</a>}
         <label>
           시연 역할{" "}
           <select
@@ -110,7 +121,7 @@ function PrototypeApp() {
           </select>
         </label>
       </div>
-      <details className="demo-tools">
+      <details className="demo-tools" hidden={apiMode()}>
         <summary>시연 도구</summary>
         <div className="demo-toolbar">
           <span>시연 시간 {dateLabel(state.now)}</span>
@@ -189,7 +200,9 @@ function PrototypeApp() {
         )}
         {sessionError && <p role="alert">{sessionError}</p>}
       </div>
-      {route[0] === "guide" ? (
+      {route[0] === "intake" && apiMode() ? (
+        <MvpIntakePage />
+      ) : route[0] === "guide" ? (
         <div className="guide-page">
           <Button onClick={() => navigate("staff/folders")}>
             ← 프로토타입
@@ -204,7 +217,19 @@ function PrototypeApp() {
           </Empty>
         </main>
       ) : !authenticated ? (
-        <DemoLogin key={role} role={role} onLogin={login} />
+        apiMode() ? (
+          <main className="mobile-frame">
+            <h1>테스트 우체부 선택</h1>
+            <p>인증 없이 시연용 우체부를 선택합니다.</p>
+            {demoPostmen.map((name) => (
+              <Button key={name} onClick={() => login(name, false)}>
+                {name}
+              </Button>
+            ))}
+          </main>
+        ) : (
+          <DemoLogin key={role} role={role} onLogin={login} />
+        )
       ) : (
         <div className={role === "staff" ? "workspace" : "role-workspace"}>
           {role === "staff" ? (
@@ -253,7 +278,10 @@ function PrototypeApp() {
           )}
           <main className={role === "staff" ? "workspace-main" : "role-main"}>
             {role === "volunteer" ? (
-              <VolunteerPage key={session.volunteer} name={session.volunteer} />
+              <VolunteerPage
+                key={session.volunteer}
+                name={apiMode() ? "시연 봉사자" : session.volunteer}
+              />
             ) : role === "postman" ? (
               <PostmanPage key={session.postman} account={session.postman} />
             ) : route[1] === "folders" ? (

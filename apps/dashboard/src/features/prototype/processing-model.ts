@@ -1,5 +1,5 @@
 export type OcrStatus =
-  "pending" | "processing" | "completed" | "failed" | "unreadable";
+  "pending" | "processing" | "completed" | "failed" | "unreadable" | "skipped";
 export type AiStatus =
   "pending" | "processing" | "completed" | "failed" | "skipped";
 export type ProcessingTarget = "letter" | "reply";
@@ -128,7 +128,7 @@ export function processingCounts(items: { processing: ProcessingJob }[]) {
     waiting: items.filter(
       (x) =>
         x.processing.ocrStatus === "pending" ||
-        (x.processing.ocrStatus === "completed" &&
+        (["completed", "skipped"].includes(x.processing.ocrStatus) &&
           x.processing.aiStatus === "pending"),
     ).length,
     active: items.filter(

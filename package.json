@@ -13,7 +13,7 @@
     "build": "node scripts/build.mjs",
     "start": "node apps/api/dist/main.js",
     "dev": "npm run dev:api",
-    "test": "node --import tsx --test --test-reporter=spec apps/api/test/*.test.ts test/tooling.test.mjs",
+    "test": "node --import tsx --test --test-reporter=spec apps/api/test/*.test.ts apps/dashboard/test/*.test.ts test/tooling.test.mjs",
     "fixtures": "node --import tsx scripts/fixtures.ts",
     "openapi": "node --import tsx scripts/openapi.ts",
     "cleanup": "node --import tsx scripts/cleanup.ts",
@@ -44,7 +44,11 @@
     "doctor": "node scripts/doctor.mjs",
     "analysis:smoke": "node --import tsx scripts/necessity-smoke.ts",
     "analysis:risk:smoke": "node --import tsx scripts/risk-smoke.ts",
-    "analysis:rewrite:smoke": "node --import tsx scripts/rewrite-smoke.ts"
+    "analysis:rewrite:smoke": "node --import tsx scripts/rewrite-smoke.ts",
+    "mvp:cleanup": "node --import tsx scripts/mvp-cleanup.ts",
+    "dev:mvp": "node scripts/dev.mjs mvp",
+    "test:browser": "node apps/dashboard/test/browser-service-flow.mjs",
+    "test:mvp:browser": "node apps/dashboard/test/browser-mvp-flow.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

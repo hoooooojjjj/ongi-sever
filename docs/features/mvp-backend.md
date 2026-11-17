@@ -1,0 +1,27 @@
+<!-- feature: {"id":"mvp-backend","title":"공유 MVP 업무 서버와 OCR·AI 연결","owner":"공동","status":"구현됨","paths":["apps/api/src/modules/dashboard/mvp/","apps/dashboard/src/features/prototype/mvp-guidelines.ts","apps/dashboard/src/features/prototype/api-mode.ts","apps/dashboard/src/features/prototype/api-service.ts","apps/dashboard/src/features/prototype/MvpPageEditor.tsx","apps/dashboard/src/features/prototype/MvpIntakePage.tsx","apps/dashboard/src/features/prototype/MvpAnalysisPanel.tsx"]} -->
+
+# 공유 MVP 업무 서버와 OCR·AI 연결
+
+## 목적
+
+인증 없는 하나의 공유 테스트 공간에서 실제 사진/텍스트 접수와 직원·우체부 업무 흐름을 서버에 보존합니다. 사용자 승인에 따라 인증은 생략하며 기존 일반 실행에서는 차단을 유지합니다.
+
+## 현재 가능한 것
+
+관계별 업무 테이블, 원문 버전, 작성 회차, 답장 수정본, 행 버전 충돌 검사, 활성 선택 중복 방지, 요청 중복 방지, 회의/접수 확인, 원 사연과 답장의 이미지/임시 텍스트 입력을 구현했습니다. 기존 OCR 작업을 재사용하고 전사문을 별도 보존합니다. 실제 판단은 기존 필요성·고위험·재작성 코드를 Gateway로 호출하며 기존 테스트 API는 미저장을 유지합니다. 사진과 업무 자료는 자동 삭제하지 않습니다. 기본 Mock과 HTTP/캐시 어댑터를 분리합니다.
+
+## 아직 안 되는 것
+
+원격 DB 적용·실제 외부 OCR/AI·배포는 자동 실행하지 않습니다. 인증·실제 발송·공식 가이드·RAG·카테고리 AI·촬영 UX는 없습니다. 전체 캐시 조회는 소규모 테스트용이며 대규모 조회 성능을 검증하지 않았습니다.
+
+## 관련 코드·API
+
+`apps/api/src/modules/dashboard/mvp`, `apps/dashboard/src/features/prototype/api-service.ts`, `/v1/dashboard/mvp/*`. 자세한 [실행·데이터·정리 안내](../MVP_BACKEND.md)를 참고하세요.
+
+## 검증 방법
+
+`npm test`의 로컬 PostgreSQL 업무 흐름·동시성·버전·OCR 스냅샷·기본 차단 검사를 실행하고 `npm run finish`로 기존 회귀·문서·빌드를 확인합니다. 외부 호출은 하지 않습니다. 실제 브라우저/외부 검증 여부는 변경 기록에 별도로 기록합니다.
+
+## 다음 작업
+
+원격 테스트 DB 적용 후 제한된 사진으로 실제 OCR·AI를 확인하고 사용자 테스트합니다. 데이터가 늘어나면 조건부 조회 저장소와 화면별 페이지 캐시를 연결합니다. 인증과 공식 정책은 별도입니다.

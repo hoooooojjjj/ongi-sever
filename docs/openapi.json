@@ -430,6 +430,775 @@
         "tags": ["상태 확인"]
       }
     },
+    "/v1/dashboard/mvp/config": {
+      "get": {
+        "operationId": "MvpController_configView",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "summary": "공유 테스트 공간 설정·시연용 참여자",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/snapshot": {
+      "get": {
+        "description": "MVP 소규모 공유 공간용 초기 캐시입니다. 비밀키는 포함하지 않습니다. actor는 인증이 아닌 시연 식별자입니다.",
+        "operationId": "MvpController_snapshot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "상태·행 버전·문서 버전·분석 실행·시연용 참여자",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state",
+                    "versions",
+                    "documents",
+                    "runs",
+                    "actors"
+                  ],
+                  "properties": {
+                    "state": { "type": "object", "additionalProperties": true },
+                    "versions": {
+                      "type": "object",
+                      "additionalProperties": { "type": "integer" }
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "actors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "역할 화면용 공유 업무 상태·문서·개별 처리 결과 조회",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/commands/{command}": {
+      "post": {
+        "description": "intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.",
+        "operationId": "MvpController_command",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "title": "intake",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "region": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "collectedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "volunteer": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "letters": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "content": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": { "type": "string" },
+                                    "pages": {
+                                      "maxItems": 20,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "assetId": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                          }
+                                        },
+                                        "required": ["assetId"],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["content"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "region",
+                          "collectedAt",
+                          "volunteer",
+                          "letters"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "classify",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "quickReview": {
+                            "type": "object",
+                            "propertyNames": { "type": "string" },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "stamp": { "type": "string" },
+                                "confirmed": { "type": "boolean" }
+                              },
+                              "required": ["stamp", "confirmed"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "ids": {
+                            "minItems": 1,
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": ["normal", "risk", "discard", "hold"]
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "학교",
+                              "가족",
+                              "진로",
+                              "관계",
+                              "건강",
+                              "기타"
+                            ]
+                          },
+                          "memo": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "riskSignal": {
+                            "default": "",
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "holdReason": { "type": "string", "maxLength": 4000 },
+                          "manualReview": { "type": "boolean" }
+                        },
+                        "required": [
+                          "ids",
+                          "decision",
+                          "category",
+                          "memo",
+                          "riskSignal"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "updateHeld",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "memo": { "type": "string", "maxLength": 4000 }
+                        },
+                        "required": ["id", "reason", "memo"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "resumeReview",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "requestDetailedReview",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "target": {
+                            "type": "string",
+                            "enum": ["letter", "reply"]
+                          },
+                          "reason": { "type": "string", "maxLength": 4000 }
+                        },
+                        "required": ["id", "target"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "claim",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "postmanId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          }
+                        },
+                        "required": ["id", "postmanId"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "release",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "postmanId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          }
+                        },
+                        "required": ["id", "postmanId"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "submitReply",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "postmanId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          "content": {
+                            "type": "object",
+                            "properties": {
+                              "text": { "type": "string" },
+                              "pages": {
+                                "maxItems": 20,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "assetId": {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                    }
+                                  },
+                                  "required": ["assetId"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "additionalProperties": false
+                          },
+                          "guidelines": { "type": "boolean", "const": true }
+                        },
+                        "required": [
+                          "id",
+                          "postmanId",
+                          "content",
+                          "guidelines"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "review",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "quickReview": {
+                            "type": "object",
+                            "propertyNames": { "type": "string" },
+                            "additionalProperties": {
+                              "type": "object",
+                              "properties": {
+                                "stamp": { "type": "string" },
+                                "confirmed": { "type": "boolean" }
+                              },
+                              "required": ["stamp", "confirmed"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "ids": {
+                            "minItems": 1,
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "decision": {
+                            "type": "string",
+                            "enum": ["pass", "revision", "reject"]
+                          },
+                          "memo": { "type": "string", "maxLength": 4000 },
+                          "message": { "type": "string", "maxLength": 4000 },
+                          "issues": {
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "evaluation": {
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": { "type": "boolean" }
+                          },
+                          "versions": {
+                            "type": "object",
+                            "propertyNames": { "type": "string" },
+                            "additionalProperties": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "manualReview": { "type": "boolean" }
+                        },
+                        "required": [
+                          "ids",
+                          "decision",
+                          "memo",
+                          "message",
+                          "issues",
+                          "evaluation",
+                          "versions"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "acknowledgeIntake",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "folders": {
+                            "maxItems": 1000,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "receivedAt": { "type": "string" }
+                              },
+                              "required": ["id", "receivedAt"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "replies": {
+                            "maxItems": 1000,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "version": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": ["id", "version"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": ["folders", "replies"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "startMeeting",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "saveMeeting",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "letterId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "decision": {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "전문 상담가 답장",
+                                  "외부 기관 연계",
+                                  "일반 편지로 전환",
+                                  "재논의"
+                                ]
+                              },
+                              "assignee": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              "memo": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              "reason": { "type": "string", "maxLength": 4000 },
+                              "todo": { "type": "string", "maxLength": 4000 }
+                            },
+                            "required": [
+                              "action",
+                              "assignee",
+                              "memo",
+                              "reason",
+                              "todo"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": ["letterId", "decision"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "finishMeeting",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {},
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "title": "retry",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "target": {
+                            "type": "string",
+                            "enum": ["letter", "reply"]
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["target", "id"],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "" } },
+        "summary": "검증된 업무 명령 실행",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/letters": {
+      "get": {
+        "operationId": "MvpController_letters",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "summary": "원 사연 목록 (상태·검색·페이지 조회)",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/replies": {
+      "get": {
+        "operationId": "MvpController_replies",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "summary": "답장 목록 (상태·검색·페이지 조회)",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/runs/{runId}": {
+      "get": {
+        "operationId": "MvpController_run",
+        "parameters": [],
+        "responses": { "200": { "description": "" } },
+        "summary": "분석 결과와 변경하지 않는 실행 시도 이력 조회",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
+    "/v1/dashboard/mvp/assets": {
+      "post": {
+        "operationId": "MvpController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "" } },
+        "summary": "원 사연·답장용 사진 한 장 등록. 여러 장은 순서대로 등록 후 하나의 content로 제출",
+        "tags": ["MVP 업무 (인증 없음)"]
+      }
+    },
     "/v1/ocr/recognize": {
       "post": {
         "description": "JPEG/PNG 한 장을 file 필드로 선택합니다. DB에 저장하지 않으며 자동 재시도하지 않습니다. 반환된 requestId는 분석 API의 ocrJobId로 사용할 수 없습니다.",

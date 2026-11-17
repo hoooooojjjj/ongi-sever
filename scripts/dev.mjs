@@ -2,7 +2,8 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 const cwd = fileURLToPath(new URL("../", import.meta.url));
-const mode = process.argv[2];
+const mvp = process.argv[2] === "mvp";
+const mode = mvp ? "full" : process.argv[2];
 if (!["dashboard", "full"].includes(mode))
   throw new Error("Use dashboard or full");
 const guide = spawnSync(process.execPath, ["scripts/guide.mjs"], {
@@ -80,7 +81,11 @@ for (const [command, args] of commands) {
     cwd,
     stdio: "inherit",
     detached: true,
-    env: { ...process.env, DASHBOARD_API_TARGET: target },
+    env: {
+      ...process.env,
+      ...(mvp ? { MVP_ENABLED: "true", VITE_DASHBOARD_MODE: "api" } : {}),
+      DASHBOARD_API_TARGET: target,
+    },
   });
   children.push(child);
   child.once("error", () => {
