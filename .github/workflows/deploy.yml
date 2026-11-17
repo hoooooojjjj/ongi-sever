@@ -21,9 +21,10 @@ jobs:
           fetch-depth: 1
       - name: Validate Railway API origin
         run: node -e 'if(!process.env.API_URL)throw new Error("Missing setting API_URL");const u=new URL(process.env.API_URL);if(u.protocol!=="https:"||u.origin!==process.env.API_URL)throw new Error("API_URL must be exact HTTPS origin")'
-      - name: Wait for the exact backend revision
-        run: node scripts/deployment/wait-ready.mjs "$API_URL" "$(git rev-parse HEAD)"
+      - name: Wait for the Railway API
+        run: node scripts/deployment/wait-ready.mjs "$API_URL"
       - name: Record verified release
         run: |
+          printf 'Verified main commit: ' >> "$GITHUB_STEP_SUMMARY"
           git rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
-          printf '\nRailway Git deployment is ready. Vercel deploys this main commit independently.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '\nRailway API is ready. It may intentionally remain on an earlier API revision when only the dashboard changed. Vercel deploys this main commit independently.\n' >> "$GITHUB_STEP_SUMMARY"
