@@ -40,7 +40,7 @@
 
 ## 6. 최초 수동 배포와 휴대폰 테스트
 
-- GitHub Actions → Deploy shared MVP → Run workflow → ref=main, component=full.
+- `main` push 후 Railway와 Vercel의 Deployment 화면에서 각각 자동 배포가 시작됐는지 확인합니다. GitHub Actions의 **Verify shared MVP release**는 Railway가 같은 커밋으로 준비됐는지 자동 확인합니다.
 - 서버의 **해당 커밋**이 ready가 된 후 화면이 배포됩니다. 실패 시 후속 화면 배포는 멈춥니다. 완료 링크와 커밋은 작업 Summary에서 확인합니다.
 - 봉사자: `https://서비스주소/upload`
 - 우체부: `https://서비스주소/postman`

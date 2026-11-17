@@ -43,14 +43,11 @@
 
 환경을 먼저 만든 뒤 Secrets와 Variables를 구분해서 등록합니다. 공개 식별자에도 실제 값은 이 표에 적지 않습니다.
 
-| 분류     | 이름                | 얻는 곳                                                                     |
-| -------- | ------------------- | --------------------------------------------------------------------------- |
-| Secret   | `VERCEL_TOKEN`      | Vercel Account Settings → Tokens의 팀/프로젝트 접근 토큰                    |
-| Variable | `API_URL`           | Railway 공개 API의 HTTPS origin. 끝 / 없이 입력                             |
-| Variable | `VERCEL_ORG_ID`     | 각 플랫폼 Project/Service/Environment Settings의 ID. 표시 이름 대신 ID 사용 |
-| Variable | `VERCEL_PROJECT_ID` | 각 플랫폼 Project/Service/Environment Settings의 ID. 표시 이름 대신 ID 사용 |
+| 분류     | 이름      | 얻는 곳                                         |
+| -------- | --------- | ----------------------------------------------- |
+| Variable | `API_URL` | Railway 공개 API의 HTTPS origin. 끝 / 없이 입력 |
 
-Railway 서비스는 연결된 GitHub `main`을 직접 배포하므로 이 workflow에는 Railway 토큰·프로젝트 ID가 필요하지 않습니다. Vercel의 팀/프로젝트 ID는 같은 계정 범위를 가리켜야 합니다. Vercel 토큰이 없으면 화면 배포 작업은 시작 전에 중단됩니다. 브라우저에는 어느 토큰도 전달하지 않습니다.
+Railway와 Vercel은 연결된 GitHub `main`을 각각 자동 배포합니다. GitHub Actions는 Railway 준비 상태만 확인하므로 Railway/Vercel 토큰·프로젝트 ID가 필요하지 않습니다. 이미 입력한 값은 남아 있어도 되지만 배포에 사용하지 않습니다. 브라우저에는 어느 서버 토큰도 전달하지 않습니다.
 
 ## 로컬 확인
 

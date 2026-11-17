@@ -25,3 +25,7 @@ SERVER_GUIDE와 START_HERE의 오래된 미구현/차단 설명을 현재 실행
 ## Railway 동일 소스 재업로드 대기 수정
 
 Railway Git 소스가 이미 `main`을 배포한 경우 `railway up --ci`는 watch path 판정으로 새 배포를 만들지 않으면서 CI를 대기시킬 수 있습니다. 수동 workflow는 동일 스냅샷을 다시 업로드하지 않고 Railway가 GitHub에서 배포한 현재 커밋을 `/health/release`로 확인한 뒤 준비 상태를 확인하도록 바꿨습니다. 실행 중인 Railway가 제공하는 `RAILWAY_GIT_COMMIT_SHA`를 이미지 안의 기본 `development` 표기보다 우선하여 확인 가능한 커밋을 정확히 노출합니다.
+
+## main 자동 배포로 단순화
+
+Railway와 Vercel 모두 연결된 GitHub `main`을 Production으로 자동 배포하도록 기준을 단순화했습니다. 수동 Action은 두 플랫폼에 다시 배포하지 않고 `main` push마다 Railway의 같은 커밋 준비 상태만 확인합니다. Vercel은 자체 Git 배포 결과를 GitHub에 보고합니다. 두 플랫폼이 동시에 독립 배포되므로 DB/API는 이전 화면과의 짧은 혼재를 허용하는 하위 호환 변경으로 유지해야 합니다.

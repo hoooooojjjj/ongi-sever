@@ -8,16 +8,15 @@
 
 Root Directory가 apps/dashboard이면 루트 lockfile·공유 contracts 설치가 어긋날 수 있어 Vercel/Railway 모두 저장소 루트를 사용합니다. Vercel에서는 base=/, 로컬/기존 Nest 통합 빌드에서는 base=/dashboard/를 유지합니다. /upload와 /postman은 역할 화면으로 이동하며 SPA 경로의 새로고침을 지원합니다. /v1 경로를 HTML로 rewrite하지 않습니다.
 
-## 평소 기능 수정
+## 평소 기능 수정과 자동 배포
 
 1. 기능 브랜치에서 수정하고 관련 기능 문서·변경 기록을 갱신합니다.
-2. npm run finish 후 PR을 엽니다. 팀원은 Vercel Preview(Mock)에서 화면을 확인합니다. Preview는 공유 DB·유료 AI와 자동 연결하지 않습니다.
-3. 담당자가 API·DB·env 변경과 검증 결과를 검토하고 main에 병합합니다.
-4. Actions → Deploy shared MVP → Run workflow에서 main 또는 main에 포함된 커밋을 선택합니다.
-5. 서버/공유 코드도 바뀌었으면 full. 화면만 바뀌었으면 frontend를 선택합니다. frontend는 실행 중 서버 이후의 차이가 화면·문서·Vercel 설정뿐인지 검사하고 나머지 변경은 full을 요구합니다.
-6. Summary의 배포 주소에서 확인합니다. 같은 공유 환경이므로 배포 시간은 테스트 참여자에게 미리 알립니다.
+2. `npm run finish` 후 PR을 엽니다. 팀원은 Vercel Preview(Mock)에서 화면을 확인합니다. Preview는 공유 DB·유료 AI와 자동 연결하지 않습니다.
+3. 담당자가 API·DB·env 변경과 검증 결과를 검토하고 `main`에 병합합니다.
+4. `main` push 하나로 Railway는 API/Worker를, Vercel은 화면을 각각 자동 Production 배포합니다. 별도 Actions 실행은 필요 없습니다.
+5. GitHub Actions의 **Verify shared MVP release**는 Railway의 같은 커밋이 `/health/release`와 `/health/ready`를 통과했는지만 자동 확인합니다. 실패하면 API 배포 상태를 확인하고, Vercel 실패는 Vercel Deployment 화면에서 확인합니다.
 
-Railway 서비스는 연결된 GitHub `main`을 직접 배포합니다. 워크플로는 검사·API Docker 빌드 검증 후 Railway의 **같은 커밋**이 `/health/release`와 `/health/ready`를 통과할 때까지 기다리고, 그 뒤에만 Vercel 화면을 운영 배포합니다. 동일 소스를 `railway up`으로 다시 올리면 Railway watch path가 새 배포를 생략해 CI가 대기할 수 있으므로 사용하지 않습니다. 배포 준비 확인은 실제 AI를 호출하지 않습니다. GitHub의 concurrency로 Vercel 승격을 직렬화합니다.
+두 플랫폼은 독립적으로 배포되므로 짧은 시간 동안 새 화면과 이전 API가 함께 보일 수 있습니다. DB/API 변경은 이전 화면도 읽을 수 있는 추가 중심으로 만들고, 화면은 새 필드가 없을 때 안전하게 표시해야 합니다. DB migration은 여전히 별도 적용이며 자동 실행하지 않습니다. 동일 소스를 `railway up`으로 다시 올리면 Railway watch path가 새 배포를 생략해 대기할 수 있으므로 사용하지 않습니다.
 
 ## DB 변경
 
