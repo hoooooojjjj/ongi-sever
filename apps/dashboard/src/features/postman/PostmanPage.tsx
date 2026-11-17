@@ -1,0 +1,404 @@
+import { useState } from "react";
+import { usePrototype, useTask } from "../prototype/PrototypeContext";
+import { guidelineItems } from "../prototype/fixtures";
+import {
+  availableLetters,
+  canReadAssignedLetter,
+  categories,
+  statusLabels,
+  waitingDays,
+} from "../prototype/model";
+import type { Page } from "../prototype/model";
+import { useStoredState } from "../../shared/useStoredState";
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  Field,
+  Modal,
+  Select,
+  Tabs,
+  TaskFeedback,
+} from "../../shared/ui/Primitives";
+import { DocumentViewer } from "../../shared/ui/DocumentViewer";
+import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
+export function PostmanPage({ account }: { account: string }) {
+  const { state, data } = usePrototype();
+  const task = useTask();
+  const [tab, setTab] = useState("choose");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("old");
+  const [selected, setSelected] = useState("");
+  const [upload, setUpload] = useState("");
+  const [guide, setGuide] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [release, setRelease] = useState("");
+  const [complete, setComplete] = useState("");
+  const [failure, setFailure] = useState(false);
+  const [drafts, save, error] = useStoredState<Record<string, Page[]>>(
+    "ongi.prototype.reply-drafts",
+    {},
+  );
+  const pages = drafts[`${account}/${upload}`] ?? [];
+  const savePages = (pages: Page[]) =>
+    save({ ...drafts, [`${account}/${upload}`]: pages });
+  const available = availableLetters(state, account)
+    .filter((l) => !category || l.category === category)
+    .sort((a, b) =>
+      sort === "old"
+        ? a.receivedAt.localeCompare(b.receivedAt)
+        : b.receivedAt.localeCompare(a.receivedAt),
+    );
+  const mine = state.letters
+    .filter((l) => l.postmanId === account)
+    .sort(
+      (a, b) =>
+        Number(b.status === "revision") - Number(a.status === "revision"),
+    );
+  const letter = state.letters.find((l) => l.id === selected);
+  async function submit() {
+    if (
+      await task.run(
+        async () => {
+          await data.submitReply({
+            id: upload,
+            postmanId: account,
+            pages,
+            guidelines: checked,
+          });
+        },
+        "답장을 제출했습니다.",
+        failure,
+      )
+    ) {
+      savePages([]);
+      setComplete(upload);
+      setUpload("");
+      setConfirm(false);
+      setTab("mine");
+    } else setFailure(false);
+  }
+  return (
+    <div className="mobile-frame">
+      <header>
+        <Badge>P-01~P-08 · {account}</Badge>
+        <h1>
+          손편지로 마음을
+          <br />
+          나누어 주세요
+        </h1>
+        <p className="muted">일반 분류가 확정된 합성 편지만 표시합니다.</p>
+      </header>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          {
+            id: "choose",
+            label: `고민 편지 고르기 ${availableLetters(state, account).length}`,
+          },
+          { id: "mine", label: `내 답장 ${mine.length}` },
+        ]}
+      />
+      <TaskFeedback {...task} />
+      {tab === "choose" ? (
+        <>
+          <div className="toolbar">
+            <Select
+              label="카테고리"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">전체</option>
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+            <Select
+              label="정렬"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="old">오래 기다린 순</option>
+              <option value="new">최근 접수 순</option>
+            </Select>
+          </div>
+          {!available.length && (
+            <Empty>현재 선택할 수 있는 편지가 없어요.</Empty>
+          )}
+          {available.map((l) => (
+            <Card key={l.id}>
+              <div className="row between">
+                <strong>{l.id}</strong>
+                <Badge>{l.category}</Badge>
+              </div>
+              <p className="muted">
+                {l.region} · 기다린 지 {waitingDays(l, state.now)}일
+              </p>
+              <p className="muted">
+                일반 확정 편지를 선택하면 즉시 원 사연을 읽고 답장을 작성할 수
+                있어요.
+              </p>
+              <Button onClick={() => setSelected(l.id)}>편지 확인·선택</Button>
+            </Card>
+          ))}
+        </>
+      ) : (
+        <>
+          <Button onClick={() => setGuide(true)}>
+            답장 쓰기 전에 가이드라인 확인하기
+          </Button>
+          {!mine.length && (
+            <Empty>선택한 편지가 없어요. 고민 편지를 골라 주세요.</Empty>
+          )}
+          {mine.map((l) => {
+            const reply = state.replies
+              .filter((r) => r.letterId === l.id && r.postmanId === account)
+              .at(-1);
+            return (
+              <Card
+                key={l.id}
+                className={l.status === "revision" ? "highlight" : ""}
+              >
+                <div className="row between">
+                  <strong>{l.id}</strong>
+                  <Badge tone={l.status === "revision" ? "warning" : "neutral"}>
+                    {statusLabels[l.status]}
+                  </Badge>
+                </div>
+                <p>{l.category}</p>
+                {l.status === "revision" && (
+                  <>
+                    <ul aria-label="수정 요청 항목">
+                      {reply?.feedbackIssues.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
+                    {reply?.message.trim() && (
+                      <blockquote>추가 안내: {reply.message}</blockquote>
+                    )}
+                  </>
+                )}
+                <Button
+                  disabled={!canReadAssignedLetter(l, account)}
+                  onClick={() => setSelected(l.id)}
+                >
+                  원 사연 보기
+                </Button>
+                {l.status === "assignment_pending" && (
+                  <p className="notice">
+                    이전 선택 정보에 불명확한 기록이 있습니다. 직원의 우체부
+                    선택 현황에서 기록을 확인해 주세요.
+                  </p>
+                )}
+                {canReadAssignedLetter(l, account) &&
+                  ["claimed", "revision"].includes(l.status) && (
+                    <>
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          setUpload(l.id);
+                          setChecked(false);
+                        }}
+                      >
+                        {l.status === "revision"
+                          ? "다시 등록해서 보내기"
+                          : "내 답장 등록해서 보내기"}
+                      </Button>
+                      <Button onClick={() => setRelease(l.id)}>
+                        이 편지 답장 포기
+                      </Button>
+                    </>
+                  )}
+                {["review", "shipping"].includes(l.status) && (
+                  <p className="muted">
+                    {l.status === "review"
+                      ? "온기 직원이 검수 중이에요."
+                      : "검수가 완료되어 발송 대기 중이에요. 실제 발송은 하지 않습니다."}
+                  </p>
+                )}
+              </Card>
+            );
+          })}
+        </>
+      )}
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+      {letter && (
+        <Modal title={letter.id} onClose={() => setSelected("")}>
+          <p>
+            {letter.region} · {letter.category}
+          </p>
+          {canReadAssignedLetter(letter, account) ? (
+            <DocumentViewer pages={letter.pages} text={letter.text} />
+          ) : (
+            <p className="notice">
+              편지를 선택하면 원 사연과 답장 등록을 바로 사용할 수 있어요.
+            </p>
+          )}
+          {letter.status === "available" &&
+            !letter.excludedPostmen.includes(account) && (
+              <Button
+                variant="primary"
+                disabled={task.busy}
+                onClick={async () => {
+                  if (
+                    await task.run(
+                      () =>
+                        data.requestLetter({
+                          id: letter.id,
+                          postmanId: account,
+                        }),
+                      "내 답장에 담았어요. 바로 원 사연을 읽고 답장을 등록할 수 있습니다.",
+                    )
+                  ) {
+                    setSelected("");
+                    setTab("mine");
+                  }
+                }}
+              >
+                이 편지에 답장할게요
+              </Button>
+            )}
+          <TaskFeedback {...task} />
+        </Modal>
+      )}
+      {guide && (
+        <Modal
+          title="P-05 · 작성 가이드라인 (임시안)"
+          onClose={() => setGuide(false)}
+        >
+          <p className="notice">
+            PNG에 제공된 시연용 임시안입니다. 확정된 운영 가이드가 아닙니다.
+          </p>
+          {guidelineItems.map((g) => (
+            <Card key={g.title}>
+              <h3>{g.title}</h3>
+              <p>{g.text}</p>
+            </Card>
+          ))}
+          <Button variant="primary" onClick={() => setGuide(false)}>
+            확인했어요
+          </Button>
+        </Modal>
+      )}
+      {upload && (
+        <Modal
+          title={`P-06 · ${upload} 답장 등록`}
+          onClose={() => {
+            if (!task.busy) {
+              setUpload("");
+              setConfirm(false);
+            }
+          }}
+        >
+          <p>원 고민 편지 {upload}에 자동 연결됩니다.</p>
+          <Button onClick={() => setGuide(true)}>임시 가이드라인 보기</Button>
+          <PrototypePageEditor pages={pages} onChange={savePages} reply />
+          <Field label="제출 전 확인">
+            <span className="check">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(e) => setChecked(e.target.checked)}
+              />
+              작성 가이드라인을 확인했어요
+            </span>
+          </Field>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={failure}
+              onChange={(e) => setFailure(e.target.checked)}
+            />
+            다음 제출 1회 실패 시연
+          </label>
+          <TaskFeedback {...task} />
+          {confirm ? (
+            <div className="notice">
+              <p>답장 1통 · {pages.length}장을 보낼까요?</p>
+              <div className="row">
+                <Button disabled={task.busy} onClick={() => setConfirm(false)}>
+                  돌아가기
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={task.busy || !checked || !pages.length}
+                  onClick={() => {
+                    void submit();
+                  }}
+                >
+                  {task.error ? "다시 시도" : "답장 제출 확인"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant="primary"
+              disabled={!pages.length || !checked || task.busy}
+              onClick={() => setConfirm(true)}
+            >
+              답장 보내기
+            </Button>
+          )}
+        </Modal>
+      )}
+      {release && (
+        <Modal title="답장 작성을 그만둘까요?" onClose={() => setRelease("")}>
+          <p>편지는 다른 우체부가 선택할 수 있도록 목록으로 돌아갑니다.</p>
+          <TaskFeedback {...task} />
+          <Button
+            variant="danger"
+            disabled={task.busy}
+            onClick={async () => {
+              if (
+                await task.run(() =>
+                  data.releaseLetter({ id: release, postmanId: account }),
+                )
+              ) {
+                setRelease("");
+              }
+            }}
+          >
+            답장 포기 확인
+          </Button>
+        </Modal>
+      )}
+      {complete && (
+        <Modal
+          title="P-08 · 수고하셨어요, 우체부님!"
+          onClose={() => setComplete("")}
+        >
+          <div className="celebration">✉</div>
+          <p>{complete} 편지의 답장을 온기에 보냈어요.</p>
+          <p>
+            {state.replies
+              .filter((r) => r.letterId === complete && r.postmanId === account)
+              .map((r) => (
+                <Badge key={r.id}>{r.id + " · v" + r.version}</Badge>
+              ))}
+          </p>
+          <p>
+            직원이 확인할 때까지 검수 중으로 표시됩니다. 실제 발송은 하지
+            않습니다.
+          </p>
+          <Badge>검수 중</Badge>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setComplete("");
+              setTab("choose");
+            }}
+          >
+            처음 화면으로
+          </Button>
+        </Modal>
+      )}
+    </div>
+  );
+}

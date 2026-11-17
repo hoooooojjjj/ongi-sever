@@ -1,10 +1,10 @@
-<!-- feature: {"id":"letter-prototype","title":"전체 편지 처리 합성 웹 프로토타입","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/","apps/dashboard/src/features/volunteer/","apps/dashboard/src/features/meetings/","apps/dashboard/test/"]} -->
+<!-- feature: {"id":"letter-prototype","title":"전체 편지 처리 합성 웹 프로토타입","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/","apps/dashboard/src/features/volunteer/","apps/dashboard/src/features/postman/","apps/dashboard/src/features/meetings/","apps/dashboard/test/"]} -->
 
 # 전체 편지 처리 합성 웹 프로토타입
 
 ## 목적
 
-기능별 커밋 3단계입니다. 봉사자 업로드·직원 접수 폴더/분류/보류·고위험군 회의 모듈을 포함합니다. 우체부·답장 검수 화면은 후속입니다. App·사이드바·전역 스타일·전체 역할 진입 연결은 6번입니다. 기존 시작 화면은 유지합니다.
+기능별 커밋 4단계입니다. 봉사자 업로드·직원 접수 폴더/분류/보류·고위험군 회의·우체부 자율 선택/답장 업로드 모듈을 포함합니다. 직원 답장 검수 화면은 후속입니다. App·사이드바·전역 스타일·전체 역할 진입 연결은 6번입니다. 기존 시작 화면은 유지합니다.
 
 ## 현재 가능한 것
 
@@ -17,7 +17,7 @@
 
 ## 아직 안 되는 것
 
-봉사자 업로드·직원 접수 폴더/분류/보류·고위험군 회의 모듈을 포함합니다. 우체부·답장 검수 화면은 후속입니다. App·사이드바·전역 스타일·전체 역할 진입 연결은 6번입니다. 실제 인증·API·DB·OCR·AI·발송·다중 기기 공유는 없습니다. 편지·답장·전사·분석은 합성 자료이며 AI 추천은 직원 결정과 분리합니다. 자동 폐기·승인·공개·발송은 하지 않습니다. Figma 디자인·실제 카메라와 운영 서버 연동은 후속입니다. Web Locks가 없으면 단일 탭 시연 범위이고 미제출 초안의 동시 편집 병합은 제공하지 않습니다.
+봉사자 업로드·직원 접수 폴더/분류/보류·고위험군 회의·우체부 자율 선택/답장 업로드 모듈을 포함합니다. 직원 답장 검수 화면은 후속입니다. App·사이드바·전역 스타일·전체 역할 진입 연결은 6번입니다. 실제 인증·API·DB·OCR·AI·발송·다중 기기 공유는 없습니다. 편지·답장·전사·분석은 합성 자료이며 AI 추천은 직원 결정과 분리합니다. 자동 폐기·승인·공개·발송은 하지 않습니다. Figma 디자인·실제 카메라와 운영 서버 연동은 후속입니다. Web Locks가 없으면 단일 탭 시연 범위이고 미제출 초안의 동시 편집 병합은 제공하지 않습니다.
 
 ## 관련 코드·API
 
@@ -25,7 +25,7 @@
 
 ## 검증 방법
 
-격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: intake-folders.test.ts, prototype.test.ts, data-service.test.ts, role-data-flow.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다.
+격리된 index 스냅샷에서 타입/빌드와 다음 테스트 파일을 확인합니다: selection.test.ts, prototype.test.ts, data-service.test.ts, role-data-flow.test.ts. 브라우저 전체 여정은 6번에서 검증합니다. 과거 이력의 검사 수치와 이번 실행을 구분합니다.
 
 ## 다음 작업
 
