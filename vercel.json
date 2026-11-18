@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "trailingSlash": false,
   "installCommand": "npm ci",
   "buildCommand": "npm run build --workspace @ongi/dashboard",
   "outputDirectory": "apps/dashboard/dist",
@@ -8,17 +9,17 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/dashboard/",
+      "destination": "/dashboard",
       "permanent": false
     },
     {
       "source": "/upload",
-      "destination": "/dashboard/upload/",
+      "destination": "/dashboard/upload",
       "permanent": false
     },
     {
       "source": "/postman",
-      "destination": "/dashboard/postman/",
+      "destination": "/dashboard/postman",
       "permanent": false
     }
   ],

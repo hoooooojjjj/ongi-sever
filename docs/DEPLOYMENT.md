@@ -8,6 +8,8 @@
 
 Root Directory가 apps/dashboard이면 루트 lockfile·공유 contracts 설치가 어긋날 수 있어 Vercel/Railway 모두 저장소 루트를 사용합니다. Vercel에서는 base=/, 로컬/기존 Nest 통합 빌드에서는 base=/dashboard/를 유지합니다. /upload와 /postman은 역할 화면으로 이동하며 SPA 경로의 새로고침을 지원합니다. /v1 경로를 HTML로 rewrite하지 않습니다.
 
+Vercel의 `trailingSlash: false`를 명시해 `/dashboard/`, `/dashboard/upload/`, `/dashboard/postman/`를 끝 슬래시 없는 경로로 정규화합니다. 역할 리다이렉트도 슬래시 없는 경로로 보냅니다. 앱의 해시 경로는 유지하며 새로고침 시 `/dashboard`와 하위 역할 경로는 `/index.html`로 rewrite합니다. 변경 배포 후 슬래시 포함 URL과 편지 상세 해시 URL의 새로고침을 실제 배포에서 확인하세요. 로컬 Vite 동작만으로 Vercel Edge 경로 처리를 검증할 수는 없습니다.
+
 ## 평소 기능 수정과 자동 배포
 
 1. 기능 브랜치에서 수정하고 관련 기능 문서·변경 기록을 갱신합니다.
