@@ -253,8 +253,8 @@ export function applyCommand(
             "분석 전·실패·판독 불가 편지는 사본 직접 확인을 표시해 주세요.",
           );
           requireValue(
-            command.category && command.riskSignal?.trim(),
-            "판독 불가 편지는 카테고리와 고위험 신호를 직접 입력해 주세요.",
+            command.riskSignal?.trim(),
+            "판독 불가 편지는 고위험 신호를 직접 입력해 주세요.",
           );
           requireValue(
             !(

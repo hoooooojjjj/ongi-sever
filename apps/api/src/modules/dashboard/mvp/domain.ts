@@ -405,8 +405,8 @@ export function execute(
       );
       if (a.decision === "hold")
         fail(a.holdReason?.trim(), "MVP_REASON_REQUIRED");
-      l.category = a.category;
-      l.categoryConfirmed = true;
+      // Legacy category remains available to older clients; it is not staff classification.
+      if (a.category && !l.category) l.category = a.category;
       l.memo = a.memo;
       l.riskSignal = a.riskSignal;
       delete l.reviewResumedAt;

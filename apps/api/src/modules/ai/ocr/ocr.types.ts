@@ -12,6 +12,7 @@ export interface OcrResult {
   provider: "mock" | "clova" | "clova_gemini";
   providerVersion: string;
   promptVersion?: string;
+  keywords?: string[];
   uncertain?: { quote: string; note: string }[];
   sourceOcr?: Pick<
     OcrResult,

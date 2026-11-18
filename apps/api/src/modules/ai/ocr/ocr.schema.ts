@@ -75,6 +75,11 @@ export const ocrResultSchema: SchemaObject = {
         "Original CLOVA draft; its polygons do not align to final text",
     },
     promptVersion: { type: "string" },
+    keywords: {
+      type: "array",
+      items: { type: "string" },
+      description: "AI가 추출한 주제 키워드 (최대 2개)",
+    },
     uncertain: uncertainSchema,
   },
 };
@@ -98,6 +103,7 @@ export const recognitionSchema: SchemaObject = {
         "provider",
         "providerVersion",
         "promptVersion",
+        "keywords",
         "quality",
         "warnings",
         "uncertain",

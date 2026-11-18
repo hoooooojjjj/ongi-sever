@@ -1933,6 +1933,8 @@ export interface operations {
               result?: {
                 /** @enum {string} */
                 coordinateSpace?: "processed_image_pixels";
+                /** @description AI가 추출한 주제 키워드 (최대 2개) */
+                keywords?: string[];
                 promptVersion?: string;
                 /** @enum {string} */
                 provider?: "mock" | "clova" | "clova_gemini";
@@ -2040,6 +2042,8 @@ export interface operations {
             imageInfo: {
               [key: string]: unknown;
             };
+            /** @description AI가 추출한 주제 키워드 (최대 2개) */
+            keywords?: string[];
             promptVersion?: string;
             /** @enum {string} */
             provider: "mock" | "clova" | "clova_gemini";

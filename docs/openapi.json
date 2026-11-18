@@ -380,6 +380,11 @@
                                 "description": "Original CLOVA draft; its polygons do not align to final text"
                               },
                               "promptVersion": { "type": "string" },
+                              "keywords": {
+                                "type": "array",
+                                "items": { "type": "string" },
+                                "description": "AI가 추출한 주제 키워드 (최대 2개)"
+                              },
                               "uncertain": {
                                 "type": "array",
                                 "items": {
@@ -1256,6 +1261,11 @@
                     },
                     "providerVersion": { "type": "string" },
                     "promptVersion": { "type": "string" },
+                    "keywords": {
+                      "type": "array",
+                      "items": { "type": "string" },
+                      "description": "AI가 추출한 주제 키워드 (최대 2개)"
+                    },
                     "quality": {
                       "type": "string",
                       "enum": [

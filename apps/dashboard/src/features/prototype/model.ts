@@ -74,6 +74,8 @@ export interface Letter {
   text: string;
   analysis: Analysis;
   category: Category;
+  /** 주제 키워드는 OCR에서 추출한 AI 제안이다. */
+  keywords?: string[];
   status: LetterStatus;
   decision?: "normal" | "risk" | "discard";
   memo: string;

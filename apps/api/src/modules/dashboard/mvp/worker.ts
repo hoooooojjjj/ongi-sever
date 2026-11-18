@@ -167,6 +167,17 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             document.contentHash = hash(document.pages);
             document.status = "completed";
             (document as any).ocrSnapshot = result;
+            if (document.letterId) {
+              const letter = u.get("letters", document.letterId);
+              if (letter && letter.documentId === document.id) {
+                letter.keywords = [
+                  ...new Set(
+                    result.pages.flatMap((page) => page.result?.keywords ?? []),
+                  ),
+                ].slice(0, 2);
+                u.put("letters", letter);
+              }
+            }
             u.put("documents", document);
             if (document.replyId) queue(u, document, "rewrite");
             else {

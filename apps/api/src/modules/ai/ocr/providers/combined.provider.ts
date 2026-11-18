@@ -39,6 +39,7 @@ export class ClovaGeminiOcrProvider implements OcrProvider {
       promptVersion: PROMPT_VERSION,
       text,
       uncertain,
+      keywords: final.output.keywords ?? [],
       sourceOcr: draft,
       regions: text
         .split("\n")

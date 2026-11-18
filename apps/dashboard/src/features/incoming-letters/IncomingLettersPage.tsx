@@ -10,7 +10,7 @@ import {
   priority,
   statusLabels,
 } from "../prototype/model";
-import type { Category, Letter, ReviewConfirmation } from "../prototype/model";
+import type { Letter, ReviewConfirmation } from "../prototype/model";
 import {
   canQuickLetter,
   quickLetterReasons,
@@ -948,11 +948,6 @@ function LetterDetail({
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
-  const [category, setCategory] = useState<Category>(l.category);
-  const [categoryEdited, setCategoryEdited] = useState(false);
-  useEffect(() => {
-    if (!categoryEdited) setCategory(l.category);
-  }, [l.category, categoryEdited]);
   const [memo, setMemo] = useState(l.memo);
   // The hold editor persists separately while this classification form is disabled.
   // Keep its saved memo when resuming in the same detail route.
@@ -977,7 +972,6 @@ function LetterDetail({
         data.classify({
           ids: [l.id],
           decision: value,
-          category,
           memo,
           riskSignal: risk,
           manualReview,
@@ -1067,18 +1061,7 @@ function LetterDetail({
             <blockquote key={e}>{e}</blockquote>
           ))}
           <fieldset disabled={!pending(l) || task.busy}>
-            <Select
-              label="카테고리 · 직원 수정"
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value as Category);
-                setCategoryEdited(true);
-              }}
-            >
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </Select>
+            <p>AI 주제 키워드: {l.keywords?.join(" · ") || "없음"}</p>
             {direct && (
               <label className="check">
                 <input

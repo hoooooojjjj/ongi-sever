@@ -129,7 +129,15 @@ export function FolderLettersList({
 
   const selectables = useMemo(() => {
     if (tab === "discard") return [];
-    return filteredLetters.filter((l) => l.status === "pending" || !l.decision);
+    return filteredLetters.filter(
+      (l) =>
+        l.status === "pending" &&
+        !l.decision &&
+        !isLetterDiscarded(l) &&
+        l.processing.aiStatus === "completed" &&
+        ["completed", "skipped"].includes(l.processing.ocrStatus) &&
+        l.analysis.kind !== "unreadable",
+    );
   }, [tab, filteredLetters]);
 
   const activeIds = useMemo(
@@ -172,7 +180,6 @@ export function FolderLettersList({
           data.classify({
             ids: [letter.id],
             decision: "normal",
-            category: letter.category,
             memo: letter.memo,
             riskSignal: letter.riskSignal,
             manualReview: true,
@@ -188,7 +195,6 @@ export function FolderLettersList({
       data.classify({
         ids: [letter.id],
         decision: newDecision,
-        category: letter.category,
         memo: letter.memo,
         riskSignal: letter.riskSignal,
         manualReview: true,
@@ -432,6 +438,7 @@ export function FolderLettersList({
                 (!!l.riskSignal && l.riskSignal !== "-");
               const isDiscard = isLetterDiscarded(l);
               const isSelected = activeIds.includes(l.id);
+              const canClassify = selectables.some((item) => item.id === l.id);
 
               const rowClassName = [
                 "folder-letter-row",
@@ -475,7 +482,7 @@ export function FolderLettersList({
                     className="td-checkbox"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {tab === "discard" ? (
+                    {!canClassify ? (
                       <span className="td-spacer-bar" aria-hidden="true" />
                     ) : (
                       <button
@@ -483,6 +490,7 @@ export function FolderLettersList({
                         className={`table-checkbox-btn ${isSelected ? "checked" : ""}`}
                         onClick={() => toggleSelect(l.id)}
                         aria-label={`편지 #${l.id} 선택`}
+                        aria-pressed={isSelected}
                       >
                         {isSelected && (
                           <img src={checkIcon} alt="" width="12" height="12" />
@@ -500,8 +508,14 @@ export function FolderLettersList({
                   <td className="td-category">
                     {isUnreadable ? (
                       <span className="text-muted">—</span>
+                    ) : l.keywords?.length ? (
+                      l.keywords.map((keyword) => (
+                        <span className="chip-category" key={keyword}>
+                          {keyword}
+                        </span>
+                      ))
                     ) : (
-                      <span className="chip-category">{l.category}</span>
+                      <span className="text-muted">—</span>
                     )}
                   </td>
 
@@ -572,7 +586,12 @@ export function FolderLettersList({
                             if (val) handleClassifySingle(l, val);
                           }}
                           aria-label={`편지 #${l.id} 분류`}
-                          disabled={task.busy}
+                          disabled={task.busy || !canClassify}
+                          title={
+                            !canClassify
+                              ? "분류가 완료되었거나 상세 검토가 필요합니다"
+                              : undefined
+                          }
                         >
                           <option value="" disabled hidden>
                             분류 선택
