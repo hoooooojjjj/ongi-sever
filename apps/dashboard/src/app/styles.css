@@ -733,6 +733,14 @@ mark {
   background: #ffe783;
   padding: 3px;
 }
+.paper .evidence-highlight {
+  background: #f8c9cc;
+  color: inherit;
+  border-radius: 4px;
+  padding: 0.12em 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 .evidence {
   margin-top: 16px;
 }
@@ -2832,6 +2840,10 @@ dialog::backdrop {
 .review-result.risk > strong {
   color: #e5484d;
 }
+.review-result.risk {
+  --confidence-track: #f7c9ca;
+  --confidence-fill: #e5484d;
+}
 .review-confidence {
   display: flex;
   align-items: center;
@@ -2845,20 +2857,20 @@ dialog::backdrop {
   height: 8px;
   border-radius: 4px;
   border: none;
-  background-color: #f7c9ca;
+  background-color: var(--confidence-track, #c5e1cf);
   overflow: hidden;
-  accent-color: #e5484d;
+  accent-color: var(--confidence-fill, #438658);
 }
 .review-confidence progress::-webkit-progress-bar {
-  background-color: #f7c9ca;
+  background-color: var(--confidence-track, #c5e1cf);
   border-radius: 4px;
 }
 .review-confidence progress::-webkit-progress-value {
-  background-color: #e5484d;
+  background-color: var(--confidence-fill, #438658);
   border-radius: 4px;
 }
 .review-confidence progress::-moz-progress-bar {
-  background-color: #e5484d;
+  background-color: var(--confidence-fill, #438658);
   border-radius: 4px;
 }
 .review-label {
@@ -3160,6 +3172,12 @@ dialog::backdrop {
 .reply-recommendation.pass {
   color: #2e7d4f;
   background: #e8f5ec;
+}
+.reply-recommendation.standalone {
+  font-size: 18px;
+  font-weight: 700;
+  padding: 8px 18px;
+  line-height: 1.3;
 }
 .reply-confidence {
   display: flex;

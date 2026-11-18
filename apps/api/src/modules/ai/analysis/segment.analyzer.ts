@@ -98,7 +98,14 @@ export async function judgeSegments(
   const raw = await callGeminiJson(
     {
       systemInstruction: {
-        parts: [{ text: instruction + "\n" + JSON.stringify(guideline) }],
+        parts: [
+          {
+            text:
+              instruction +
+              " 판단을 직접 뒷받침하는 근거 문장만 최소한으로 선택하고, 본문 전체나 관련 없는 앞뒤 문장은 선택하지 마라.\n" +
+              JSON.stringify(guideline),
+          },
+        ],
       },
       contents: [
         {

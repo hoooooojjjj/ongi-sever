@@ -150,6 +150,7 @@
 - [apps/dashboard/src/shared/ui/AdvancedFilters.tsx](../../apps/dashboard/src/shared/ui/AdvancedFilters.tsx)
 - [apps/dashboard/src/shared/ui/AnalysisOverview.tsx](../../apps/dashboard/src/shared/ui/AnalysisOverview.tsx)
 - [apps/dashboard/src/shared/ui/DocumentViewer.tsx](../../apps/dashboard/src/shared/ui/DocumentViewer.tsx)
+- [apps/dashboard/src/shared/ui/EvidenceText.tsx](../../apps/dashboard/src/shared/ui/EvidenceText.tsx)
 - [apps/dashboard/src/shared/ui/PageEditor.tsx](../../apps/dashboard/src/shared/ui/PageEditor.tsx)
 - [apps/dashboard/src/shared/ui/Primitives.tsx](../../apps/dashboard/src/shared/ui/Primitives.tsx)
 - [apps/dashboard/src/shared/ui/ProcessingStatus.tsx](../../apps/dashboard/src/shared/ui/ProcessingStatus.tsx)

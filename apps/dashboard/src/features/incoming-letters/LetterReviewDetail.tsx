@@ -4,6 +4,8 @@ import { statusLabels } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { Button, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
+import { evidencePositions } from "../../shared/ui/EvidenceText";
+import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
 
@@ -22,6 +24,17 @@ export function LetterReviewDetail({
   onBack: () => void;
 }) {
   const { state, data } = usePrototype();
+  const document = latestMvp?.documents.find((d) => d.letterId === l.id);
+  const records = document
+    ? latestMvp?.runs
+        .filter(
+          (run) =>
+            run.documentId === document.id &&
+            run.status === "completed" &&
+            run.kind !== "ocr",
+        )
+        .flatMap((run) => run.output?.result.evidence ?? [])
+    : undefined;
   const task = useTask();
   const unreadable =
     ["unreadable", "failed"].includes(l.processing.ocrStatus) ||
@@ -110,7 +123,14 @@ export function LetterReviewDetail({
             pages={l.pages}
             text={l.text}
             unreadable={unreadable}
-            evidence={[]}
+            evidence={l.analysis.evidence}
+            evidencePositions={
+              document && records
+                ? evidencePositions(l.text, document.pages, records)
+                : undefined
+            }
+            initialTab={unreadable ? "image" : "text"}
+            showEvidenceList={false}
           />
         </section>
         <section className="review-panel">

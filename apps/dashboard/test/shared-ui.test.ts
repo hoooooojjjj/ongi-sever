@@ -21,6 +21,56 @@ const { ProcessingPanel, ProcessingSummary } = (await tsImport(
   "../src/shared/ui/ProcessingStatus.tsx",
   options,
 )) as typeof import("../src/shared/ui/ProcessingStatus");
+const { EvidenceText, evidenceRanges, evidencePositions } = (await tsImport(
+  "../src/shared/ui/EvidenceText.tsx",
+  options,
+)) as typeof import("../src/shared/ui/EvidenceText");
+
+test("evidence highlighting marks exact phrases, preserves surrounding text and safely handles overlap and line breaks", () => {
+  const text = "안녕하세요. 그래도 학교는 꼭 가야 해요. 편지해 주세요.";
+  const quote = "그래도 학교는 꼭 가야 해요.";
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, { text, evidence: [quote, "학교는 꼭", "없는 근거"] }),
+  );
+  assert.ok(
+    markup.includes(`<mark class="evidence-highlight">${quote}</mark>`),
+  );
+  assert.ok(markup.includes("안녕하세요. "));
+  assert.equal((markup.match(/<mark/g) ?? []).length, 1);
+  assert.deepEqual(evidenceRanges("😀 문장\n둘째 줄 끝", ["문장\n둘째 줄"]), [
+    { start: 3, end: 10 },
+  ]);
+  const multiline = renderToStaticMarkup(
+    h(EvidenceText, { text: "앞 문장\n다음 문장", evidence: ["문장\n다음"] }),
+  );
+  assert.equal((multiline.match(/<mark/g) ?? []).length, 2);
+  const escaped = renderToStaticMarkup(
+    h(EvidenceText, { text: "<script>안전</script>", evidence: ["<script>"] }),
+  );
+  assert.ok(!escaped.includes("<script>"));
+});
+test("stored page and Unicode offsets highlight only the selected occurrence", () => {
+  const page = "😀 같은 문장. 같은 문장.";
+  const text = page + "\n\n" + page;
+  const start = Array.from(page.slice(0, page.lastIndexOf("같은"))).length;
+  const positions = evidencePositions(
+    text,
+    [
+      { id: "first", text: page },
+      { id: "second", text: page },
+    ],
+    [
+      { pageId: "second", start, end: start + 6, quote: "같은 문장." },
+      { pageId: "first", start: 0, end: 2, quote: "존재하지 않음" },
+    ],
+  );
+  assert.equal(positions.length, 1);
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, { text, evidence: ["같은 문장."], positions }),
+  );
+  assert.equal((markup.match(/<mark/g) ?? []).length, 1);
+  assert.ok(markup.indexOf("<mark") > markup.indexOf("</p>"));
+});
 
 test("image editor renders supplied pages and content without a provider or sample source", () => {
   let changes = 0;

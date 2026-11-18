@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Page } from "../../features/prototype/model";
 import { Button, Tabs } from "./Primitives";
+import { EvidenceText } from "./EvidenceText";
+import type { EvidencePosition } from "./EvidenceText";
+type ViewerTab = "image" | "text" | "original" | "original-text";
+
 export function DocumentViewer({
   pages,
   text,
@@ -8,22 +12,35 @@ export function DocumentViewer({
   unreadable = false,
   title = "원본 사본",
   original,
+  initialTab,
+  showEvidenceList = true,
+  evidencePositions,
 }: {
   pages: Page[];
   text: string;
   evidence?: string[];
   unreadable?: boolean;
   title?: string;
-  original?: { pages: Page[]; text: string };
+  original?: {
+    pages: Page[];
+    text: string;
+    evidence?: string[];
+    positions?: EvidencePosition[];
+  };
+  initialTab?: "image" | "text";
+  showEvidenceList?: boolean;
+  evidencePositions?: EvidencePosition[];
 }) {
-  const [tab, setTab] = useState(pages.some((p) => p.src) ? "image" : "text");
+  const [tab, setTab] = useState<ViewerTab>(
+    initialTab ?? (pages.some((p) => p.src) ? "image" : "text"),
+  );
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
   const documentKey = pages.map((p) => p.id).join("|");
   useEffect(() => {
     setPage(0);
-    setTab(pages.some((p) => p.src) ? "image" : "text");
+    setTab(initialTab ?? (pages.some((p) => p.src) ? "image" : "text"));
     setZoom(100);
     setRotation(0);
   }, [documentKey]);
@@ -34,12 +51,17 @@ export function DocumentViewer({
       <Tabs
         value={tab}
         onChange={(v) => {
-          setTab(v);
+          setTab(v as ViewerTab);
           setPage(0);
         }}
         items={[
           { id: "image", label: title },
-          ...(original ? [{ id: "original", label: "원 고민 편지" }] : []),
+          ...(original
+            ? [
+                { id: "original", label: "원 고민 편지" },
+                { id: "original-text", label: "원 고민 텍스트" },
+              ]
+            : []),
           ...(!unreadable ? [{ id: "text", label: "텍스트" }] : []),
         ]}
       />
@@ -49,24 +71,14 @@ export function DocumentViewer({
           주세요.
         </p>
       )}
-      {tab === "text" ? (
-        <article className="paper">
-          {!text && (
-            <p role="status">
-              OCR 텍스트가 아직 없습니다. 처리 상태를 확인하거나 사본을 직접
-              읽어 주세요.
-            </p>
-          )}
-          {text.split("\n").map((line, i) => (
-            <p key={i}>
-              {evidence.some((e) => line.includes(e)) ? (
-                <mark id={`evidence-${i}`}>{line}</mark>
-              ) : (
-                line
-              )}
-            </p>
-          ))}
-        </article>
+      {tab === "text" || tab === "original-text" ? (
+        <EvidenceText
+          positions={
+            tab === "original-text" ? original?.positions : evidencePositions
+          }
+          text={tab === "original-text" ? (original?.text ?? "") : text}
+          evidence={tab === "original-text" ? original?.evidence : evidence}
+        />
       ) : (
         <>
           <div className="row wrap viewer-tools">
@@ -110,7 +122,7 @@ export function DocumentViewer({
           </div>
         </>
       )}
-      {evidence.length > 0 && (
+      {showEvidenceList && evidence.length > 0 && (
         <div className="evidence">
           <strong>근거 문장</strong>
           {evidence.map((e, index) => (

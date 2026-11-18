@@ -194,7 +194,9 @@ test("rewrite prevents passing unreadable/uncertain input and rejects uncertain 
       judge(
         provider((o, p) => {
           o.checks[2].status = "needs_revision";
-          o.checks[2].segmentIds = [p[1].segments[0].segmentId];
+          o.checks[2].segmentIds = [
+            p[1].segments.find((s: any) => s.text.includes("무조건")).segmentId,
+          ];
           return o;
         }),
         t,

@@ -11,19 +11,28 @@ export function evidenceContext(inputs: Transcript[]) {
       end: number;
     }[] = [];
     for (const match of page.text.matchAll(/[^\r\n]+/gu)) {
-      const chars = Array.from(match[0]);
-      let start = Array.from(page.text.slice(0, match.index)).length;
-      for (let i = 0; i < chars.length; i += 400) {
-        const quote = chars.slice(i, i + 400).join("");
-        if (quote.trim())
+      // A paragraph may contain the whole letter. Give the model individual
+      // sentences to select, retaining exact Unicode offsets into the source.
+      for (const sentence of new Intl.Segmenter("ko", {
+        granularity: "sentence",
+      }).segment(match[0])) {
+        const leading =
+          sentence.segment.length - sentence.segment.trimStart().length;
+        const chars = Array.from(sentence.segment.trim());
+        const start = Array.from(
+          page.text.slice(0, match.index + sentence.index + leading),
+        ).length;
+        for (let i = 0; i < chars.length; i += 400) {
+          const quote = chars.slice(i, i + 400).join("");
+          if (!quote.trim()) continue;
           result.push({
-            id: `${page.pageId}:${start}`,
+            id: `${page.pageId}:${start + i}`,
             pageId: page.pageId,
             quote,
-            start,
-            end: start + Array.from(quote).length,
+            start: start + i,
+            end: start + i + Array.from(quote).length,
           });
-        start += Array.from(quote).length;
+        }
       }
     }
     return result;

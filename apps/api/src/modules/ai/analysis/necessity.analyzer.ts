@@ -21,8 +21,8 @@ export function judgeNecessity(
         : instruction,
       analyzerVersion: "necessity-v2",
       promptVersion: extractKeywords
-        ? "necessity-segment-keywords-v3"
-        : "necessity-segment-v2",
+        ? "necessity-sentence-keywords-v4"
+        : "necessity-sentence-v3",
       extractKeywords,
     },
     inputs,

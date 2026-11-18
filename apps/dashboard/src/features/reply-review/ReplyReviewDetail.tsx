@@ -8,6 +8,7 @@ import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { guidelineItems } from "../prototype/fixtures";
 import { Button, Field, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
+import { evidencePositions } from "../../shared/ui/EvidenceText";
 type Decision = "pass" | "revision" | "reject";
 export function ReplyReviewDetail({
   reply: r,
@@ -41,14 +42,45 @@ export function ReplyReviewDetail({
   const manual = unreadable || r.processing.aiStatus !== "completed";
   const editable = r.status === "review";
   const docs =
-    latestMvp?.documents.filter((d) => d.replyId === r.id).map((d) => d.id) ??
-    [];
+    latestMvp?.documents
+      .filter((d) => d.replyId === r.id && d.version === r.version)
+      .map((d) => d.id) ?? [];
   const result = latestMvp?.runs.find(
     (run) =>
       run.kind === "rewrite" &&
       docs.includes(run.documentId) &&
       run.status === "completed",
   )?.output?.result;
+  const evidenceRecords =
+    result?.evidence
+      .filter(
+        (e) =>
+          typeof e.quote === "string" &&
+          ["reply", "incoming"].includes(String(e.source)),
+      )
+      .map((e) => ({ quote: String(e.quote), source: String(e.source) })) ??
+    r.evidence.map((quote) => ({
+      quote,
+      source: r.text.includes(quote) ? "reply" : "incoming",
+    }));
+  const replyEvidence = [
+    ...new Set(
+      evidenceRecords.filter((e) => e.source === "reply").map((e) => e.quote),
+    ),
+  ];
+  const replyDocument = latestMvp?.documents.find(
+    (d) => d.replyId === r.id && d.version === r.version,
+  );
+  const incomingDocument = latestMvp?.documents.find(
+    (d) => d.id === replyDocument?.originalDocumentId,
+  );
+  const incomingEvidence = [
+    ...new Set(
+      evidenceRecords
+        .filter((e) => e.source === "incoming")
+        .map((e) => e.quote),
+    ),
+  ];
   const checks = apiMode() ? mvpGuidelineItems : guidelineItems.slice(0, 4);
   const ready = !manual || evaluation.every((v) => v !== undefined);
   async function save() {
@@ -110,10 +142,39 @@ export function ReplyReviewDetail({
           <DocumentViewer
             pages={r.pages}
             text={r.text}
-            original={l ? { pages: l.pages, text: l.text } : undefined}
+            original={
+              l
+                ? {
+                    pages: l.pages,
+                    text: l.text,
+                    evidence: incomingEvidence,
+                    positions:
+                      incomingDocument && result
+                        ? evidencePositions(
+                            l.text,
+                            incomingDocument.pages,
+                            result.evidence.filter(
+                              (e) => e.source === "incoming",
+                            ),
+                          )
+                        : undefined,
+                  }
+                : undefined
+            }
             title="답장 사본"
             unreadable={unreadable}
-            evidence={[]}
+            evidence={replyEvidence}
+            evidencePositions={
+              replyDocument && result
+                ? evidencePositions(
+                    r.text,
+                    replyDocument.pages,
+                    result.evidence.filter((e) => e.source === "reply"),
+                  )
+                : undefined
+            }
+            initialTab={unreadable ? "image" : "text"}
+            showEvidenceList={false}
           />
         </section>
         <section className="review-panel">
@@ -133,16 +194,28 @@ export function ReplyReviewDetail({
             </div>
           ) : (
             <div className="reply-detail-result">
-              <strong>
-                {r.confidence == null ? "신뢰도 미제공" : `${r.confidence}%`}
-              </strong>
-              <span className={`reply-recommendation ${r.recommendation}`}>
-                {r.recommendation === "pass"
-                  ? "통과 추천"
-                  : r.recommendation === "rewrite"
-                    ? "재작성 검토"
-                    : "판단 보류"}
-              </span>
+              {r.confidence != null ? (
+                <>
+                  <strong>{r.confidence}%</strong>
+                  <span className={`reply-recommendation ${r.recommendation}`}>
+                    {r.recommendation === "pass"
+                      ? "통과 추천"
+                      : r.recommendation === "rewrite"
+                        ? "재작성 검토"
+                        : "판단 보류"}
+                  </span>
+                </>
+              ) : (
+                <span
+                  className={`reply-recommendation standalone ${r.recommendation}`}
+                >
+                  {r.recommendation === "pass"
+                    ? "통과 추천"
+                    : r.recommendation === "rewrite"
+                      ? "재작성 검토"
+                      : "판단 보류"}
+                </span>
+              )}
             </div>
           )}
           <fieldset
@@ -203,8 +276,16 @@ export function ReplyReviewDetail({
           {!manual && (
             <div className="reply-evidence">
               <strong>AI 관련 근거</strong>
-              {r.evidence.length ? (
-                r.evidence.map((e, i) => <blockquote key={i}>{e}</blockquote>)
+              {evidenceRecords.length ? (
+                evidenceRecords.map((e, i) => (
+                  <blockquote key={i}>
+                    <small>
+                      {e.source === "incoming" ? "원 고민 편지" : "답장"}
+                    </small>
+                    <br />
+                    {e.quote}
+                  </blockquote>
+                ))
               ) : (
                 <p>제공된 근거가 없습니다.</p>
               )}

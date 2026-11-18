@@ -14,9 +14,11 @@ export function judgeRisk(
     {
       kind: "risk",
       guideline: riskGuideline,
-      instruction: riskInstruction,
+      instruction:
+        riskInstruction +
+        " 근거는 판단을 직접 뒷받침하는 문장만 최소한으로 선택한다. 본문 전체나 관련 없는 앞뒤 문장을 선택하지 않는다.",
       analyzerVersion: "risk-v1",
-      promptVersion: "risk-segment-v1",
+      promptVersion: "risk-sentence-v2",
     },
     inputs,
     key,
