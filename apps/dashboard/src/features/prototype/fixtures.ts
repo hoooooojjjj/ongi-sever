@@ -98,7 +98,7 @@ export function sampleLetter(
           : kind === "unnecessary"
             ? "unnecessary"
             : "needed",
-      confidence: null,
+      confidence: kind === "risk" ? 82 : null,
       evidence:
         kind === "risk"
           ? ["혼자 견디기 어렵다는 생각이 들어요."]
@@ -142,7 +142,7 @@ export function sampleReply(
     submittedAt: now,
     status: "review",
     recommendation,
-    confidence: null,
+    confidence: recommendation === "rewrite" ? 88 : null,
     issues: recommendation === "rewrite" ? ["상담 안내 QR 포함"] : [],
     evidence: recommendation === "rewrite" ? ["함께 고민하고 싶어요."] : [],
     rag: "합성 RAG 예시 · 임시 가이드의 QR 포함 항목을 참고한 것으로 가정합니다. 실제 검색·분석은 하지 않았습니다.",

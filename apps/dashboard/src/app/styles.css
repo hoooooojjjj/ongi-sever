@@ -2837,11 +2837,29 @@ dialog::backdrop {
   align-items: center;
   gap: 10px;
   font-size: 13px;
+  font-weight: 500;
+  color: #1a1a1a;
 }
 .review-confidence progress {
-  width: 100%;
+  width: 220px;
   height: 8px;
+  border-radius: 4px;
+  border: none;
+  background-color: #f7c9ca;
+  overflow: hidden;
   accent-color: #e5484d;
+}
+.review-confidence progress::-webkit-progress-bar {
+  background-color: #f7c9ca;
+  border-radius: 4px;
+}
+.review-confidence progress::-webkit-progress-value {
+  background-color: #e5484d;
+  border-radius: 4px;
+}
+.review-confidence progress::-moz-progress-bar {
+  background-color: #e5484d;
+  border-radius: 4px;
 }
 .review-label {
   font-size: 13px;
@@ -3172,7 +3190,10 @@ dialog::backdrop {
   gap: 10px;
 }
 .reply-detail-result > strong {
-  font-size: 36px;
+  font-size: 40px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1;
 }
 .reply-guidelines {
   border: 0;

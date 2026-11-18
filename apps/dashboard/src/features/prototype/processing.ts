@@ -108,7 +108,7 @@ export function applyProcessingTick(
     if (job.ocrStatus === "unreadable") r.recommendation = "unreadable";
     if (job.aiStatus === "completed") {
       r.recommendation = result.recommendation;
-      r.confidence = null;
+      r.confidence = result.confidence;
       r.issues = result.issues;
       r.evidence = result.evidence;
       r.rag = result.rag;

@@ -352,6 +352,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             : result.recommendation === "rewrite_review"
               ? "rewrite"
               : "undetermined";
+        e.confidence = result.confidence ?? null;
         e.issues = (result.checks ?? [])
           .filter(
             (c) => c.status === "needs_revision" || c.status === "unknown",

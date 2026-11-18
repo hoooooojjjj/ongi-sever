@@ -91,6 +91,15 @@ test("rewrite server aggregates pass, revision and unknown, maps both sources an
     new Set(out.result.evidence.map((e) => e.source)),
     new Set(["incoming", "reply"]),
   );
+  const withConfidence = await judge(
+    provider((o) => {
+      o.confidence = 88;
+      return o;
+    }),
+    t,
+  );
+  assert.equal(withConfidence.result.confidence, 88);
+  assert.equal(withConfidence.result.recommendation, "pass_suggested");
   assert.equal(
     (
       await judge(

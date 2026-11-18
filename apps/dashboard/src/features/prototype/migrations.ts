@@ -39,7 +39,7 @@ export function migrateDemoState(value: unknown): DemoState {
     // Old local demo records predate OCR keywords; retain their synthetic category.
     if (l.keywords === undefined && l.processing.ocrStatus === "completed")
       l.keywords = [l.category];
-    if (l.analysis.confidence !== null) {
+    if (legacy && l.analysis.confidence !== null) {
       l.analysis.sampleConfidence = l.analysis.confidence;
       l.analysis.confidence = null;
     }
@@ -77,7 +77,7 @@ export function migrateDemoState(value: unknown): DemoState {
       v.feedbackIssues ??= v.status === "revision" ? [...v.issues] : [];
       v.processing ??= settledJob(v.version, v.recommendation === "unreadable");
     }
-    if (r.confidence !== null) {
+    if (legacy && r.confidence !== null) {
       r.sampleConfidence = r.confidence;
       r.confidence = null;
     }

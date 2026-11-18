@@ -100,6 +100,18 @@ test("risk engine restores exact Unicode evidence and uses its own guideline and
   assert.equal(riskCases.length, 18);
   assert.equal(new Set(riskCases.map((c) => c.id)).size, 18);
 });
+test("risk engine returns confidence score when provided by model", async () => {
+  const t = input();
+  const out = await judgeRisk(
+    [t],
+    "synthetic",
+    "gemini-test",
+    new AbortController().signal,
+    provider("priority_review", (x) => ({ ...x, confidence: 82 })),
+  );
+  assert.equal(out.result.confidence, 82);
+  assert.equal(out.result.recommendation, "priority_review");
+});
 test("risk no-signal is not blocked by generic review quality but becomes undetermined with unreadable or uncertain content", async () => {
   const clean = input("친구와 다퉈서 고민입니다.");
   assert.equal(

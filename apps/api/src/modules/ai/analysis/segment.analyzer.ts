@@ -13,6 +13,7 @@ const output = z
       "priority_review",
       "no_signal_detected",
     ]),
+    confidence: z.number().int().min(0).max(100).nullable().optional(),
     summary: z.string().min(1).max(2000),
     evidence: z
       .array(
@@ -152,11 +153,18 @@ export async function judgeSegments(
     parsed.recommendation = "undetermined";
     parsed.summary =
       "판독 불가·불확실 구간이 남아 있어 신호 미검출로 확정할 수 없습니다. 직원 확인이 필요합니다.";
+    parsed.confidence = null;
   }
   const { keywords, ...classification } = parsed;
+  const confidence =
+    parsed.recommendation === "undetermined"
+      ? null
+      : typeof parsed.confidence === "number"
+        ? parsed.confidence
+        : null;
   const result = validateResult(
     kind,
-    { ...classification, confidence: null, evidence },
+    { ...classification, confidence, evidence },
     inputs,
     spec,
   );

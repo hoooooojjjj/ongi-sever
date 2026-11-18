@@ -182,7 +182,9 @@ export function PostmanPage({ account }: { account: string }) {
                 <div className="row between">
                   <strong>{shortCode(l.id)}</strong>
                   <Badge tone={l.status === "revision" ? "warning" : "neutral"}>
-                    {statusLabels[l.status]}
+                    {["review", "shipping"].includes(l.status)
+                      ? "답장 완료"
+                      : statusLabels[l.status]}
                   </Badge>
                 </div>
                 <p>{l.category}</p>
@@ -406,10 +408,9 @@ export function PostmanPage({ account }: { account: string }) {
               ))}
           </p>
           <p>
-            직원이 확인할 때까지 검수 중으로 표시됩니다. 실제 발송은 하지
-            않습니다.
+            등록된 답장은 온기 직원이 확인합니다. 실제 발송은 하지 않습니다.
           </p>
-          <Badge>검수 중</Badge>
+          <Badge>답장 완료</Badge>
           <Button
             variant="primary"
             onClick={() => {
