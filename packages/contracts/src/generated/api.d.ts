@@ -482,11 +482,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -535,11 +532,8 @@ export interface operations {
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
                   }[];
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -571,11 +565,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -708,11 +699,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -761,11 +749,8 @@ export interface operations {
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
                   }[];
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -797,11 +782,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -941,11 +923,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -994,11 +973,8 @@ export interface operations {
                     status:
                       "met" | "needs_revision" | "unknown" | "not_applicable";
                   }[];
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -1030,11 +1006,8 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
-                  /**
-                   * @description No calibrated probability is currently available
-                   * @enum {number|null}
-                   */
-                  confidence: null;
+                  /** @default null */
+                  confidence: number | null;
                   evidence: {
                     end: number;
                     guidelineClauseId: string;
@@ -1250,11 +1223,8 @@ export interface operations {
                 /** @enum {string} */
                 status: "met" | "needs_revision" | "unknown" | "not_applicable";
               }[];
-              /**
-               * @description No calibrated probability is currently available
-               * @enum {number|null}
-               */
-              confidence: null;
+              /** @default null */
+              confidence: number | null;
               evidence: {
                 end: number;
                 guidelineClauseId: string;
@@ -1327,8 +1297,8 @@ export interface operations {
             /** Format: uuid */
             requestId: string;
             result: {
-              /** @enum {number|null} */
-              confidence: null;
+              /** @example 82 */
+              confidence: number | null;
               evidence: {
                 end: number;
                 guidelineClauseId: string;

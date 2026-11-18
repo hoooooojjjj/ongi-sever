@@ -102,7 +102,7 @@ export class RiskTestController {
               enum: ["priority_review", "no_signal_detected", "undetermined"],
             },
             summary: { type: "string" },
-            confidence: { type: "number", nullable: true, enum: [null] },
+            confidence: { type: "number", nullable: true, example: 82 },
             evidence: {
               type: "array",
               items: {

@@ -306,7 +306,9 @@ export function execute(
   if (
     (name === "classify" &&
       (a.quickReview ||
-        (new Set(a.ids).size > 1 && a.decision === "normal"))) ||
+        (!a.manualReview &&
+          new Set(a.ids).size > 1 &&
+          a.decision === "normal"))) ||
     (name === "review" && (a.quickReview || new Set(a.ids).size > 1))
   ) {
     const table = name === "classify" ? "letters" : "replies";
