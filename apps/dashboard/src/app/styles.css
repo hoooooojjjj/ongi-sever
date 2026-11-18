@@ -1043,7 +1043,8 @@ dialog::backdrop {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+  gap: 12px;
 }
 
 .intake-page-header .header-titles {
@@ -1063,41 +1064,128 @@ dialog::backdrop {
   font-size: 13px;
   font-weight: 400;
   color: #6e6a60;
-  margin: 6px 0 0 0;
+  margin: 4px 0 0 0;
 }
 
-.intake-page-header .header-actions {
+.intake-page-header .header-toolbar {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: nowrap;
 }
 
-.intake-page-header .unseen-badge {
+.intake-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #ffffff;
+  border: 1px solid #eceae4;
+  border-radius: 10px;
+  padding: 0 14px;
+  width: 220px;
+  height: 40px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.intake-search-box:focus-within {
+  border-color: #b78600;
+}
+
+.intake-search-box svg {
+  color: #a8a49a;
+  flex-shrink: 0;
+}
+
+.intake-search-box input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-size: 14px;
+  color: #1a1a1a;
+  padding: 0;
+}
+
+.intake-search-box input::placeholder {
+  color: #a8a49a;
+}
+
+.intake-select {
+  height: 40px;
+  min-height: 0;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border: 1px solid #eceae4;
+  border-radius: 8px;
+  padding: 0 28px 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1a1a;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 14 14' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3.5 5.25L7 8.75L10.5 5.25' stroke='%236E6A60' stroke-width='1.16667' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.intake-select.intake-select-region {
+  width: 120px;
+}
+
+.intake-select.intake-select-sort {
+  width: 170px;
+}
+
+.intake-select:focus {
+  border-color: #b78600;
+}
+
+.intake-unseen-action {
   font-size: 12px;
   font-weight: 600;
   color: #8a6d00;
   background-color: #fff8d6;
-  padding: 4px 10px;
-  border-radius: 4px;
+  border: 1px solid #fdd509;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* 4대 KPI 요약 카드 그리드 */
+.intake-unseen-action:hover {
+  background-color: #ffefaa;
+}
+
+/* 4대 KPI 요약 카드 그리드 (Figma #931:120) */
 .intake-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
 .intake-kpi-card {
   background-color: #ffffff;
   border: 1px solid #eceae4;
-  border-radius: 12px;
-  padding: 20px 22px;
+  border-radius: 16px;
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 110px;
+  min-height: 106px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   transition:
     transform 0.15s ease,
@@ -1105,44 +1193,45 @@ dialog::backdrop {
 }
 
 .intake-kpi-card .kpi-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  color: #6e6a60;
-  margin-bottom: 8px;
+  color: #4a463e;
+  margin-bottom: 6px;
 }
 
 .intake-kpi-card .kpi-value {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   color: #1a1a1a;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   line-height: 1;
 }
 
 .intake-kpi-card .kpi-desc {
   font-size: 12px;
   font-weight: 400;
-  color: #8c877d;
+  color: #6e6a60;
 }
 
-/* 우선 검토 카드 (노란색 강조 카드) */
+/* 우선 검토 카드 (Figma #931:121 노란색 강조 카드) */
 .intake-kpi-card.intake-kpi-card-urgent {
   background-color: #fdd509;
-  border: 1px solid #e5be00;
+  border: 1px solid #fdd509;
 }
 
 .intake-kpi-card.intake-kpi-card-urgent .kpi-label {
-  color: #1a1a1a;
-  font-weight: 600;
+  color: #4a463e;
+  font-weight: 500;
 }
 
 .intake-kpi-card.intake-kpi-card-urgent .kpi-value {
   color: #1a1a1a;
+  font-weight: 700;
 }
 
 .intake-kpi-card.intake-kpi-card-urgent .kpi-desc {
-  color: #594b00;
-  font-weight: 500;
+  color: #6e6a60;
+  font-weight: 400;
 }
 
 /* AI 자동 폐기 기록 보기 링크 버튼 */
@@ -1150,9 +1239,10 @@ dialog::backdrop {
   background: none;
   border: none;
   padding: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: #6e6a60;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1a1a;
+  text-decoration: underline;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1162,15 +1252,14 @@ dialog::backdrop {
 }
 
 .kpi-link-btn:hover {
-  color: #1a1a1a;
-  text-decoration: underline;
+  color: #8a5a00;
 }
 
-/* 접수 폴더 목록 테이블 */
+/* 접수 폴더 목록 테이블 (Figma #931:199) */
 .intake-table-container {
   background-color: #ffffff;
   border: 1px solid #eceae4;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
@@ -1184,17 +1273,17 @@ dialog::backdrop {
 
 .intake-folders-table thead th {
   background-color: #fbfbf9;
-  padding: 14px 18px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6e6a60;
+  padding: 12px 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #a8a49a;
   border-bottom: 1px solid #eceae4;
   white-space: nowrap;
 }
 
 .intake-folders-table tbody tr.folder-row {
   cursor: pointer;
-  border-bottom: 1px solid #eceae4;
+  border-bottom: 1px solid #f1efe9;
   transition: background-color 0.15s ease;
 }
 
@@ -1206,57 +1295,67 @@ dialog::backdrop {
   background-color: #f8f7f4;
 }
 
-/* D-0 ~ D-3 임박 행 강조 */
-.intake-folders-table tbody tr.folder-row.folder-row-urgent {
-  border-left: 4px solid #fdd509;
-  background-color: #fffdf5;
+/* 검수 중 행 하이라이트 (Figma EL-2eaca4e3: 좌측 4px 노란색 바 & 연노랑 배경) */
+.intake-folders-table tbody tr.folder-row.folder-row-highlight {
+  background-color: #fffcf0;
 }
 
-.intake-folders-table tbody tr.folder-row.folder-row-urgent:hover {
+.intake-folders-table tbody tr.folder-row.folder-row-highlight td:first-child {
+  box-shadow: inset 4px 0 0 #fdd509;
+}
+
+.intake-folders-table tbody tr.folder-row.folder-row-highlight:hover {
   background-color: #fff8e0;
 }
 
+/* D-0 ~ D-3 임박 행 */
+.intake-folders-table
+  tbody
+  tr.folder-row.folder-row-urgent:not(.folder-row-highlight) {
+  background-color: #fffdf5;
+}
+
 .intake-folders-table tbody tr.folder-row.folder-row-completed {
-  opacity: 0.85;
+  opacity: 0.75;
 }
 
 .intake-folders-table tbody td {
-  padding: 16px 18px;
+  padding: 14px 20px;
   vertical-align: middle;
   color: #1a1a1a;
 }
 
-/* 열별 정렬 및 여백 */
+/* 열별 정렬 및 여백 (Figma dimensions) */
 .intake-folders-table .col-folder {
-  min-width: 240px;
+  width: 300px;
 }
 
 .intake-folders-table .col-letters {
-  width: 90px;
+  width: 70px;
 }
 
 .intake-folders-table .col-urgent {
-  width: 130px;
+  width: 110px;
 }
 
 .intake-folders-table .col-normal {
-  width: 90px;
+  width: 80px;
 }
 
 .intake-folders-table .col-discard {
-  width: 100px;
+  width: 90px;
 }
 
 .intake-folders-table .col-deadline {
-  min-width: 170px;
+  width: 140px;
 }
 
 .intake-folders-table .col-status {
-  width: 120px;
+  width: 150px;
 }
 
 .intake-folders-table .col-action {
-  width: 40px;
+  width: 50px;
   text-align: right;
   padding-right: 18px;
 }
@@ -1265,7 +1364,7 @@ dialog::backdrop {
 .folder-name-cell {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .folder-icon {
@@ -1283,7 +1382,7 @@ dialog::backdrop {
 
 .folder-title {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   color: #1a1a1a;
 }
 
@@ -1293,59 +1392,63 @@ dialog::backdrop {
   color: #8c877d;
 }
 
-.badge-new {
+.badge-new,
+.chip.chip-dark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
-  font-size: 10px;
+  padding: 3px 8px;
+  font-size: 11px;
   font-weight: 700;
   color: #ffffff;
   background-color: #1a1a1a;
-  border-radius: 4px;
+  border-radius: 999px;
   line-height: 1;
   letter-spacing: 0.5px;
   margin-left: 4px;
 }
 
 .letters-count {
-  font-weight: 600;
+  font-weight: 400;
   color: #1a1a1a;
+  font-size: 14px;
 }
 
-/* 둥근 칩 (우선 검토 등) */
+/* 둥근 칩 (Figma Component 928:34 Chip) */
 .chip {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
+/* Tone=Red (피그마 928:24) */
 .chip.chip-urgent {
   background-color: #fdecec;
   color: #e5484d;
-  border: 1px solid #f9d2d4;
 }
 
+/* Tone=Gray (피그마 928:20) */
+.chip.chip-zero,
+.chip.chip-analyzing {
+  background-color: #f6f6f4;
+  color: #6e6a60;
+}
+
+/* Tone=Outline (피그마 928:28) */
 .chip.chip-done {
   background-color: #ffffff;
   color: #6e6a60;
-  border: 1px solid #e0ddd6;
-  font-weight: 500;
-}
-
-.chip.chip-analyzing {
-  background-color: #f1f0ec;
-  color: #6e6a60;
-  font-weight: 500;
+  border: 1px solid #eceae4;
 }
 
 .cell-count {
   font-size: 14px;
   color: #1a1a1a;
+  font-weight: 400;
 }
 
 /* 자동 등록까지 D-Day 텍스트 */
@@ -1373,41 +1476,56 @@ dialog::backdrop {
 }
 
 .dday-text.dday-none {
-  color: #8c877d;
+  color: #6e6a60;
   font-size: 13px;
 }
 
-/* 상태 칩 */
+/* 상태 칩 (Figma 928:34 Chip Tones) */
 .status-chip {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
+/* Tone=Green (피그마 928:32: 등록 완료) */
 .status-chip.status-completed {
-  background-color: #e6f7ed;
-  color: #1b7f45;
+  background-color: #e8f5ec;
+  color: #2e7d4f;
 }
 
-.status-chip.status-analyzing {
-  background-color: #fff8d6;
-  color: #8a6d00;
-}
-
+/* Tone=Yellow (피그마 928:22: AI 분석 중 / 검수 중) */
+.status-chip.status-analyzing,
 .status-chip.status-reviewing {
-  background-color: #fff3b3;
-  color: #755900;
+  background-color: #fff6c7;
+  color: #8a5a00;
 }
 
+/* Tone=Outline (피그마 928:28: 우선 검토 완료) */
 .status-chip.status-done {
   background-color: #ffffff;
   color: #6e6a60;
   border: 1px solid #eceae4;
-  font-weight: 500;
+}
+
+.action-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8c877d;
+}
+
+.discard-text-preview {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-block;
+  color: #6e6a60;
+  font-size: 12px;
 }
 
 .action-arrow {

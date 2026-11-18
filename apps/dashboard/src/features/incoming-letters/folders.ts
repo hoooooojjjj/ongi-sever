@@ -152,11 +152,11 @@ export function selectIntakeFolders(
       return [{ ...summary, matches: count }];
     })
     .sort((a, b) => {
-      // 1. 등록 완료는 맨 아래 (sort가 지정되었거나 기본 정렬일 때 적용)
+      // 1. 등록 완료는 맨 아래 (정렬 지정 시 적용)
       if (
         query.sort === "deadline" ||
         query.sort === "priority" ||
-        !query.sort
+        query.sort === "urgent"
       ) {
         if (a.isCompleted !== b.isCompleted) {
           return a.isCompleted ? 1 : -1;
@@ -164,11 +164,15 @@ export function selectIntakeFolders(
       }
 
       if (query.sort === "deadline") {
+        const aDays = a.daysLeft ?? Infinity;
+        const bDays = b.daysLeft ?? Infinity;
+        if (aDays !== bDays) return aDays - bDays;
+        // 같은 D-day면 우선 검토 많은 순
+        if (a.urgentCount !== b.urgentCount) {
+          return b.urgentCount - a.urgentCount;
+        }
         const due = (a.reviewDueAt ?? Infinity) - (b.reviewDueAt ?? Infinity);
         if (due) return due;
-        // 같은 D-day면 우선 검토 많은 순
-        if (a.urgentCount !== b.urgentCount)
-          return b.urgentCount - a.urgentCount;
         if (a.priority !== b.priority) return b.priority - a.priority;
       } else if (query.sort === "urgent") {
         if (a.urgentCount !== b.urgentCount)
@@ -238,9 +242,7 @@ export function calculateIntakeKPIs(letters: readonly Letter[]): IntakeKPIs {
     (l) => l.analysis.kind === "normal",
   );
 
-  const meetingLetters = letters.filter(
-    (l) => l.status === "meeting" || l.status === "held",
-  );
+  const meetingLetters = letters.filter((l) => l.status === "meeting");
 
   const discardLetters = letters.filter(isLetterDiscarded);
 

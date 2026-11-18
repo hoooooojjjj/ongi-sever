@@ -256,20 +256,73 @@ export function IncomingLettersPage({
               {kpi.pendingTotal}통
             </p>
           </div>
-          <div className="header-actions">
-            {intake.unseen > 0 && (
-              <span className="unseen-badge">
-                미확인 묶음 {intake.unseen}개
-              </span>
-            )}
-            <Button
-              disabled={intake.busy}
-              onClick={() => {
-                void intake.load();
-              }}
+          <div className="header-toolbar">
+            <div className="intake-search-box">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12.0001 7.33317C12.0001 9.9105 9.91074 11.9998 7.33341 11.9998C4.75609 11.9998 2.66675 9.9105 2.66675 7.33317C2.66675 4.75584 4.75609 2.6665 7.33341 2.6665C9.91074 2.6665 12.0001 4.75584 12.0001 7.33317Z"
+                  stroke="#A8A49A"
+                  strokeWidth="1.33333"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M13.3334 13.3332L10.6667 10.6665"
+                  stroke="#A8A49A"
+                  strokeWidth="1.33333"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="폴더 · 지역 검색"
+                aria-label="폴더 · 지역 검색"
+              />
+            </div>
+            <select
+              className="intake-select intake-select-region"
+              aria-label="지역 선택"
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
             >
-              새 접수 편지 불러오기
-            </Button>
+              <option value="">지역 전체</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <select
+              className="intake-select intake-select-sort"
+              aria-label="정렬 선택"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="deadline">자동 등록 임박 순</option>
+              <option value="urgent">우선 검토 많은 순</option>
+              <option value="recent">최신 접수 순</option>
+            </select>
+            {intake.unseen > 0 && (
+              <button
+                type="button"
+                className="intake-unseen-action"
+                disabled={intake.busy}
+                onClick={() => {
+                  void intake.load();
+                }}
+              >
+                새 편지 불러오기 ({intake.unseen})
+              </button>
+            )}
           </div>
         </header>
       ) : (
@@ -387,21 +440,6 @@ export function IncomingLettersPage({
               aria-label="AI 자동 폐기 기록 보기"
             >
               기록 보기
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M6 3.5L10.5 8L6 12.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
             </button>
           </div>
         </div>
@@ -421,7 +459,7 @@ export function IncomingLettersPage({
           }
         />
       )}
-      {!folder && mailbox !== "review" && (
+      {!folder && mailbox !== "review" && mailbox !== "all" && (
         <Tabs
           value={view}
           onChange={(v) => setView(v as "letters" | "folders")}
@@ -431,161 +469,167 @@ export function IncomingLettersPage({
           ]}
         />
       )}
-      <div className="toolbar">
-        <Field label={showLetters ? "편지 검색" : "폴더 · 지역 검색"}>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              showLetters ? "편지·폴더 ID, 내용, 메모" : "폴더 · 지역 검색"
-            }
-          />
-        </Field>
-        {!folder && mailbox === "all" && !showLetters ? (
-          <>
-            <Select
-              label="지역"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-            >
-              <option value="">지역 전체</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="정렬"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="deadline">자동 등록 임박 순</option>
-              <option value="urgent">우선 검토 많은 순</option>
-              <option value="recent">최신 접수 순</option>
-            </Select>
-          </>
-        ) : (
-          <>
-            {mailbox === "reply" ? (
+      {(showLetters || folder || mailbox !== "all") && (
+        <div className="toolbar">
+          <Field label={showLetters ? "편지 검색" : "폴더 · 지역 검색"}>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                showLetters ? "편지·폴더 ID, 내용, 메모" : "폴더 · 지역 검색"
+              }
+            />
+          </Field>
+          {!folder && mailbox === "all" && !showLetters ? (
+            <>
               <Select
-                label="우체부 전달 상태"
-                value={progress}
-                onChange={(e) => setProgress(e.target.value)}
+                label="지역"
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
               >
-                <option value="">전달 상태 전체</option>
-                {Object.entries(replyProgressLabels).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
+                <option value="">지역 전체</option>
+                {regions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
                   </option>
                 ))}
               </Select>
-            ) : (
               <Select
-                label="직원 분류 상태"
-                value={classification}
-                onChange={(e) => setClassification(e.target.value)}
+                label="정렬"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
               >
-                <option value="">분류 상태 전체</option>
-                <option value="pending">분류 미확정</option>
-                <option value="held">분류 보류</option>
-                <option value="normal">일반 확정</option>
-                <option value="risk">고위험군 확정</option>
-                <option value="discard">답장 불필요 확정</option>
+                <option value="deadline">자동 등록 임박 순</option>
+                <option value="urgent">우선 검토 많은 순</option>
+                <option value="recent">최신 접수 순</option>
               </Select>
-            )}
-            <Select
-              label="정렬"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="deadline">
-                {showLetters ? "오래 기다린 순" : "자동 등록 임박 순"}
-              </option>
-              <option value="priority">우선 검토 순</option>
-              <option value="recent">최신 접수 순</option>
-            </Select>
-          </>
-        )}
-      </div>
-      <AdvancedFilters active={activeFilters}>
-        <Select
-          label="지역"
-          value={region}
-          onChange={(e) => setRegion(e.target.value)}
-        >
-          <option value="">지역 전체</option>
-          {[...new Set(state.folders.map((f) => f.region))].map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </Select>
-        <Select
-          label="카테고리 필터"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          <option value="">카테고리 전체</option>
-          {categories.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </Select>
-        <Select
-          label="OCR 상태 필터"
-          value={ocr}
-          onChange={(e) => setOcr(e.target.value)}
-        >
-          <option value="">OCR 전체</option>
-          {Object.entries(ocrLabels).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="AI 상태 필터"
-          value={ai}
-          onChange={(e) => setAi(e.target.value)}
-        >
-          <option value="">AI 사전 분석 전체</option>
-          {Object.entries(aiLabels).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label.replace("분석", "사전 분석").replace("판단", "사전 분석")}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="검토 구분"
-          value={tab}
-          onChange={(e) => {
-            setTab(e.target.value);
-            setSelected([]);
-          }}
-        >
-          <option value="all">검토 구분 전체</option>
-          <option value="priority">우선 검토</option>
-          <option value="normal">AI 일반 추천</option>
-          <option value="discard">직원 답장 불필요 결정</option>
-        </Select>
-        <Button
-          onClick={() => {
-            setSearch("");
-            setRegion("");
-            setCategory("");
-            setOcr("");
-            setAi("");
-            setTab("all");
-            setProgress("");
-            setClassification("");
-          }}
-        >
-          필터 초기화
-        </Button>
-        <div className="filter-links">
-          <a href={"#/" + mailboxPath("processing")}>사전 분석 진행 목록</a>
-          <a href={"#/" + mailboxPath("records")}>분류 처리 기록</a>
+            </>
+          ) : (
+            <>
+              {mailbox === "reply" ? (
+                <Select
+                  label="우체부 전달 상태"
+                  value={progress}
+                  onChange={(e) => setProgress(e.target.value)}
+                >
+                  <option value="">전달 상태 전체</option>
+                  {Object.entries(replyProgressLabels).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <Select
+                  label="직원 분류 상태"
+                  value={classification}
+                  onChange={(e) => setClassification(e.target.value)}
+                >
+                  <option value="">분류 상태 전체</option>
+                  <option value="pending">분류 미확정</option>
+                  <option value="held">분류 보류</option>
+                  <option value="normal">일반 확정</option>
+                  <option value="risk">고위험군 확정</option>
+                  <option value="discard">답장 불필요 확정</option>
+                </Select>
+              )}
+              <Select
+                label="정렬"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="deadline">
+                  {showLetters ? "오래 기다린 순" : "자동 등록 임박 순"}
+                </option>
+                <option value="priority">우선 검토 순</option>
+                <option value="recent">최신 접수 순</option>
+              </Select>
+            </>
+          )}
         </div>
-      </AdvancedFilters>
+      )}
+      {(showLetters || folder || mailbox !== "all") && (
+        <AdvancedFilters active={activeFilters}>
+          <Select
+            label="지역"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+          >
+            <option value="">지역 전체</option>
+            {[...new Set(state.folders.map((f) => f.region))].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </Select>
+          <Select
+            label="카테고리 필터"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">카테고리 전체</option>
+            {categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </Select>
+          <Select
+            label="OCR 상태 필터"
+            value={ocr}
+            onChange={(e) => setOcr(e.target.value)}
+          >
+            <option value="">OCR 전체</option>
+            {Object.entries(ocrLabels).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            label="AI 상태 필터"
+            value={ai}
+            onChange={(e) => setAi(e.target.value)}
+          >
+            <option value="">AI 사전 분석 전체</option>
+            {Object.entries(aiLabels).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label
+                  .replace("분석", "사전 분석")
+                  .replace("판단", "사전 분석")}
+              </option>
+            ))}
+          </Select>
+          <Select
+            label="검토 구분"
+            value={tab}
+            onChange={(e) => {
+              setTab(e.target.value);
+              setSelected([]);
+            }}
+          >
+            <option value="all">검토 구분 전체</option>
+            <option value="priority">우선 검토</option>
+            <option value="normal">AI 일반 추천</option>
+            <option value="discard">직원 답장 불필요 결정</option>
+          </Select>
+          <Button
+            onClick={() => {
+              setSearch("");
+              setRegion("");
+              setCategory("");
+              setOcr("");
+              setAi("");
+              setTab("all");
+              setProgress("");
+              setClassification("");
+            }}
+          >
+            필터 초기화
+          </Button>
+          <div className="filter-links">
+            <a href={"#/" + mailboxPath("processing")}>사전 분석 진행 목록</a>
+            <a href={"#/" + mailboxPath("records")}>분류 처리 기록</a>
+          </div>
+        </AdvancedFilters>
+      )}
       {mailbox === "records" && (
         <p className="notice">
           원 편지의 분류 종료 기록입니다.{" "}

@@ -1,5 +1,26 @@
-import { Empty, dateLabel } from "../../shared/ui/Primitives";
+import { Empty } from "../../shared/ui/Primitives";
 import type { FolderSummary } from "./folders";
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
+export function formatFolderDisplayTitle(
+  collectedAt: string,
+  region: string,
+): string {
+  try {
+    const d = new Date(collectedAt);
+    if (Number.isNaN(d.getTime())) return `${region} 접수`;
+    const yy = String(d.getFullYear()).slice(-2);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const day = WEEKDAYS[d.getDay()];
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${yy}.${mm}.${dd}.(${day}).${hh}:${min}.${region}`;
+  } catch {
+    return `${region} 접수`;
+  }
+}
 
 function formatMonthDay(ts: number | null): string {
   if (!ts) return "";
@@ -51,14 +72,23 @@ export function IntakeFoldersTable({
               reviewDueAt,
             } = summary;
 
-            const isUrgentRow =
+            // 검수할 우선 검토 항목이 있는 미완료 폴더는 좌측 노란색 바 & 연노랑 배경 하이라이트
+            const isHighlightRow =
+              !isCompleted && !isAnalyzing && urgentCount > 0;
+            const isUrgentDeadline =
               !isCompleted && daysLeft !== null && daysLeft <= 3;
             const dueDateFormatted = formatMonthDay(reviewDueAt);
+            const displayTitle = formatFolderDisplayTitle(
+              folder.collectedAt,
+              folder.region,
+            );
 
             return (
               <tr
                 key={folder.id}
-                className={`folder-row ${isUrgentRow ? "folder-row-urgent" : ""} ${
+                className={`folder-row ${
+                  isHighlightRow ? "folder-row-highlight" : ""
+                } ${isUrgentDeadline ? "folder-row-urgent" : ""} ${
                   isCompleted ? "folder-row-completed" : ""
                 }`}
                 onClick={() => onOpen(folder.id)}
@@ -76,28 +106,27 @@ export function IntakeFoldersTable({
                   <div className="folder-name-cell">
                     <span className="folder-icon" aria-hidden="true">
                       <svg
-                        width="20"
+                        width="18"
                         height="18"
-                        viewBox="0 0 20 18"
+                        viewBox="0 0 18 18"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
                       >
                         <path
-                          d="M1 4C1 2.89543 1.89543 2 3 2H7.41421C7.94469 2 8.45349 2.21071 8.82843 2.58579L10.4142 4.17157C10.7891 4.54665 11.2979 4.75736 11.8284 4.75736H17C18.1046 4.75736 19 5.65193 19 6.75736V14C19 15.1046 18.1046 16 17 16H3C1.89543 16 1 15.1046 1 14V4Z"
-                          fill="#FDD509"
-                          stroke="#E0BA00"
-                          strokeWidth="1.2"
+                          d="M2.25 4.5C2.25 4.30109 2.32902 4.11032 2.46967 3.96967C2.61032 3.82902 2.80109 3.75 3 3.75H6.75L8.25 5.25H15C15.1989 5.25 15.3897 5.32902 15.5303 5.46967C15.671 5.61032 15.75 5.80109 15.75 6V13.5C15.75 13.6989 15.671 13.8897 15.5303 14.0303C15.3897 14.171 15.1989 14.25 15 14.25H3C2.80109 14.25 2.61032 14.171 2.46967 14.0303C2.32902 13.8897 2.25 13.6989 2.25 13.5V4.5Z"
+                          stroke="#8A5A00"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         />
                       </svg>
                     </span>
-                    <div className="folder-title-wrap">
-                      <span className="folder-title">
-                        {dateLabel(folder.collectedAt)} · {folder.region}
-                      </span>
-                      <span className="folder-meta">
-                        {folder.id} · {folder.volunteer}
-                      </span>
-                    </div>
+                    <span
+                      className="folder-title"
+                      title={`${displayTitle} (${folder.id} · ${folder.volunteer})`}
+                    >
+                      {displayTitle}
+                    </span>
                     {isNew && (
                       <span className="badge-new" aria-label="미열람 접수">
                         NEW
@@ -118,25 +147,23 @@ export function IntakeFoldersTable({
                   ) : urgentCount > 0 ? (
                     <span className="chip chip-urgent">{urgentCount}통</span>
                   ) : (
-                    <span className="chip chip-done">우선 검토 완료</span>
+                    <span className="chip chip-zero">0</span>
                   )}
                 </td>
 
-                {/* 4. 일반 */}
+                {/* 4. 일반 (피그마: 분석 중이거나 등록 완료면 '—', 그 외 숫자) */}
                 <td className="col-normal">
                   <span className="cell-count">
-                    {isAnalyzing && normalCount === 0
+                    {isAnalyzing || (isCompleted && normalCount === 0)
                       ? "—"
-                      : `${normalCount}통`}
+                      : normalCount}
                   </span>
                 </td>
 
-                {/* 5. 자동 폐기 */}
+                {/* 5. 자동 폐기 (피그마: 분석 중이면 '—', 그 외 숫자) */}
                 <td className="col-discard">
                   <span className="cell-count">
-                    {isAnalyzing && discardCount === 0
-                      ? "—"
-                      : `${discardCount}통`}
+                    {isAnalyzing ? "—" : discardCount}
                   </span>
                 </td>
 
@@ -193,9 +220,9 @@ export function IntakeFoldersTable({
                       xmlns="http://www.w3.org/2000/svg"
                     >
                       <path
-                        d="M6 3.5L10.5 8L6 12.5"
-                        stroke="#8C877D"
-                        strokeWidth="1.5"
+                        d="M6 3.3335L10.6667 8.00016L6 12.6668"
+                        stroke="#A8A49A"
+                        strokeWidth="1.33333"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />

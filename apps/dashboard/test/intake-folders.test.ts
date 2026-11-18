@@ -18,6 +18,7 @@ import {
   intakeMetrics,
   calculateIntakeKPIs,
 } from "../src/features/incoming-letters/folders";
+import { formatFolderDisplayTitle } from "../src/features/incoming-letters/IntakeFoldersTable";
 import {
   selectMailbox,
   inMailbox,
@@ -271,7 +272,7 @@ test("empty legacy folders remain visible, totals are unfiltered and selectors n
 });
 
 test("W-02 intake KPIs and folder summary calculate urgent, normal, discard counts and D-day deadline sort correctly", () => {
-  const { s, seoul, daegu } = uploaded();
+  let { s, seoul, daegu } = uploaded();
   // seoul 편지 0: risk (우선 검토)
   s.letters.find((l) => l.id === "SEOUL-0")!.analysis.kind = "risk";
   // seoul 편지 1: unreadable (우선 검토)
@@ -305,9 +306,51 @@ test("W-02 intake KPIs and folder summary calculate urgent, normal, discard coun
   const sortedIds = sorted.map((x) => x.folder.id);
   assert.ok(sortedIds.indexOf(seoul.id) < sortedIds.indexOf(daegu.id));
 
+  // 같은 D-day일 때 우선 검토 많은 순 정렬 검증
+  // 새로운 폴더 busan을 추가하고 seoul과 동일한 D-day(7일)를 부여하되, urgentCount를 0으로 설정
+  s = applyCommand(
+    s,
+    { type: "uploadBatch", input: input("부산", "합성 봉사자 C", 2, "BUSAN") },
+    1000,
+  );
+  const busan = s.folders[0];
+  // busan의 편지는 모두 normal (urgent = 0)
+  for (const l of s.letters.filter((l) => l.folderId === busan.id)) {
+    l.analysis.kind = "normal";
+  }
+  const busanSummary = summarizeFolder(busan, s.letters, [], s.now);
+  assert.equal(busanSummary.urgentCount, 0);
+  assert.equal(busanSummary.daysLeft, 7);
+  assert.equal(seoulSummary.daysLeft, 7);
+
+  // 둘 다 D-7이지만 seoul(urgentCount=2)이 busan(urgentCount=0)보다 앞에 와야 함 (우선 검토 많은 순)
+  const tiedSorted = selectIntakeFolders(s, "all", { sort: "deadline" });
+  const tiedIds = tiedSorted.map((x) => x.folder.id);
+  assert.ok(tiedIds.indexOf(seoul.id) < tiedIds.indexOf(busan.id));
+
   // KPI 집계 확인
   const kpis = calculateIntakeKPIs(s.letters);
   assert.ok(kpis.urgent.total >= 2);
   assert.ok(kpis.normal.total >= 2);
   assert.ok(kpis.discard.total >= 1);
+});
+
+test("formatFolderDisplayTitle formats date, weekday, time and region matching Figma specification", () => {
+  const title1 = formatFolderDisplayTitle("2026-11-05T14:00:00.000Z", "광주");
+  assert.ok(title1.includes("광주"));
+  assert.ok(title1.includes("."));
+  // 11월 5일, 2자리 연도, 괄호 요일 포함 확인
+  assert.match(
+    title1,
+    /^\d{2}\.\d{2}\.\d{2}\.\([일월화수목금토]\)\.\d{2}:\d{2}\.광주$/,
+  );
+
+  const title2 = formatFolderDisplayTitle("2026-11-12T13:30:00.000Z", "대구");
+  assert.match(
+    title2,
+    /^\d{2}\.\d{2}\.\d{2}\.\([일월화수목금토]\)\.\d{2}:\d{2}\.대구$/,
+  );
+
+  // 잘못된 날짜인 경우 fallback
+  assert.equal(formatFolderDisplayTitle("invalid-date", "서울"), "서울 접수");
 });
