@@ -1,4 +1,5 @@
 import { apiMode } from "../prototype/api-mode";
+import { shortCode } from "../../shared/code";
 import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
@@ -232,7 +233,7 @@ export function ReplyReviewPage({
                       key={r.id}
                       href={"#/" + replyMailboxPath("intake", r.id)}
                     >
-                      {r.id + " · v" + r.version}
+                      {shortCode(r.id) + " · v" + r.version}
                     </a>
                   ))}
                 </>
@@ -402,13 +403,13 @@ export function ReplyReviewPage({
                         )}
                       </td>
                       <td>
-                        <strong>{r.letterId}</strong>
+                        <strong>{shortCode(r.letterId)}</strong>
                         {r.version > (state.inbox.replyVersions[r.id] ?? 0) && (
                           <small>
                             {r.version > 1 ? "새 수정본" : "새 답장 접수"}
                           </small>
                         )}
-                        <small>{r.id + " · v" + r.version}</small>
+                        <small>{shortCode(r.id) + " · v" + r.version}</small>
                       </td>
                       <td>{r.postmanId}</td>
                       <td>{dateLabel(r.submittedAt)}</td>

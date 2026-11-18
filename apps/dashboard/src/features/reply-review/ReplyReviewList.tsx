@@ -1,4 +1,5 @@
 import type { Reply } from "../prototype/model";
+import { shortCode } from "../../shared/code";
 import { canQuickReply } from "../prototype/review-routing";
 import {
   ReviewMetricCards,
@@ -71,7 +72,10 @@ export function ReplyReviewList({
           {
             label: "통과 추천",
             count: replies.filter(
-              (r) => r.recommendation === "pass" && !unreadableReply(r),
+              (r) =>
+                r.status === "review" &&
+                r.recommendation === "pass" &&
+                !unreadableReply(r),
             ).length,
             hint: "확인 후 통과",
           },
@@ -154,7 +158,7 @@ export function ReplyReviewList({
                         onOpen(r.id);
                       }}
                     >
-                      #{r.letterId}
+                      #{shortCode(r.letterId)}
                     </button>
                   </td>
                   <td>{r.postmanId}</td>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { shortCode } from "../../shared/code";
 import type { Letter, Reply, ReviewConfirmation } from "./model";
 import { usePrototype, useTask } from "./PrototypeContext";
 import {
@@ -189,7 +190,9 @@ export function QuickReviewCards({
                     )
                   }
                 />
-                <strong>{isLetter(item) ? item.id : item.letterId}</strong>
+                <strong>
+                  {shortCode(isLetter(item) ? item.id : item.letterId)}
+                </strong>
               </label>
               <Badge tone="success">
                 AI {isLetter(item) ? "일반 편지 추천" : "통과 추천"}
@@ -197,12 +200,12 @@ export function QuickReviewCards({
             </div>
             <p className="muted">
               {isLetter(item)
-                ? item.category + " · " + item.folderId
+                ? item.category + " · " + shortCode(item.folderId)
                 : item.postmanId +
                   " · " +
                   dateLabel(item.submittedAt) +
                   " · " +
-                  item.id +
+                  shortCode(item.id) +
                   " v" +
                   item.version}
             </p>

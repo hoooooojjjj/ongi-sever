@@ -1,4 +1,5 @@
 import { apiMode } from "../prototype/api-mode";
+import { shortCode } from "../../shared/code";
 import { useState } from "react";
 import type { BatchReceipt, LetterDraft, Page } from "../prototype/model";
 import { createLetterDraft } from "../prototype/model";
@@ -89,11 +90,11 @@ export function VolunteerPage({ name }: { name: string }) {
           </p>
           {latest && (
             <>
-              <Badge>{latest.id}</Badge>
+              <Badge>{shortCode(latest.id)}</Badge>
               <p>
                 {latest.region} · {dateLabel(latest.collectedAt)}
               </p>
-              <p>{complete.letterIds.join(", ")}</p>
+              <p>{complete.letterIds.map(shortCode).join(", ")}</p>
             </>
           )}
           <Button

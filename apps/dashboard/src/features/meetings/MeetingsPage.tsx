@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { shortCode } from "../../shared/code";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { meetingActions } from "../prototype/model";
 import type { MeetingAction, MeetingDecision } from "../prototype/model";
@@ -254,7 +255,7 @@ export function MeetingsPage() {
                   {agenda.map((l, i) => (
                     <tr key={l.id}>
                       <td>{i + 1}</td>
-                      <td>{l.id}</td>
+                      <td>{shortCode(l.id)}</td>
                       <td>
                         {l.region}
                         <small>{dateLabel(l.receivedAt)}</small>

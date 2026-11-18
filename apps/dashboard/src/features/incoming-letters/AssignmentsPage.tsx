@@ -1,4 +1,5 @@
 import { navigate } from "../../app/router";
+import { shortCode } from "../../shared/code";
 import { usePrototype } from "../prototype/PrototypeContext";
 import { statusLabels } from "../prototype/model";
 import {
@@ -70,7 +71,7 @@ export function AssignmentsPage() {
               return (
                 <tr key={l.id}>
                   <td>
-                    <strong>{l.id}</strong>
+                    <strong>{shortCode(l.id)}</strong>
                   </td>
                   <td>
                     <Badge>
@@ -96,7 +97,9 @@ export function AssignmentsPage() {
                     {replies.length
                       ? replies.map((r) => (
                           <p key={r.id}>
-                            <a href={"#/staff/replies/" + r.id}>{r.id}</a>
+                            <a href={"#/staff/replies/" + r.id}>
+                              {shortCode(r.id)}
+                            </a>
                             {" · v" +
                               r.version +
                               " · " +

@@ -146,6 +146,7 @@
 - [apps/dashboard/src/main.tsx](../../apps/dashboard/src/main.tsx)
 - [apps/dashboard/src/shared/api/client.ts](../../apps/dashboard/src/shared/api/client.ts)
 - [apps/dashboard/src/shared/api/url.ts](../../apps/dashboard/src/shared/api/url.ts)
+- [apps/dashboard/src/shared/code.ts](../../apps/dashboard/src/shared/code.ts)
 - [apps/dashboard/src/shared/ui/AdvancedFilters.tsx](../../apps/dashboard/src/shared/ui/AdvancedFilters.tsx)
 - [apps/dashboard/src/shared/ui/AnalysisOverview.tsx](../../apps/dashboard/src/shared/ui/AnalysisOverview.tsx)
 - [apps/dashboard/src/shared/ui/DocumentViewer.tsx](../../apps/dashboard/src/shared/ui/DocumentViewer.tsx)

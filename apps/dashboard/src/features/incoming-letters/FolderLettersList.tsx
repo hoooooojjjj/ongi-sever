@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { shortCode } from "../../shared/code";
 import type { Folder, Letter } from "../prototype/model";
 import { isLetterUrgent, isLetterDiscarded, summarizeFolder } from "./folders";
 import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
@@ -506,7 +507,7 @@ export function FolderLettersList({
 
                   {/* 2. 코드 */}
                   <td className="td-code">
-                    <strong>#{l.id}</strong>
+                    <strong>#{shortCode(l.id)}</strong>
                   </td>
 
                   {/* 3. 카테고리 */}

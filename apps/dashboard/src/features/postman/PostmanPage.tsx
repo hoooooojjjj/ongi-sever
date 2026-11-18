@@ -1,4 +1,5 @@
 import { apiMode } from "../prototype/api-mode";
+import { shortCode } from "../../shared/code";
 import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { useState } from "react";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
@@ -6,7 +7,6 @@ import { guidelineItems } from "../prototype/fixtures";
 import {
   availableLetters,
   canReadAssignedLetter,
-  categories,
   statusLabels,
   waitingDays,
 } from "../prototype/model";
@@ -47,8 +47,12 @@ export function PostmanPage({ account }: { account: string }) {
   const pages = drafts[`${account}/${upload}`] ?? [];
   const savePages = (pages: Page[]) =>
     save({ ...drafts, [`${account}/${upload}`]: pages });
-  const available = availableLetters(state, account)
-    .filter((l) => !category || l.category === category)
+  const availableForAccount = availableLetters(state, account);
+  const categoryOptions = [
+    ...new Set(availableForAccount.flatMap((l) => l.keywords ?? [l.category])),
+  ].sort();
+  const available = availableForAccount
+    .filter((l) => !category || (l.keywords ?? [l.category]).includes(category))
     .sort((a, b) =>
       sort === "old"
         ? a.receivedAt.localeCompare(b.receivedAt)
@@ -119,7 +123,7 @@ export function PostmanPage({ account }: { account: string }) {
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="">전체</option>
-              {categories.map((c) => (
+              {categoryOptions.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </Select>
@@ -138,7 +142,7 @@ export function PostmanPage({ account }: { account: string }) {
           {available.map((l) => (
             <Card key={l.id}>
               <div className="row between">
-                <strong>{l.id}</strong>
+                <strong>{shortCode(l.id)}</strong>
                 <Badge>{l.category}</Badge>
               </div>
               <p className="muted">
@@ -170,7 +174,7 @@ export function PostmanPage({ account }: { account: string }) {
                 className={l.status === "revision" ? "highlight" : ""}
               >
                 <div className="row between">
-                  <strong>{l.id}</strong>
+                  <strong>{shortCode(l.id)}</strong>
                   <Badge tone={l.status === "revision" ? "warning" : "neutral"}>
                     {statusLabels[l.status]}
                   </Badge>

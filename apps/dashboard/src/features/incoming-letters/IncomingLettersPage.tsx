@@ -1,4 +1,5 @@
 import { apiMode } from "../prototype/api-mode";
+import { shortCode } from "../../shared/code";
 import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
@@ -735,14 +736,14 @@ export function IncomingLettersPage({
                       )}
                     </td>
                     <td>
-                      <strong>{l.id}</strong>
+                      <strong>{shortCode(l.id)}</strong>
                       {!state.inbox.folderIds.includes(l.folderId) && (
                         <small>새 접수</small>
                       )}
                     </td>
                     <td>
                       {dateLabel(l.receivedAt)}
-                      <small>{l.folderId}</small>
+                      <small>{shortCode(l.folderId)}</small>
                     </td>
                     <td>{l.category}</td>
                     <td>
@@ -828,12 +829,12 @@ export function IncomingLettersPage({
                   {kpi.discard.letters.map((letter) => (
                     <tr key={letter.id}>
                       <td>
-                        <strong>{letter.id}</strong>
+                        <strong>{shortCode(letter.id)}</strong>
                       </td>
                       <td>
                         {dateLabel(letter.receivedAt)}
                         <small>
-                          {letter.region} · {letter.folderId}
+                          {letter.region} · {shortCode(letter.folderId)}
                         </small>
                       </td>
                       <td>
