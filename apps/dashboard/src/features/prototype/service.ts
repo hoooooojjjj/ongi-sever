@@ -18,6 +18,7 @@ export interface ClassifyLetterInput {
   ids: string[];
   decision: "normal" | "risk" | "discard" | "hold";
   category?: Category;
+  keywords?: string[];
   memo?: string;
   riskSignal?: string;
   manualReview?: boolean;

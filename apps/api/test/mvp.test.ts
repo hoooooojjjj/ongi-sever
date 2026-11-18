@@ -346,6 +346,7 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
           {
             result: {
               text: "첫째",
+              keywords: ["학교", "관계", "진로"],
               quality: "needs_review",
               warnings: [],
               uncertain: [],
@@ -354,6 +355,7 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
           {
             result: {
               text: "둘째",
+              keywords: ["관계", "가족", "고민"],
               quality: "unverified",
               warnings: [],
               uncertain: [],
@@ -372,6 +374,13 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
     const view = await f.service.snapshot();
     assert.equal(create, 1);
     assert.equal(view.state.letters[0].text, "첫째\n\n둘째");
+    assert.deepEqual(view.state.letters[0].keywords, [
+      "학교",
+      "관계",
+      "진로",
+      "가족",
+      "고민",
+    ]);
     assert.deepEqual(
       view.documents[0].pages.map((p) => p.id),
       [first.assetId, second.assetId],

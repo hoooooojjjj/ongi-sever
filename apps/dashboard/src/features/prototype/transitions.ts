@@ -264,6 +264,17 @@ export function applyCommand(
           );
         }
         l.category = category;
+        if (command.keywords) {
+          const before = l.keywords ?? [];
+          if (JSON.stringify(before) !== JSON.stringify(command.keywords))
+            l.history.push({
+              at: s.now,
+              actor: "시연 직원",
+              action: "카테고리 수정",
+              note: JSON.stringify({ before, after: command.keywords }),
+            });
+          l.keywords = command.keywords;
+        }
         l.memo = command.memo ?? l.memo;
         l.riskSignal = command.riskSignal ?? l.riskSignal;
         delete l.reviewResumedAt;

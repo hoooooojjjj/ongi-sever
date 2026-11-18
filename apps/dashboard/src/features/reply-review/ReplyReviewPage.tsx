@@ -48,6 +48,8 @@ import {
 } from "./mailboxes";
 import type { ReplyMailboxId } from "./mailboxes";
 import { useIntake } from "../prototype/useIntake";
+import { ReplyReviewList } from "./ReplyReviewList";
+import { ReplyReviewDetail } from "./ReplyReviewDetail";
 export function ReplyReviewPage({
   replyId,
   mailbox = "intake",
@@ -91,9 +93,22 @@ export function ReplyReviewPage({
   const quickCount = matching.filter(canQuickReply).length;
   const replies =
     mailbox === "review"
-      ? matching.filter((r) =>
-          reviewMode === "quick" ? canQuickReply(r) : !canQuickReply(r),
-        )
+      ? selectReplies(state.replies, "intake", { sort })
+          .filter((r) => r.status === "review" || r.status === "shipping")
+          .sort((a, b) => {
+            const rank = (r: Reply) =>
+              r.status === "shipping"
+                ? 4
+                : r.recommendation === "unreadable" ||
+                    ["failed", "unreadable"].includes(r.processing.ocrStatus)
+                  ? 0
+                  : r.recommendation === "rewrite"
+                    ? 1
+                    : r.recommendation === "pass"
+                      ? 2
+                      : 3;
+            return rank(a) - rank(b);
+          })
       : matching;
   const reply = state.replies.find((r) => r.id === replyId);
   const navigation =
@@ -135,10 +150,23 @@ export function ReplyReviewPage({
     );
   if (reply)
     return (
-      <ReplyDetail
+      <ReplyReviewDetail
         key={reply.id + "/" + reply.version}
         reply={reply}
         letter={state.letters.find((l) => l.id === reply.letterId)!}
+        onProcessed={() => {
+          const candidates = selectReplies(state.replies, "review", {
+            sort: "priority",
+          }).filter((r) => r.id !== reply.id);
+          const nextReply =
+            candidates.find((r) => r.recommendation !== "pass") ??
+            candidates[0];
+          navigate(
+            nextReply
+              ? replyMailboxPath(mailbox, nextReply.id)
+              : replyMailboxPath(mailbox),
+          );
+        }}
         onBack={() => {
           if (mailbox === "review")
             setReviewMode(canQuickReply(reply) ? "quick" : "detailed");
@@ -158,269 +186,292 @@ export function ReplyReviewPage({
     );
   return (
     <>
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">답장 접수·검수 / {box.label}</p>
-          <h1>{box.label}</h1>
-          <p className="muted">{box.description}</p>
-        </div>
-        {mailbox === "intake" && (
-          <div>
-            <small>미확인 답장·수정본 {intake.unseen}통</small>
+      {mailbox === "review" && (
+        <ReplyReviewList
+          replies={replies}
+          selected={ids}
+          onSelect={setSelected}
+          onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
+          onBulk={openBulk}
+          sort={sort}
+          onSort={setSort}
+        />
+      )}
+      {Boolean(mailbox !== "review") && (
+        <>
+          <header className="page-heading">
+            <div>
+              <p className="eyebrow">답장 접수·검수 / {box.label}</p>
+              <h1>{box.label}</h1>
+              <p className="muted">{box.description}</p>
+            </div>
+            {mailbox === "intake" && (
+              <div>
+                <small>미확인 답장·수정본 {intake.unseen}통</small>
+                <Button
+                  disabled={intake.busy}
+                  onClick={() => {
+                    void intake.load();
+                  }}
+                >
+                  새 답장 불러오기
+                </Button>
+              </div>
+            )}
+          </header>
+          <TaskFeedback {...task} />
+          <TaskFeedback {...intake} message="" />
+          {intake.message && (
+            <div className="notice" role="status">
+              {intake.replies.length ? (
+                <>
+                  새 답장·수정본 {intake.replies.length}통을 확인했습니다.{" "}
+                  {intake.replies.map((r) => (
+                    <a
+                      className="intake-link"
+                      key={r.id}
+                      href={"#/" + replyMailboxPath("intake", r.id)}
+                    >
+                      {r.id + " · v" + r.version}
+                    </a>
+                  ))}
+                </>
+              ) : (
+                "새 답장이나 수정본이 없습니다. 기존 목록은 유지됩니다."
+              )}
+            </div>
+          )}
+          {mailbox === "review" ? (
+            <ReviewModeTabs
+              value={reviewMode}
+              onChange={setReviewMode}
+              quick={quickCount}
+              detailed={matching.length - quickCount}
+            />
+          ) : (
+            <Stats items={replyMetrics(state.replies, mailbox)} />
+          )}
+          <div className="toolbar">
+            <Field label="답장 검색">
+              <input
+                type="search"
+                placeholder="원 편지·답장 코드 또는 우체부"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </Field>
+            {mailbox !== "records" && (
+              <Select
+                label="답장 상태"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="">답장 상태 전체</option>
+                <option value="processing">OCR·AI 검수 대기·진행</option>
+                <option value="direct">직원 직접 확인 필요</option>
+                <option value="ready">AI 검수 완료 · 직원 대기</option>
+                <option value="review">직원 검수 미확정</option>
+                <option value="revision">수정 요청</option>
+                <option value="rejected">반려</option>
+                <option value="shipping">검수 통과 · 발송 대기</option>
+              </Select>
+            )}
+            <Select
+              label="답장 정렬"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+            >
+              <option value="priority">우선 검수 순</option>
+              <option value="recent">최근 제출 순</option>
+              <option value="oldest">오래 기다린 순</option>
+            </Select>
+          </div>
+          <AdvancedFilters active={[filter, ocr, ai].filter(Boolean).length}>
+            <Select
+              label="AI 답장 검수 결과"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">결과 전체</option>
+              {(["unreadable", "rewrite", "pass", "analyzing"] as const).map(
+                (k) => (
+                  <option key={k} value={k}>
+                    {analysisLabels[k]}
+                  </option>
+                ),
+              )}
+            </Select>
+            <Select
+              label="답장 OCR 상태"
+              value={ocr}
+              onChange={(e) => setOcr(e.target.value)}
+            >
+              <option value="">OCR 전체</option>
+              {Object.entries(ocrLabels).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="AI 답장 검수 상태"
+              value={ai}
+              onChange={(e) => setAi(e.target.value)}
+            >
+              <option value="">AI 검수 전체</option>
+              {Object.entries(aiLabels).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label
+                    .replace("분석", "답장 검수")
+                    .replace("판단", "답장 검수")}
+                </option>
+              ))}
+            </Select>
             <Button
-              disabled={intake.busy}
               onClick={() => {
-                void intake.load();
+                setSearch("");
+                setFilter("");
+                setStatus("");
+                setOcr("");
+                setAi("");
               }}
             >
-              새 답장 불러오기
+              필터 초기화
             </Button>
-          </div>
-        )}
-      </header>
-      <TaskFeedback {...task} />
-      <TaskFeedback {...intake} message="" />
-      {intake.message && (
-        <div className="notice" role="status">
-          {intake.replies.length ? (
-            <>
-              새 답장·수정본 {intake.replies.length}통을 확인했습니다.{" "}
-              {intake.replies.map((r) => (
-                <a
-                  className="intake-link"
-                  key={r.id}
-                  href={"#/" + replyMailboxPath("intake", r.id)}
-                >
-                  {r.id + " · v" + r.version}
-                </a>
-              ))}
-            </>
+          </AdvancedFilters>
+          {!!ids.length && (
+            <div className="selection-bar">
+              <strong>{ids.length}통 선택됨</strong>
+              <Button variant="primary" onClick={openBulk}>
+                통과 추천 일괄 통과
+              </Button>
+            </div>
+          )}
+          {mailbox === "review" && reviewMode === "quick" ? (
+            <QuickReviewCards
+              target="reply"
+              items={replies}
+              onDetail={(id) => navigate(replyMailboxPath(mailbox, id))}
+              onDetailed={() => setReviewMode("detailed")}
+            />
           ) : (
-            "새 답장이나 수정본이 없습니다. 기존 목록은 유지됩니다."
-          )}
-        </div>
-      )}
-      {mailbox === "review" ? (
-        <ReviewModeTabs
-          value={reviewMode}
-          onChange={setReviewMode}
-          quick={quickCount}
-          detailed={matching.length - quickCount}
-        />
-      ) : (
-        <Stats items={replyMetrics(state.replies, mailbox)} />
-      )}
-      <div className="toolbar">
-        <Field label="답장 검색">
-          <input
-            type="search"
-            placeholder="원 편지·답장 코드 또는 우체부"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </Field>
-        {mailbox !== "records" && (
-          <Select
-            label="답장 상태"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="">답장 상태 전체</option>
-            <option value="processing">OCR·AI 검수 대기·진행</option>
-            <option value="direct">직원 직접 확인 필요</option>
-            <option value="ready">AI 검수 완료 · 직원 대기</option>
-            <option value="review">직원 검수 미확정</option>
-            <option value="revision">수정 요청</option>
-            <option value="rejected">반려</option>
-            <option value="shipping">검수 통과 · 발송 대기</option>
-          </Select>
-        )}
-        <Select
-          label="답장 정렬"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="priority">우선 검수 순</option>
-          <option value="recent">최근 제출 순</option>
-          <option value="oldest">오래 기다린 순</option>
-        </Select>
-      </div>
-      <AdvancedFilters active={[filter, ocr, ai].filter(Boolean).length}>
-        <Select
-          label="AI 답장 검수 결과"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          <option value="">결과 전체</option>
-          {(["unreadable", "rewrite", "pass", "analyzing"] as const).map(
-            (k) => (
-              <option key={k} value={k}>
-                {analysisLabels[k]}
-              </option>
-            ),
-          )}
-        </Select>
-        <Select
-          label="답장 OCR 상태"
-          value={ocr}
-          onChange={(e) => setOcr(e.target.value)}
-        >
-          <option value="">OCR 전체</option>
-          {Object.entries(ocrLabels).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="AI 답장 검수 상태"
-          value={ai}
-          onChange={(e) => setAi(e.target.value)}
-        >
-          <option value="">AI 검수 전체</option>
-          {Object.entries(aiLabels).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label.replace("분석", "답장 검수").replace("판단", "답장 검수")}
-            </option>
-          ))}
-        </Select>
-        <Button
-          onClick={() => {
-            setSearch("");
-            setFilter("");
-            setStatus("");
-            setOcr("");
-            setAi("");
-          }}
-        >
-          필터 초기화
-        </Button>
-      </AdvancedFilters>
-      {!!ids.length && (
-        <div className="selection-bar">
-          <strong>{ids.length}통 선택됨</strong>
-          <Button variant="primary" onClick={openBulk}>
-            통과 추천 일괄 통과
-          </Button>
-        </div>
-      )}
-      {mailbox === "review" && reviewMode === "quick" ? (
-        <QuickReviewCards
-          target="reply"
-          items={replies}
-          onDetail={(id) => navigate(replyMailboxPath(mailbox, id))}
-          onDetailed={() => setReviewMode("detailed")}
-        />
-      ) : (
-        <div className="table-wrap">
-          <table className="workflow-table">
-            <thead>
-              <tr>
-                <th className="selection-column">
-                  <input
-                    aria-label="통과 추천 전체 선택"
-                    type="checkbox"
-                    checked={
-                      !!selectable.length && ids.length === selectable.length
-                    }
-                    onChange={(e) =>
-                      setSelected(
-                        e.target.checked ? selectable.map((r) => r.id) : [],
-                      )
-                    }
-                  />
-                </th>
-                <th>원 고민 편지 코드</th>
-                <th>우체부</th>
-                <th>답장 제출일</th>
-                <th>AI 답장 검수</th>
-                <th>직원 최종 결정</th>
-                <th>상세 보기</th>
-              </tr>
-            </thead>
-            <tbody>
-              {replies.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    {canQuickReply(r) && (
+            <div className="table-wrap">
+              <table className="workflow-table">
+                <thead>
+                  <tr>
+                    <th className="selection-column">
                       <input
-                        aria-label={r.id + " 선택"}
+                        aria-label="통과 추천 전체 선택"
                         type="checkbox"
-                        checked={ids.includes(r.id)}
+                        checked={
+                          !!selectable.length &&
+                          ids.length === selectable.length
+                        }
                         onChange={(e) =>
                           setSelected(
-                            e.target.checked
-                              ? [...selected, r.id]
-                              : selected.filter((id) => id !== r.id),
+                            e.target.checked ? selectable.map((r) => r.id) : [],
                           )
                         }
                       />
-                    )}
-                  </td>
-                  <td>
-                    <strong>{r.letterId}</strong>
-                    {r.version > (state.inbox.replyVersions[r.id] ?? 0) && (
-                      <small>
-                        {r.version > 1 ? "새 수정본" : "새 답장 접수"}
-                      </small>
-                    )}
-                    <small>{r.id + " · v" + r.version}</small>
-                  </td>
-                  <td>{r.postmanId}</td>
-                  <td>{dateLabel(r.submittedAt)}</td>
-                  <td>
-                    <AnalysisOverview
-                      job={r.processing}
-                      purpose="답장 검수"
-                      result={analysisLabels[r.recommendation]}
-                      attention={["unreadable", "rewrite"].includes(
-                        r.recommendation,
-                      )}
-                    />
-                    {mailbox === "review" && reviewMode === "detailed" && (
-                      <small>{quickReplyReasons(r).join(" · ")}</small>
-                    )}
-                  </td>
-                  <td>
-                    <Badge
-                      tone={
-                        r.status === "shipping"
-                          ? "success"
-                          : r.status === "review"
-                            ? "neutral"
-                            : "warning"
-                      }
-                    >
-                      {r.status === "review"
-                        ? "직원 검수 미확정"
-                        : r.status === "shipping"
-                          ? "직원 통과 · 발송 대기"
-                          : statusLabels[r.status]}
-                    </Badge>
-                    {mailbox === "feedback" && (
-                      <small className="cell-note">
-                        {feedbackDecisions(r)
-                          .map(
-                            (v) =>
-                              "v" + v.version + " " + statusLabels[v.status],
-                          )
-                          .join(" · ")}
-                      </small>
-                    )}
-                  </td>
-                  <td>
-                    <Button
-                      onClick={() => navigate(replyMailboxPath(mailbox, r.id))}
-                    >
-                      검수 상세
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!replies.length && <Empty>조건에 맞는 답장이 없습니다.</Empty>}
-        </div>
+                    </th>
+                    <th>원 고민 편지 코드</th>
+                    <th>우체부</th>
+                    <th>답장 제출일</th>
+                    <th>AI 답장 검수</th>
+                    <th>직원 최종 결정</th>
+                    <th>상세 보기</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {replies.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        {canQuickReply(r) && (
+                          <input
+                            aria-label={r.id + " 선택"}
+                            type="checkbox"
+                            checked={ids.includes(r.id)}
+                            onChange={(e) =>
+                              setSelected(
+                                e.target.checked
+                                  ? [...selected, r.id]
+                                  : selected.filter((id) => id !== r.id),
+                              )
+                            }
+                          />
+                        )}
+                      </td>
+                      <td>
+                        <strong>{r.letterId}</strong>
+                        {r.version > (state.inbox.replyVersions[r.id] ?? 0) && (
+                          <small>
+                            {r.version > 1 ? "새 수정본" : "새 답장 접수"}
+                          </small>
+                        )}
+                        <small>{r.id + " · v" + r.version}</small>
+                      </td>
+                      <td>{r.postmanId}</td>
+                      <td>{dateLabel(r.submittedAt)}</td>
+                      <td>
+                        <AnalysisOverview
+                          job={r.processing}
+                          purpose="답장 검수"
+                          result={analysisLabels[r.recommendation]}
+                          attention={["unreadable", "rewrite"].includes(
+                            r.recommendation,
+                          )}
+                        />
+                        {mailbox === "review" && reviewMode === "detailed" && (
+                          <small>{quickReplyReasons(r).join(" · ")}</small>
+                        )}
+                      </td>
+                      <td>
+                        <Badge
+                          tone={
+                            r.status === "shipping"
+                              ? "success"
+                              : r.status === "review"
+                                ? "neutral"
+                                : "warning"
+                          }
+                        >
+                          {r.status === "review"
+                            ? "직원 검수 미확정"
+                            : r.status === "shipping"
+                              ? "직원 통과 · 발송 대기"
+                              : statusLabels[r.status]}
+                        </Badge>
+                        {mailbox === "feedback" && (
+                          <small className="cell-note">
+                            {feedbackDecisions(r)
+                              .map(
+                                (v) =>
+                                  "v" +
+                                  v.version +
+                                  " " +
+                                  statusLabels[v.status],
+                              )
+                              .join(" · ")}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <Button
+                          onClick={() =>
+                            navigate(replyMailboxPath(mailbox, r.id))
+                          }
+                        >
+                          검수 상세
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!replies.length && <Empty>조건에 맞는 답장이 없습니다.</Empty>}
+            </div>
+          )}
+        </>
       )}
       {bulk && (
         <Modal
@@ -487,7 +538,7 @@ export function ReplyReviewPage({
     </>
   );
 }
-function ReplyDetail({
+export function LegacyReplyDetail({
   reply: r,
   letter: l,
   onBack,

@@ -1394,6 +1394,7 @@ export interface operations {
                 decision: "normal" | "risk" | "discard" | "hold";
                 holdReason?: string;
                 ids: string[];
+                keywords?: string[];
                 manualReview?: boolean;
                 /** @default  */
                 memo: string;
@@ -1933,7 +1934,7 @@ export interface operations {
               result?: {
                 /** @enum {string} */
                 coordinateSpace?: "processed_image_pixels";
-                /** @description AI가 추출한 주제 키워드 (최대 2개) */
+                /** @description AI가 추출한 주제 키워드 (최대 5개) */
                 keywords?: string[];
                 promptVersion?: string;
                 /** @enum {string} */
@@ -2042,7 +2043,7 @@ export interface operations {
             imageInfo: {
               [key: string]: unknown;
             };
-            /** @description AI가 추출한 주제 키워드 (최대 2개) */
+            /** @description AI가 추출한 주제 키워드 (최대 5개) */
             keywords?: string[];
             promptVersion?: string;
             /** @enum {string} */

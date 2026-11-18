@@ -57,6 +57,7 @@ import {
 } from "./folders";
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
 import { FolderLettersList } from "./FolderLettersList";
+import { LetterReviewDetail } from "./LetterReviewDetail";
 export function IncomingLettersPage({
   folderId,
   letterId,
@@ -88,6 +89,7 @@ export function IncomingLettersPage({
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
   const [bulkReviewed, setBulkReviewed] = useState(false);
   const [bulkIds, setBulkIds] = useState<string[]>([]);
+  const [folderNavigation, setFolderNavigation] = useState<string[]>([]);
   const [showDiscardLog, setShowDiscardLog] = useState(false);
   const [bulkProofs, setBulkProofs] = useState<
     Record<string, ReviewConfirmation>
@@ -153,7 +155,13 @@ export function IncomingLettersPage({
     folder && summarizeFolder(folder, state.letters, state.inbox.folderIds);
   const l = folderLetters.find((l) => l.id === letterId);
   const navigation =
-    l && !filtered.some((x) => x.id === l.id) ? matching : filtered;
+    folderId && folderNavigation.includes(letterId ?? "")
+      ? folderNavigation.flatMap(
+          (id) => folderLetters.find((item) => item.id === id) ?? [],
+        )
+      : l && !filtered.some((x) => x.id === l.id)
+        ? matching
+        : filtered;
   const selectables = filtered.filter(
     (l) => pending(l) && l.processing.aiStatus === "completed",
   );
@@ -226,7 +234,7 @@ export function IncomingLettersPage({
     );
   if (l)
     return (
-      <LetterDetail
+      <LetterReviewDetail
         key={l.id}
         letter={l}
         next={(offset) => {
@@ -256,7 +264,8 @@ export function IncomingLettersPage({
           navigate(mailboxPath(mailbox));
           setSearch("");
         }}
-        onOpenLetter={(id) => {
+        onOpenLetter={(id, ids) => {
+          setFolderNavigation(ids);
           navigate(mailboxPath(mailbox, folder.id, id));
         }}
       />
@@ -933,7 +942,7 @@ export function IncomingLettersPage({
     </>
   );
 }
-function LetterDetail({
+export function LegacyLetterDetail({
   letter: l,
   next,
   canPrevious,
@@ -955,6 +964,8 @@ function LetterDetail({
     if (l.status === "held") setMemo(l.memo);
   }, [l.status, l.memo]);
   const [risk, setRisk] = useState(l.riskSignal);
+  const [keywords, setKeywords] = useState<string[]>(l.keywords ?? []);
+  const [keywordInput, setKeywordInput] = useState("");
   const [decision, setDecision] = useState<"normal" | "risk" | "discard" | "">(
     "",
   );
@@ -963,8 +974,9 @@ function LetterDetail({
   const [holdReason, setHoldReason] = useState("");
   const unreadable =
     l.processing.ocrStatus === "unreadable" ||
-    l.processing.ocrStatus === "failed";
-  const direct = l.processing.aiStatus !== "completed";
+    l.processing.ocrStatus === "failed" ||
+    l.analysis.kind === "unreadable";
+  const direct = unreadable || l.processing.aiStatus !== "completed";
   const [manualReview, setManualReview] = useState(false);
   async function classify(value: "normal" | "risk" | "discard" | "hold") {
     if (
@@ -972,6 +984,7 @@ function LetterDetail({
         data.classify({
           ids: [l.id],
           decision: value,
+          keywords,
           memo,
           riskSignal: risk,
           manualReview,
@@ -981,13 +994,21 @@ function LetterDetail({
     ) {
       setConfirm(false);
       setHolding(false);
+      if (canNext) next(1);
+      else onBack();
     }
   }
   return (
-    <>
+    <div className="letter-detail">
+      <nav className="folder-breadcrumb">
+        <button className="breadcrumb-link" onClick={onBack}>
+          고민 편지 분류 · 폴더 편지 목록
+        </button>
+        <span> › </span>
+        <span>{l.id}</span>
+      </nav>
       <header className="page-heading">
         <div>
-          <Button onClick={onBack}>← 폴더 편지 목록</Button>
           <h1>{l.id}</h1>
           <p>
             {l.region} · {dateLabel(l.receivedAt)}{" "}
@@ -1004,10 +1025,6 @@ function LetterDetail({
         </div>
       </header>
       <TaskFeedback {...task} />
-      <p>
-        <Badge>{staffClassification(l)}</Badge>{" "}
-        <Badge>{replyProgress(l)}</Badge>
-      </p>
       {l.status === "held" && (
         <HeldLetterPanel key={`${l.id}-held`} letter={l} />
       )}
@@ -1018,16 +1035,16 @@ function LetterDetail({
             pages={l.pages}
             text={l.text}
             unreadable={unreadable}
-            evidence={l.analysis.evidence}
+            evidence={[]}
           />
         </Card>
         <Card>
           <h2>
             {unreadable
-              ? "W-05 · 직원 직접 판독"
+              ? "직원 판독 · 판독 불가"
               : apiMode()
-                ? "W-04 · 임시 가이드 사전 분석"
-                : "W-04 · AI 사전 분석 (합성)"}
+                ? "AI 사전 분석"
+                : "AI 사전 분석 (합성)"}
           </h2>
           <PrototypeProcessingPanel
             job={l.processing}
@@ -1039,10 +1056,16 @@ function LetterDetail({
               ? "임시 가이드에 따른 추천입니다. 직원이 최종 판단합니다."
               : "AI 추천과 신뢰도는 준비된 가상 값입니다. 직원이 최종 판단합니다."}
           </p>
-          <h3>
+          <h3
+            className={
+              l.analysis.kind === "risk"
+                ? "detail-ai-result risk"
+                : "detail-ai-result"
+            }
+          >
             {analysisLabels[l.analysis.kind]}{" "}
             {l.analysis.confidence !== null
-              ? `${l.analysis.confidence}%`
+              ? ` · 신뢰도 ${l.analysis.confidence}%`
               : " · 검증된 신뢰도 없음"}
           </h3>
           <p className="notice">
@@ -1057,11 +1080,51 @@ function LetterDetail({
           {l.analysis.riskSignals.map((x) => (
             <p key={x}>{x}</p>
           ))}
+          {l.analysis.evidence.length > 0 && <h3>근거 문장</h3>}
           {l.analysis.evidence.map((e) => (
             <blockquote key={e}>{e}</blockquote>
           ))}
           <fieldset disabled={!pending(l) || task.busy}>
-            <p>AI 주제 키워드: {l.keywords?.join(" · ") || "없음"}</p>
+            <h3>
+              {unreadable
+                ? "카테고리 · 직접 입력"
+                : "카테고리 · AI 추천, 수정 가능"}
+            </h3>
+            <div className="row">
+              {keywords.map((word) => (
+                <button
+                  type="button"
+                  className="chip-category"
+                  key={word}
+                  onClick={() =>
+                    setKeywords(keywords.filter((x) => x !== word))
+                  }
+                  aria-label={`${word} 삭제`}
+                >
+                  {word} ×
+                </button>
+              ))}
+            </div>
+            <Field label="카테고리 추가 (최대 5개)">
+              <input
+                value={keywordInput}
+                maxLength={30}
+                onChange={(e) => setKeywordInput(e.target.value)}
+              />
+            </Field>
+            <Button
+              disabled={
+                !keywordInput.trim() ||
+                keywords.length >= 5 ||
+                keywords.includes(keywordInput.trim())
+              }
+              onClick={() => {
+                setKeywords([...keywords, keywordInput.trim()]);
+                setKeywordInput("");
+              }}
+            >
+              추가
+            </Button>
             {direct && (
               <label className="check">
                 <input
@@ -1119,17 +1182,22 @@ function LetterDetail({
             <div className="row">
               <Button
                 onClick={() => {
-                  setHolding(true);
+                  setDecision("risk");
+                  setConfirm(true);
                 }}
               >
-                보류
+                보류 · 회의 안건
               </Button>
               <Button
                 variant="primary"
-                disabled={!decision || (direct && (!risk || !manualReview))}
+                disabled={
+                  !decision ||
+                  (unreadable && !keywords.length) ||
+                  (direct && (!risk || !manualReview))
+                }
                 onClick={() => setConfirm(true)}
               >
-                분류 확정
+                분류 확정 · 다음 편지 →
               </Button>
             </div>
           </fieldset>
@@ -1228,6 +1296,6 @@ function LetterDetail({
           </Button>
         </Modal>
       )}
-    </>
+    </div>
   );
 }

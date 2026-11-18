@@ -58,6 +58,7 @@ export const commands = {
       ids,
       decision: z.enum(["normal", "risk", "discard", "hold"]),
       category,
+      keywords: z.array(z.string().trim().min(1).max(30)).max(5).optional(),
       memo: memo.default(""),
       riskSignal: memo.default(""),
       holdReason: memo.optional(),
@@ -407,6 +408,18 @@ export function execute(
         fail(a.holdReason?.trim(), "MVP_REASON_REQUIRED");
       // Legacy category remains available to older clients; it is not staff classification.
       if (a.category && !l.category) l.category = a.category;
+      if (a.keywords) {
+        const before = l.keywords ?? [];
+        if (JSON.stringify(before) !== JSON.stringify(a.keywords))
+          record(
+            u,
+            l,
+            actor,
+            "카테고리 수정",
+            JSON.stringify({ before, after: a.keywords }),
+          );
+        l.keywords = a.keywords;
+      }
       l.memo = a.memo;
       l.riskSignal = a.riskSignal;
       delete l.reviewResumedAt;

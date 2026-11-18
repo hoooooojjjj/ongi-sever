@@ -16,6 +16,7 @@ export function queueLetter(l: Letter, index: number, at: number) {
     riskSignals: [],
   };
   l.category = "기타";
+  l.keywords = [];
   return l;
 }
 export function queueReply(
@@ -75,7 +76,11 @@ export function applyProcessingTick(
       l.region,
       l.pages,
     );
-    if (job.ocrStatus === "completed") l.text = result.text;
+    if (job.ocrStatus === "completed") {
+      l.text = result.text;
+      if (existing.processing.ocrStatus !== "completed")
+        l.keywords = result.keywords;
+    }
     if (job.ocrStatus === "unreadable")
       l.analysis = {
         kind: "unreadable",

@@ -383,7 +383,8 @@
                               "keywords": {
                                 "type": "array",
                                 "items": { "type": "string" },
-                                "description": "AI가 추출한 주제 키워드 (최대 2개)"
+                                "maxItems": 5,
+                                "description": "AI가 추출한 주제 키워드 (최대 5개)"
                               },
                               "uncertain": {
                                 "type": "array",
@@ -648,6 +649,15 @@
                               "건강",
                               "기타"
                             ]
+                          },
+                          "keywords": {
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 30
+                            }
                           },
                           "memo": {
                             "default": "",
@@ -1264,7 +1274,8 @@
                     "keywords": {
                       "type": "array",
                       "items": { "type": "string" },
-                      "description": "AI가 추출한 주제 키워드 (최대 2개)"
+                      "maxItems": 5,
+                      "description": "AI가 추출한 주제 키워드 (최대 5개)"
                     },
                     "quality": {
                       "type": "string",

@@ -78,7 +78,8 @@ export const ocrResultSchema: SchemaObject = {
     keywords: {
       type: "array",
       items: { type: "string" },
-      description: "AI가 추출한 주제 키워드 (최대 2개)",
+      maxItems: 5,
+      description: "AI가 추출한 주제 키워드 (최대 5개)",
     },
     uncertain: uncertainSchema,
   },

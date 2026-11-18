@@ -48,7 +48,7 @@ export function FolderLettersList({
   letters: Letter[];
   now: string;
   onBack: () => void;
-  onOpenLetter: (letterId: string) => void;
+  onOpenLetter: (letterId: string, navigationIds: string[]) => void;
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
@@ -475,7 +475,12 @@ export function FolderLettersList({
                 <tr
                   key={l.id}
                   className={rowClassName}
-                  onClick={() => onOpenLetter(l.id)}
+                  onClick={() =>
+                    onOpenLetter(
+                      l.id,
+                      filteredLetters.map((item) => item.id),
+                    )
+                  }
                 >
                   {/* 1. 체크박스 */}
                   <td
@@ -569,7 +574,12 @@ export function FolderLettersList({
                       <button
                         type="button"
                         className="btn-view-original"
-                        onClick={() => onOpenLetter(l.id)}
+                        onClick={() =>
+                          onOpenLetter(
+                            l.id,
+                            filteredLetters.map((item) => item.id),
+                          )
+                        }
                       >
                         원본 보기
                       </button>

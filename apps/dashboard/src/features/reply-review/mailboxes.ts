@@ -100,14 +100,27 @@ export function selectReplies(
         (!q.ocr || r.processing.ocrStatus === q.ocr) &&
         (!q.ai || r.processing.aiStatus === q.ai),
     )
-    .sort((a, b) =>
-      q.sort === "recent"
+    .sort((a, b) => {
+      if (box === "review") {
+        const rank = (r: Reply) =>
+          r.recommendation === "unreadable" ||
+          ["failed", "unreadable"].includes(r.processing.ocrStatus)
+            ? 0
+            : r.recommendation === "rewrite"
+              ? 1
+              : r.recommendation === "pass"
+                ? 2
+                : 3;
+        const priority = rank(a) - rank(b);
+        if (priority) return priority;
+      }
+      return q.sort === "recent"
         ? b.submittedAt.localeCompare(a.submittedAt) || a.id.localeCompare(b.id)
         : q.sort === "oldest"
           ? a.submittedAt.localeCompare(b.submittedAt) ||
             a.id.localeCompare(b.id)
-          : reviewOrder(a, b) || a.id.localeCompare(b.id),
-    );
+          : reviewOrder(a, b) || a.id.localeCompare(b.id);
+    });
 }
 export function replyMetrics(replies: Reply[], box: ReplyMailboxId) {
   const scope = replies.filter((r) => inReplyMailbox(r, box));

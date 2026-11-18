@@ -36,6 +36,9 @@ export function migrateDemoState(value: unknown): DemoState {
       delete l.reviewResumedAt;
     }
     l.processing ??= settledJob(1, l.analysis.kind === "unreadable");
+    // Old local demo records predate OCR keywords; retain their synthetic category.
+    if (l.keywords === undefined && l.processing.ocrStatus === "completed")
+      l.keywords = [l.category];
     if (l.analysis.confidence !== null) {
       l.analysis.sampleConfidence = l.analysis.confidence;
       l.analysis.confidence = null;

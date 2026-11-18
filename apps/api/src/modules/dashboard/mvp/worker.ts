@@ -174,7 +174,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
                   ...new Set(
                     result.pages.flatMap((page) => page.result?.keywords ?? []),
                   ),
-                ].slice(0, 2);
+                ].slice(0, 5);
                 u.put("letters", letter);
               }
             }

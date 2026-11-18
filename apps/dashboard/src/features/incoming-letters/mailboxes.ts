@@ -134,7 +134,9 @@ export function selectMailbox(
         inMailbox(l, mailbox) &&
         (!query.folderId || l.folderId === query.folderId) &&
         (!query.region || l.region === query.region) &&
-        (!query.category || l.category === query.category) &&
+        (!query.category ||
+          (l.keywords?.includes(query.category) ??
+            l.category === query.category)) &&
         (!query.progress || l.status === query.progress) &&
         (!query.ocr || l.processing.ocrStatus === query.ocr) &&
         (!query.ai || l.processing.aiStatus === query.ai) &&
