@@ -386,7 +386,7 @@ export function FolderLettersList({
               disabled={task.busy}
               onClick={handleBulkRisk}
             >
-              회의 안건으로
+              고위험군으로 확정
             </button>
             <button
               type="button"
@@ -554,7 +554,9 @@ export function FolderLettersList({
                         직원 확정 · 등록됨
                       </span>
                     ) : l.decision === "risk" || l.status === "meeting" ? (
-                      <span className="chip-status-meeting">회의 안건</span>
+                      <span className="chip-status-meeting">
+                        고위험군 · 라 공개
+                      </span>
                     ) : l.decision === "discard" || l.status === "discarded" ? (
                       <span className="chip-status-discarded">폐기됨</span>
                     ) : isUrgent ? (
@@ -610,7 +612,9 @@ export function FolderLettersList({
                           <option value="normal">
                             일반 편지 (우체부 앱 즉시 등록)
                           </option>
-                          <option value="risk">회의 안건 (앱 미등록)</option>
+                          <option value="risk">
+                            고위험군 (우체부 라 공개)
+                          </option>
                           <option value="discard">폐기</option>
                         </select>
                         <img

@@ -10,7 +10,7 @@ import { UnitOfWork } from "./store";
 export const actors = [
   { id: "staff", role: "staff", name: "시연 직원" },
   { id: "volunteer", role: "volunteer", name: "시연 봉사자" },
-  ...["가", "나", "다"].map((x) => ({
+  ...["가", "나", "다", "라"].map((x) => ({
     id: `시연 우체부 ${x}`,
     role: "postman",
     name: `시연 우체부 ${x}`,
@@ -468,8 +468,10 @@ export function execute(
   } else if (name === "claim") {
     const l = get(a.id);
     fail(
-      l.status === "available" &&
-        l.decision === "normal" &&
+      (l.status === "available" ||
+        (l.status === "meeting" && l.decision === "risk")) &&
+        (l.decision === "normal" ||
+          (l.decision === "risk" && actor === "시연 우체부 라")) &&
         !l.excludedPostmen.includes(actor) &&
         !activeClaim(u, l.id),
     );
@@ -510,7 +512,8 @@ export function execute(
       c = activeClaim(u, l.id);
     fail(
       c?.postmanId === actor &&
-        l.decision === "normal" &&
+        (l.decision === "normal" ||
+          (l.decision === "risk" && actor === "시연 우체부 라")) &&
         ["claimed", "revision"].includes(l.status),
     );
     let reply = u.list(

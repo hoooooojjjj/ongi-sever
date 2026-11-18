@@ -28,7 +28,7 @@ import {
   TaskFeedback,
   dateLabel,
 } from "../shared/ui/Primitives";
-import { enterRole, roleEntries, navigate, useRoute } from "./router";
+import { roleEntries, navigate, useRoute } from "./router";
 import { DevelopmentGuide } from "./DevelopmentGuide";
 interface DemoSession {
   staff: boolean;
@@ -95,33 +95,6 @@ function PrototypeApp() {
     route[1] === "letters" && isMailboxId(route[2]) ? route[2] : "all";
   return (
     <>
-      <div className="demo-banner">
-        <strong>온기종기</strong>
-        <span>
-          {apiMode()
-            ? "공유 MVP · 실제 OCR/AI · 인증 없음 · 직원 최종 결정"
-            : "모든 편지·OCR·AI 결과는 합성 데이터 · 실제 인증 아님"}
-        </span>
-        {apiMode() && role === "staff" && (
-          <a href="/dashboard/#/intake">간단 편지 접수</a>
-        )}
-        {(!apiMode() || role === "staff") && (
-          <label>
-            역할{" "}
-            <select
-              aria-label="역할 전환"
-              value={role}
-              onChange={(e) => enterRole(e.target.value as Role)}
-            >
-              {Object.entries(roleNames).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
       <details className="demo-tools" hidden={apiMode()}>
         <summary>시연 도구</summary>
         <div className="demo-toolbar">

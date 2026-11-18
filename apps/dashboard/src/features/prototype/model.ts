@@ -316,7 +316,8 @@ export function priority(l: Letter) {
 export function canReadAssignedLetter(l: Letter, account: string) {
   return (
     l.postmanId === account &&
-    l.decision === "normal" &&
+    (l.decision === "normal" ||
+      (l.decision === "risk" && account === "시연 우체부 라")) &&
     ["claimed", "review", "revision", "shipping"].includes(l.status)
   );
 }
@@ -337,8 +338,10 @@ export function waitingDays(l: Letter, now: string) {
 export function availableLetters(s: DemoState, postmanId: string) {
   return s.letters.filter(
     (l) =>
-      l.status === "available" &&
-      l.decision === "normal" &&
+      (l.status === "available" ||
+        (l.status === "meeting" && l.decision === "risk")) &&
+      (l.decision === "normal" ||
+        (l.decision === "risk" && postmanId === "시연 우체부 라")) &&
       !l.excludedPostmen.includes(postmanId),
   );
 }

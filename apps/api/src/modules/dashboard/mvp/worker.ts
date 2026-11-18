@@ -147,8 +147,16 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
           await this.finish(run, () => {}, "queued");
           return;
         }
-        if (result.status !== "completed")
-          throw new Error("MVP_OCR_INCOMPLETE");
+        if (result.status !== "completed") {
+          const errorCode = result.pages.find(
+            (page) => page.errorCode,
+          )?.errorCode;
+          throw new Error(
+            errorCode && /^[A-Z0-9_]+$/.test(errorCode)
+              ? errorCode
+              : "MVP_OCR_INCOMPLETE",
+          );
+        }
         await this.finish(
           run,
           (u) => {

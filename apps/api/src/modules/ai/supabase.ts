@@ -3,6 +3,15 @@ import { Config } from "../../platform/config";
 import { Job, Page, Repository, Storage } from "./jobs/jobs.types";
 import { OcrResult } from "./ocr/ocr.types";
 import { ServiceError } from "../../platform/common/service-error";
+/** Preserve safe database diagnostics without logging SQL, credentials or letter content. */
+export function ocrDatabaseError(operation: string, error: { code?: string }) {
+  const code =
+    error.code && /^[A-Z0-9]{5,12}$/.test(error.code) ? error.code : "UNKNOWN";
+  return new ServiceError(
+    `OCR_DB_${operation.toUpperCase()}_${code}`,
+    code.startsWith("08") || code.startsWith("53") || code.startsWith("57"),
+  );
+}
 export function client(c: Config) {
   return createClient(c.SUPABASE_URL, c.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -26,7 +35,7 @@ export class SupabaseRepository implements Repository {
     args: Record<string, unknown> = {},
   ): Promise<T> {
     const { data, error } = await this.db.rpc(name, args);
-    if (error) throw new ServiceError("DB_UNAVAILABLE", true);
+    if (error) throw ocrDatabaseError(name, error);
     return data as T;
   }
   reserve(job: Record<string, unknown>, pages: Partial<Page>[]) {
@@ -49,7 +58,7 @@ export class SupabaseRepository implements Repository {
       .eq("deleting", false);
     if (principal) q = q.eq("principal", principal);
     const { data, error } = await q.maybeSingle();
-    if (error) throw new ServiceError("DB_UNAVAILABLE", true);
+    if (error) throw ocrDatabaseError("get_job", error);
     return data;
   }
   async pages(id: string): Promise<Page[]> {
@@ -58,7 +67,7 @@ export class SupabaseRepository implements Repository {
       .select("*")
       .eq("job_id", id)
       .order("position");
-    if (error) throw new ServiceError("DB_UNAVAILABLE", true);
+    if (error) throw ocrDatabaseError("get_pages", error);
     return data;
   }
   claim() {

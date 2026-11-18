@@ -51,6 +51,15 @@ async function fixture(pg = false) {
         "utf8",
       ),
     );
+    await db.exec(
+      readFileSync(
+        new URL(
+          "../../../supabase/migrations/202611180003_fourth_postman.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
     store = new PgStore(db);
   }
   const service = new MvpService(store, bucket);
@@ -123,6 +132,40 @@ async function fixture(pg = false) {
     );
   return { db, store, service, worker, seen, command, intake };
 }
+test("MVP high-risk classification permits only postman 라 to claim and submit", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake();
+    const id = receipt.letterIds[0];
+    await f.command("classify", {
+      ids: [id],
+      decision: "risk",
+      category: "기타",
+      manualReview: true,
+    });
+    await assert.rejects(
+      f.command("claim", { id, postmanId: "시연 우체부 가" }, "시연 우체부 가"),
+    );
+    await f.command(
+      "claim",
+      { id, postmanId: "시연 우체부 라" },
+      "시연 우체부 라",
+    );
+    const reply: any = await f.command(
+      "submitReply",
+      {
+        id,
+        postmanId: "시연 우체부 라",
+        guidelines: true,
+        content: { text: "합성 답장" },
+      },
+      "시연 우체부 라",
+    );
+    assert.equal(reply.postmanId, "시연 우체부 라");
+  } finally {
+    await f.db?.close();
+  }
+});
 test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, reselect and shipping preserve versions", async () => {
   const f = await fixture(true);
   try {

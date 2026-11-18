@@ -4,6 +4,7 @@ import { statusLabels } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { Button, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
+import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
 
 type Decision = "normal" | "risk" | "discard";
@@ -25,6 +26,7 @@ export function LetterReviewDetail({
   const unreadable =
     ["unreadable", "failed"].includes(l.processing.ocrStatus) ||
     l.analysis.kind === "unreadable";
+  const ocrFailed = l.processing.ocrStatus === "failed";
   const risk = l.analysis.kind === "risk";
   const editable = l.status === "pending" && !l.decision;
   const [labels, setLabels] = useState(l.keywords ?? []);
@@ -120,7 +122,9 @@ export function LetterReviewDetail({
           </header>
           {unreadable ? (
             <div className="review-unreadable">
-              AI가 글씨를 읽지 못해 분석하지 않았어요.
+              {ocrFailed
+                ? "OCR 처리 중 오류가 발생했어요. 원인은 처리 상태에서 확인해 주세요."
+                : "AI가 글씨를 읽지 못해 분석하지 않았어요."}
               <br />
               원본을 직접 읽고 분류해 주세요.
             </div>
@@ -156,6 +160,14 @@ export function LetterReviewDetail({
                 <p className="review-muted">제공된 근거 문장이 없습니다.</p>
               )}
             </>
+          )}
+          {(ocrFailed || l.processing.aiStatus === "failed") && (
+            <PrototypeProcessingPanel
+              job={l.processing}
+              target="letter"
+              id={l.id}
+              canRetry={editable}
+            />
           )}
           <fieldset disabled={!editable || task.busy} className="review-form">
             <p className="review-label">
@@ -229,7 +241,7 @@ export function LetterReviewDetail({
                         checked={signal === v}
                         onChange={() => setSignal(v)}
                       />
-                      {v === "모르겠음" ? "모르겠음 → 회의 안건" : v}
+                      {v === "모르겠음" ? "모르겠음 → 고위험군" : v}
                     </label>
                   ))}
                 </div>
@@ -240,7 +252,7 @@ export function LetterReviewDetail({
               <div className="review-decisions">
                 {(
                   [
-                    ["risk", "고위험군", "회의 안건 · 앱 미등록"],
+                    ["risk", "고위험군", "우체부 라에게 공개"],
                     ["normal", "일반 편지", "우체부 앱 등록"],
                     ["discard", "폐기", "답장 불필요"],
                   ] as const
@@ -262,7 +274,7 @@ export function LetterReviewDetail({
               </div>
               <textarea
                 aria-label="직원 메모"
-                placeholder="직원 메모 (선택) · 회의 안건에 함께 표시돼요"
+                placeholder="직원 메모 (선택)"
                 value={memo}
                 onChange={(e) => setMemo(e.target.value)}
               />
@@ -298,7 +310,7 @@ export function LetterReviewDetail({
         <Modal
           title={
             confirm === "risk"
-              ? "회의 안건으로 보낼까요?"
+              ? "고위험군으로 확정할까요?"
               : "분류를 확정할까요?"
           }
           onClose={() => !task.busy && setConfirm(undefined)}
@@ -309,7 +321,7 @@ export function LetterReviewDetail({
                 ? "고위험 의심 편지를 일반 편지로 변경합니다. 우체부 앱에 즉시 등록됩니다."
                 : "일반 편지로 확정하여 우체부 앱에 즉시 등록합니다."
               : confirm === "risk"
-                ? "회의 안건으로 보내고 다음 편지로 이동합니다."
+                ? "시연 우체부 라에게 공개하고 다음 편지로 이동합니다."
                 : "폐기 분류로 기록합니다. 원본과 이력은 유지됩니다."}
           </p>
           <TaskFeedback {...task} />

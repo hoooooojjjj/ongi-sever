@@ -260,7 +260,7 @@ export function applyCommand(
             !(
               command.riskSignal === "모르겠음" && command.decision === "normal"
             ),
-            "고위험 여부가 불명확하면 회의 안건으로 보내 주세요.",
+            "고위험 여부가 불명확하면 고위험군으로 분류해 주세요.",
           );
         }
         l.category = category;
@@ -340,13 +340,15 @@ export function applyCommand(
       const l = letter(command.id);
       requireValue(command.postmanId.trim(), "시연 계정을 선택해 주세요.");
       requireValue(
-        l.status === "available" &&
+        (l.status === "available" ||
+          (l.status === "meeting" && l.decision === "risk")) &&
           !l.excludedPostmen.includes(command.postmanId),
         "이미 선택되었거나 선택할 수 없는 편지입니다.",
       );
       requireValue(
-        l.decision === "normal",
-        "직원의 일반 분류 확정이 필요합니다.",
+        l.decision === "normal" ||
+          (l.decision === "risk" && command.postmanId === "시연 우체부 라"),
+        "이 편지는 해당 우체부가 선택할 수 없습니다.",
       );
       l.status = "claimed";
       l.postmanId = command.postmanId;
@@ -355,7 +357,7 @@ export function applyCommand(
       record(
         l,
         "우체부 선택",
-        "일반 확정 편지를 자율 선택했습니다. 즉시 답장을 작성할 수 있습니다.",
+        "확정 편지를 자율 선택했습니다. 즉시 답장을 작성할 수 있습니다.",
         command.postmanId,
       );
       break;
@@ -396,7 +398,9 @@ export function applyCommand(
       requireValue(command.guidelines, "작성 가이드라인 확인이 필요합니다.");
       requireValue(
         l.postmanId === command.postmanId &&
-          l.decision === "normal" &&
+          (l.decision === "normal" ||
+            (l.decision === "risk" &&
+              command.postmanId === "시연 우체부 라")) &&
           ["claimed", "revision"].includes(l.status),
         "이 계정에서 제출할 수 없는 편지입니다.",
       );

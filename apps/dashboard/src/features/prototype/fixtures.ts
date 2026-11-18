@@ -13,6 +13,7 @@ export const demoPostmen = [
   "시연 우체부 가",
   "시연 우체부 나",
   "시연 우체부 다",
+  "시연 우체부 라",
 ];
 export const guidelineItems = [
   {

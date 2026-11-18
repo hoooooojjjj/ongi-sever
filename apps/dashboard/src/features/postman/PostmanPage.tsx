@@ -98,8 +98,12 @@ export function PostmanPage({ account }: { account: string }) {
         </h1>
         <p className="muted">
           {apiMode()
-            ? "직원이 일반 분류로 확정한 편지만 표시합니다."
-            : "일반 분류가 확정된 합성 편지만 표시합니다."}
+            ? account === "시연 우체부 라"
+              ? "일반 편지와 고위험군 편지를 확인할 수 있어요."
+              : "직원이 일반 분류로 확정한 편지만 표시합니다."
+            : account === "시연 우체부 라"
+              ? "일반·고위험으로 확정된 합성 편지를 표시합니다."
+              : "일반 분류가 확정된 합성 편지만 표시합니다."}
         </p>
       </header>
       <Tabs
@@ -143,13 +147,16 @@ export function PostmanPage({ account }: { account: string }) {
             <Card key={l.id}>
               <div className="row between">
                 <strong>{shortCode(l.id)}</strong>
+                {l.decision === "risk" && (
+                  <Badge tone="warning">고위험군</Badge>
+                )}
                 <Badge>{l.category}</Badge>
               </div>
               <p className="muted">
                 {l.region} · 기다린 지 {waitingDays(l, state.now)}일
               </p>
               <p className="muted">
-                일반 확정 편지를 선택하면 즉시 원 사연을 읽고 답장을 작성할 수
+                확정된 편지를 선택하면 즉시 원 사연을 읽고 답장을 작성할 수
                 있어요.
               </p>
               <Button onClick={() => setSelected(l.id)}>편지 확인·선택</Button>
@@ -252,7 +259,10 @@ export function PostmanPage({ account }: { account: string }) {
               편지를 선택하면 원 사연과 답장 등록을 바로 사용할 수 있어요.
             </p>
           )}
-          {letter.status === "available" &&
+          {(letter.status === "available" ||
+            (letter.status === "meeting" &&
+              letter.decision === "risk" &&
+              account === "시연 우체부 라")) &&
             !letter.excludedPostmen.includes(account) && (
               <Button
                 variant="primary"
