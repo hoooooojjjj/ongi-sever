@@ -108,12 +108,8 @@ export function VolunteerPage({ name }: { name: string }) {
   return (
     <div className="mobile-frame">
       <header>
-        <Badge>V-01~V-07 · 봉사자</Badge>
-        <h1>
-          고민 편지를 촬영해
-          <br />
-          등록해 주세요
-        </h1>
+        <Badge>편지 접수</Badge>
+        <h1>수거한 편지 등록</h1>
         <p className="muted">{name}님, 한 통씩 묶어 한 번에 보내요.</p>
       </header>
       <Card>
@@ -146,24 +142,29 @@ export function VolunteerPage({ name }: { name: string }) {
         >
           ＋ 고민 편지 등록
         </Button>
-        <Button
-          onClick={() =>
-            patch({
-              letters: [
-                ...draft.letters,
-                ...Array.from({ length: 5 }, (_, i) =>
-                  createLetterDraft(
-                    i === 0
-                      ? [samplePage(i), samplePage(i + 1)]
-                      : [samplePage(i)],
-                  ),
-                ),
-              ],
-            })
-          }
-        >
-          가상 편지 5통 준비 (첫 편지는 2장)
-        </Button>
+        {!apiMode() && (
+          <details className="upload-demo-tools">
+            <summary>시연 도구</summary>
+            <Button
+              onClick={() =>
+                patch({
+                  letters: [
+                    ...draft.letters,
+                    ...Array.from({ length: 5 }, (_, i) =>
+                      createLetterDraft(
+                        i === 0
+                          ? [samplePage(i), samplePage(i + 1)]
+                          : [samplePage(i)],
+                      ),
+                    ),
+                  ],
+                })
+              }
+            >
+              가상 편지 5통 준비 (첫 편지는 2장)
+            </Button>
+          </details>
+        )}
       </Card>
       <Card>
         <h2>촬영한 고민 편지 {draft.letters.length}통</h2>
@@ -204,16 +205,21 @@ export function VolunteerPage({ name }: { name: string }) {
             </div>
           ))}
         </div>
-        <Field label="실패·재시도 시연">
-          <span className="check">
-            <input
-              type="checkbox"
-              checked={simulateFailure}
-              onChange={(e) => setSimulateFailure(e.target.checked)}
-            />
-            다음 전송 1회 실패시키기
-          </span>
-        </Field>
+        {!apiMode() && (
+          <details className="upload-demo-tools">
+            <summary>시연 도구</summary>
+            <Field label="실패·재시도 시연">
+              <span className="check">
+                <input
+                  type="checkbox"
+                  checked={simulateFailure}
+                  onChange={(e) => setSimulateFailure(e.target.checked)}
+                />
+                다음 전송 1회 실패시키기
+              </span>
+            </Field>
+          </details>
+        )}
         <Button
           variant="primary"
           disabled={!draft.letters.length || !draft.collectedAt || task.busy}
@@ -230,7 +236,7 @@ export function VolunteerPage({ name }: { name: string }) {
       )}
       {editor && (
         <Modal
-          title={editing ? "V-04-1 편지 수정" : "V-02 편지 등록 · 여러 장 묶기"}
+          title={editing ? "편지 사진 수정" : "편지 사진 등록"}
           onClose={() => {
             setEditor(false);
             setEditing(undefined);

@@ -7,6 +7,9 @@ export interface EditablePage {
   src: string;
 }
 export interface PageEditorProps {
+  maxPages?: number;
+  maxFileBytes?: number;
+  acceptedTypes?: string[];
   pages: EditablePage[];
   onChange: (pages: EditablePage[]) => void;
   pageLabel?: string;
@@ -28,6 +31,9 @@ export function PageEditor({
   fileErrorMessage = "JPG·PNG·WebP 파일만 가능하며 장당 500KB 이하를 사용해 주세요.",
   validateAddition,
   renderActions,
+  maxPages = 12,
+  maxFileBytes = 500000,
+  acceptedTypes = ["image/jpeg", "image/png", "image/webp"],
 }: PageEditorProps) {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -44,8 +50,8 @@ export function PageEditor({
       replace.current === null
         ? [...pages, ...next]
         : pages.map((p, i) => (i === replace.current ? next[0] : p));
-    if (output.length > 12) {
-      setError("한 통에 최대 12장까지 등록할 수 있습니다.");
+    if (output.length > maxPages) {
+      setError(`한 통에 최대 ${maxPages}장까지 등록할 수 있습니다.`);
       return;
     }
     replace.current = null;
@@ -58,10 +64,7 @@ export function PageEditor({
     try {
       const next = await Promise.all(
         Array.from(files).map(async (f) => {
-          if (
-            !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
-            f.size > 500000
-          )
+          if (!acceptedTypes.includes(f.type) || f.size > maxFileBytes)
             throw new Error(fileErrorMessage);
           const src = await new Promise<string>((resolve, reject) => {
             const r = new FileReader();
@@ -88,14 +91,29 @@ export function PageEditor({
     }
   }
   return (
-    <div className="page-editor">
+    <div className="page-editor compact-upload">
       {header}
+      <div className="upload-intro">
+        <strong>사진 {pages.length}장</strong>
+        <span>한 통의 사진을 순서대로 추가해 주세요.</span>
+      </div>
       <div className="page-grid">
         {pages.map((p, i) => (
           <div className="page-thumb" key={p.id}>
             <img src={p.src} alt={`${pageLabel} ${i + 1}장 미리보기`} />
             <strong>{i + 1}장</strong>
             <div className="row">
+              <Button
+                aria-label={`${i + 1}장 앞으로`}
+                disabled={i === 0 || reading}
+                onClick={() => {
+                  const next = [...pages];
+                  [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                  onChange(next);
+                }}
+              >
+                ←
+              </Button>
               <Button
                 onClick={() => {
                   replace.current = i;
@@ -122,7 +140,7 @@ export function PageEditor({
             input.current?.click();
           }}
         >
-          이미지 파일 선택
+          ＋ 사진 추가
         </Button>
         {renderActions?.({
           reading,
@@ -135,7 +153,7 @@ export function PageEditor({
       <input
         ref={input}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept={acceptedTypes.join(",")}
         multiple
         hidden
         onChange={(e) => {

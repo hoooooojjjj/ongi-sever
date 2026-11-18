@@ -3238,3 +3238,151 @@ dialog::backdrop {
 .reply-decision-modal .row {
   justify-content: flex-end;
 }
+.compact-upload {
+  background: #fff;
+  border: 1px solid #eceae4;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.upload-intro {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.upload-intro strong {
+  font-size: 15px;
+}
+.upload-intro span,
+.upload-hint {
+  font-size: 12px;
+  color: #6e6a60;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.compact-upload .page-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.compact-upload .page-thumb {
+  min-width: 0;
+  border: 1px solid #eceae4;
+  border-radius: 10px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  background: #fffcf0;
+}
+.compact-upload .page-thumb img {
+  width: 100%;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.compact-upload .page-thumb strong {
+  font-size: 12px;
+}
+.compact-upload .page-thumb .row {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.compact-upload .page-thumb .button {
+  padding: 5px 7px;
+  font-size: 11px;
+  min-height: 28px;
+}
+.compact-upload > .row {
+  gap: 8px;
+}
+.compact-upload > .row > .button {
+  width: 100%;
+  border: 1px dashed #cfcbc2;
+  background: #fffcf0;
+  border-radius: 12px;
+  padding: 14px;
+}
+.upload-demo-tools {
+  font-size: 12px;
+  color: #6e6a60;
+  margin: 8px 0;
+}
+.upload-demo-tools summary {
+  cursor: pointer;
+}
+.upload-demo-tools .button {
+  font-size: 12px;
+  margin-top: 8px;
+}
+.upload-guide-link {
+  border: 0;
+  background: none;
+  color: #6e6a60;
+  text-decoration: underline;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.modal:has(.compact-upload) {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 20px;
+  padding: 24px;
+}
+dialog:has(.compact-upload) {
+  width: min(460px, calc(100vw - 32px));
+  padding: 0;
+  border-radius: 20px;
+}
+.modal:has(.compact-upload) h2 {
+  font-size: 20px;
+}
+.modal:has(.compact-upload) > .row {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modal:has(.compact-upload) .primary {
+  background: #fdd509;
+  color: #1a1a1a;
+  border-radius: 12px;
+}
+.mobile-frame > header h1 {
+  font-size: 26px;
+  line-height: 1.35;
+  margin: 10px 0;
+}
+.mobile-frame > header p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mobile-frame > .card {
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #eceae4;
+  box-shadow: none;
+  margin-bottom: 14px;
+}
+.mobile-frame .field {
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.mobile-frame .field input,
+.mobile-frame .field select {
+  border: 1px solid #eceae4;
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #fff;
+}
+.mobile-frame h2 {
+  font-size: 17px;
+}
+@media (max-width: 440px) {
+  .compact-upload .page-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modal:has(.compact-upload) {
+    padding: 18px;
+  }
+}

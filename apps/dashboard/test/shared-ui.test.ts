@@ -47,7 +47,7 @@ test("image editor renders supplied pages and content without a provider or samp
     "문서 1장 미리보기",
     "교체",
     "삭제",
-    "이미지 파일 선택",
+    "＋ 사진 추가",
     "제공된 안내",
     "제공된 페이지 설명",
     "호출자가 제공한 작업",

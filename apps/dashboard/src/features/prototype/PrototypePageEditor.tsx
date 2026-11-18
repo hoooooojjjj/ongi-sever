@@ -30,7 +30,8 @@ export function PrototypePageEditor({
           : `모의 품질 확인: ${quality} 상태입니다. 정상으로 바꾸고 다시 등록해 주세요. 실제 이미지 분석은 하지 않습니다.`
       }
       header={
-        <>
+        <details className="upload-demo-tools">
+          <summary>시연 설정</summary>
           <p className="muted">
             파일은 이 브라우저의 시연 저장소에만 보관됩니다. 실제
             편지·개인정보는 등록하지 마세요.
@@ -45,10 +46,11 @@ export function PrototypePageEditor({
               ))}
             </select>
           </Field>
-        </>
+        </details>
       }
       renderActions={({ appendPages, reading }) => (
-        <>
+        <details className="upload-demo-tools">
+          <summary>샘플로 테스트</summary>
           <Button
             disabled={reading}
             onClick={() => appendPages([samplePage(pages.length, reply)])}
@@ -67,7 +69,7 @@ export function PrototypePageEditor({
               마지막 장 샘플로 다시 등록
             </Button>
           )}
-        </>
+        </details>
       )}
       footer={
         <p className="muted">

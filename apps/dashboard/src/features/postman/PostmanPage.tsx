@@ -296,7 +296,7 @@ export function PostmanPage({ account }: { account: string }) {
       )}
       {upload && (
         <Modal
-          title={`P-06 · ${upload} 답장 등록`}
+          title="답장 사진 등록"
           onClose={() => {
             if (!task.busy) {
               setUpload("");
@@ -304,8 +304,10 @@ export function PostmanPage({ account }: { account: string }) {
             }
           }}
         >
-          <p>원 고민 편지 {upload}에 자동 연결됩니다.</p>
-          <Button onClick={() => setGuide(true)}>임시 가이드라인 보기</Button>
+          <p className="upload-hint">고민 편지 {upload}</p>
+          <button className="upload-guide-link" onClick={() => setGuide(true)}>
+            작성 가이드라인 보기
+          </button>
           <PrototypePageEditor pages={pages} onChange={savePages} reply />
           <Field label="제출 전 확인">
             <span className="check">
@@ -317,14 +319,19 @@ export function PostmanPage({ account }: { account: string }) {
               작성 가이드라인을 확인했어요
             </span>
           </Field>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={failure}
-              onChange={(e) => setFailure(e.target.checked)}
-            />
-            다음 제출 1회 실패 시연
-          </label>
+          {!apiMode() && (
+            <details className="upload-demo-tools">
+              <summary>시연 도구</summary>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={failure}
+                  onChange={(e) => setFailure(e.target.checked)}
+                />
+                다음 제출 1회 실패 시연
+              </label>
+            </details>
+          )}
           <TaskFeedback {...task} />
           {confirm ? (
             <div className="notice">
