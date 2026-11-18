@@ -284,6 +284,18 @@ function activeClaim(u: UnitOfWork, id: string) {
       ["active", "submitted", "revision"].includes(c.status),
   )[0];
 }
+function pendingMeetingReply(u: UnitOfWork, l: any) {
+  if (l.status !== "resolved" || l.decision !== "risk" || l.postmanId)
+    return false;
+  const meetings = u.list("meetings", (m) => m.letterIds.includes(l.id));
+  if (meetings.some((m) => !m.finishedAt)) return false;
+  const latest = meetings
+    .filter((m) => m.finishedAt && m.decisions[l.id])
+    .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt))[0];
+  return ["전문 상담가 답장", "외부 기관 연계"].includes(
+    latest?.decisions[l.id].action ?? "",
+  );
+}
 function meeting(u: UnitOfWork) {
   const m = u.list("meetings", (m) => !m.finishedAt)[0];
   fail(m, "MVP_MEETING_NOT_OPEN");
@@ -469,7 +481,8 @@ export function execute(
     const l = get(a.id);
     fail(
       (l.status === "available" ||
-        (l.status === "meeting" && l.decision === "risk")) &&
+        (l.status === "meeting" && l.decision === "risk") ||
+        pendingMeetingReply(u, l)) &&
         (l.decision === "normal" ||
           (l.decision === "risk" && actor === "시연 우체부 라")) &&
         !l.excludedPostmen.includes(actor) &&
@@ -684,6 +697,9 @@ export function execute(
       else if (d.action === "일반 편지로 전환") {
         l.status = "available";
         l.decision = "normal";
+      } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+        l.status = "available";
+        l.decision = "risk";
       } else l.status = "resolved";
       record(u, l, actor, "회의 결정", JSON.stringify(d));
       u.put("letters", l);

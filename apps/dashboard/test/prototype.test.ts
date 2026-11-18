@@ -283,6 +283,61 @@ test("unreadable letters require manual review and unnecessary recommendations r
     /검토 대기/,
   );
 });
+test("counselor and external meeting outcomes permit replies, including historical resolved outcomes", () => {
+  for (const scenario of ["new", "legacy", "external", "external-legacy"]) {
+    let s = initialState();
+    const id = s.letters.find((l) => l.status === "meeting")!.id;
+    s = applyCommand(s, { type: "startMeeting" });
+    s = applyCommand(s, {
+      type: "saveMeeting",
+      letterId: id,
+      decision: {
+        action: scenario.startsWith("external")
+          ? "외부 기관 연계"
+          : "전문 상담가 답장",
+        assignee: "합성 상담가",
+        memo: "답장 진행",
+        reason: "",
+        todo: "",
+      },
+    });
+    s = applyCommand(s, { type: "finishMeeting" });
+    const letter = s.letters.find((l) => l.id === id)!;
+    assert.equal(letter.status, "available");
+    assert.equal(letter.decision, "risk");
+    if (scenario.endsWith("legacy")) letter.status = "resolved";
+    assert.equal(
+      availableLetters(s, demoPostmen[0]).some((l) => l.id === id),
+      false,
+    );
+    assert.ok(availableLetters(s, demoPostmen[3]).some((l) => l.id === id));
+    const deferred = structuredClone(s);
+    deferred.letters.find((l) => l.id === id)!.status = "resolved";
+    deferred.meetings.at(-1)!.decisions[id].action = "재논의";
+    assert.equal(
+      availableLetters(deferred, demoPostmen[3]).some((l) => l.id === id),
+      false,
+    );
+    assert.throws(() =>
+      applyCommand(deferred, { type: "claim", id, postmanId: demoPostmen[3] }),
+    );
+    s = applyCommand(s, { type: "claim", id, postmanId: demoPostmen[3] });
+    assert.ok(
+      canReadAssignedLetter(
+        s.letters.find((l) => l.id === id)!,
+        demoPostmen[3],
+      ),
+    );
+    s = applyCommand(s, {
+      type: "submitReply",
+      id,
+      postmanId: demoPostmen[3],
+      pages: [samplePage(0, true)],
+      guidelines: true,
+    });
+    assert.equal(s.letters.find((l) => l.id === id)!.status, "review");
+  }
+});
 test("meeting snapshot, deferred round and finalization are atomic; completed meetings cannot be edited", () => {
   let s = settle(applyCommand(initialState(), { type: "importLetters" }));
   const risk = s.letters.find(

@@ -156,8 +156,7 @@ export function PostmanPage({ account }: { account: string }) {
                 {l.region} · 기다린 지 {waitingDays(l, state.now)}일
               </p>
               <p className="muted">
-                확정된 편지를 선택하면 즉시 원 사연을 읽고 답장을 작성할 수
-                있어요.
+                원문과 원본 사진을 확인한 뒤 답장할 편지를 선택해 주세요.
               </p>
               <Button onClick={() => setSelected(l.id)}>편지 확인·선택</Button>
             </Card>
@@ -252,40 +251,35 @@ export function PostmanPage({ account }: { account: string }) {
           <p>
             {letter.region} · {letter.category}
           </p>
-          {canReadAssignedLetter(letter, account) ? (
+          {availableForAccount.some((item) => item.id === letter.id) ||
+          canReadAssignedLetter(letter, account) ? (
             <DocumentViewer pages={letter.pages} text={letter.text} />
           ) : (
-            <p className="notice">
-              편지를 선택하면 원 사연과 답장 등록을 바로 사용할 수 있어요.
-            </p>
+            <p className="notice">현재 계정에서 확인할 수 없는 편지입니다.</p>
           )}
-          {(letter.status === "available" ||
-            (letter.status === "meeting" &&
-              letter.decision === "risk" &&
-              account === "시연 우체부 라")) &&
-            !letter.excludedPostmen.includes(account) && (
-              <Button
-                variant="primary"
-                disabled={task.busy}
-                onClick={async () => {
-                  if (
-                    await task.run(
-                      () =>
-                        data.requestLetter({
-                          id: letter.id,
-                          postmanId: account,
-                        }),
-                      "내 답장에 담았어요. 바로 원 사연을 읽고 답장을 등록할 수 있습니다.",
-                    )
-                  ) {
-                    setSelected("");
-                    setTab("mine");
-                  }
-                }}
-              >
-                이 편지에 답장할게요
-              </Button>
-            )}
+          {availableForAccount.some((item) => item.id === letter.id) && (
+            <Button
+              variant="primary"
+              disabled={task.busy}
+              onClick={async () => {
+                if (
+                  await task.run(
+                    () =>
+                      data.requestLetter({
+                        id: letter.id,
+                        postmanId: account,
+                      }),
+                    "내 답장에 담았어요. 바로 원 사연을 읽고 답장을 등록할 수 있습니다.",
+                  )
+                ) {
+                  setSelected("");
+                  setTab("mine");
+                }
+              }}
+            >
+              이 편지에 답장할게요
+            </Button>
+          )}
           <TaskFeedback {...task} />
         </Modal>
       )}

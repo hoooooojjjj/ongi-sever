@@ -85,9 +85,8 @@ export function FolderLettersList({
     discard: discardLetters.length,
   };
 
-  // Figma has "우선 검토 3" active by default
-  const [tab, setTab] = useState<"all" | "urgent" | "normal" | "discard">(() =>
-    counts.urgent > 0 ? "urgent" : "all",
+  const [tab, setTab] = useState<"all" | "urgent" | "normal" | "discard">(
+    "all",
   );
   const [sort, setSort] = useState<"urgent" | "recent" | "code">("urgent");
   const [selected, setSelected] = useState<string[]>([]);
@@ -450,8 +449,7 @@ export function FolderLettersList({
                 .join(" ");
 
               // AI 판단 · 신뢰도 수치
-              const confidenceVal =
-                l.analysis.confidence ?? l.analysis.sampleConfidence ?? 82;
+              const confidenceVal = l.analysis.confidence;
 
               // 근거 요약 텍스트
               let evidenceSummary = "—";
@@ -529,7 +527,8 @@ export function FolderLettersList({
                   <td className="td-ai">
                     {isRisk ? (
                       <span className="chip-ai-risk">
-                        ● 고위험 의심 {confidenceVal}%
+                        ● 고위험 의심
+                        {confidenceVal != null ? ` ${confidenceVal}%` : ""}
                       </span>
                     ) : isUnreadable ? (
                       <span className="chip-ai-dashed">
@@ -537,8 +536,16 @@ export function FolderLettersList({
                       </span>
                     ) : isDiscard ? (
                       <span className="chip-ai-discard">답장 미충족</span>
-                    ) : (
+                    ) : l.analysis.kind === "normal" ? (
                       <span className="text-ai-normal">일반</span>
+                    ) : (
+                      <span className="text-muted">
+                        {l.processing.aiStatus === "failed"
+                          ? "AI 분석 실패"
+                          : l.analysis.kind === "undetermined"
+                            ? "판단 유보 · 확인 필요"
+                            : "AI 분석 대기·진행 중"}
+                      </span>
                     )}
                   </td>
 
@@ -554,9 +561,7 @@ export function FolderLettersList({
                         직원 확정 · 등록됨
                       </span>
                     ) : l.decision === "risk" || l.status === "meeting" ? (
-                      <span className="chip-status-meeting">
-                        고위험군 · 라 공개
-                      </span>
+                      <span className="chip-status-meeting">고위험군</span>
                     ) : l.decision === "discard" || l.status === "discarded" ? (
                       <span className="chip-status-discarded">폐기됨</span>
                     ) : isUrgent ? (
@@ -612,9 +617,7 @@ export function FolderLettersList({
                           <option value="normal">
                             일반 편지 (우체부 앱 즉시 등록)
                           </option>
-                          <option value="risk">
-                            고위험군 (우체부 라 공개)
-                          </option>
+                          <option value="risk">고위험군</option>
                           <option value="discard">폐기</option>
                         </select>
                         <img

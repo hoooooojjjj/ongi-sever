@@ -8,6 +8,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { MvpService, Bucket } from "../src/modules/dashboard/mvp/service";
 import { Store, MemoryMvpStore } from "../src/modules/dashboard/mvp/store";
 import { MvpWorker } from "../src/modules/dashboard/mvp/worker";
+import { availableLetters } from "../../dashboard/src/features/prototype/model";
 import { config } from "./support";
 import { AiGateway } from "../src/modules/ai";
 import { MvpModule } from "../src/modules/dashboard/mvp/module";
@@ -68,6 +69,7 @@ async function fixture(pg = false) {
     analyzeSnapshot: async (kind: string, docs: any[]) => {
       seen.push(kind);
       return {
+        ...(kind === "replyNecessity" ? { keywords: ["관계", "고민"] } : {}),
         analyzer: {
           analyzerVersion: "test",
           guidelineVersion: "temporary-test",
@@ -166,6 +168,114 @@ test("MVP high-risk classification permits only postman 라 to claim and submit"
     await f.db?.close();
   }
 });
+test("counselor and external meeting decisions reach the eligible postman, including historical records", async () => {
+  for (const scenario of [
+    "new",
+    "legacy",
+    "external",
+    "external-legacy",
+  ] as const) {
+    const f = await fixture(true);
+    try {
+      const receipt: any = await f.intake();
+      const id = receipt.letterIds[0];
+      await f.command("classify", {
+        ids: [id],
+        decision: "risk",
+        category: "기타",
+        manualReview: true,
+      });
+      await f.command("startMeeting", {});
+      await f.command("saveMeeting", {
+        letterId: id,
+        decision: {
+          action: scenario.startsWith("external")
+            ? "외부 기관 연계"
+            : "전문 상담가 답장",
+          assignee: "시연 담당자",
+          memo: "합성 회의 결정",
+          reason: "",
+          todo: "",
+        },
+      });
+      await f.command("finishMeeting", {});
+      assert.equal(
+        (await f.service.snapshot()).state.letters[0].status,
+        "available",
+      );
+      if (scenario.endsWith("legacy"))
+        await f.service.transaction((u) => {
+          const letter = u.get("letters", id)!;
+          letter.status = "resolved";
+          u.put("letters", letter);
+        });
+      const state = (await f.service.snapshot()).state;
+      assert.equal(
+        availableLetters(state, "시연 우체부 가").some((l) => l.id === id),
+        false,
+      );
+      assert.equal(
+        availableLetters(state, "시연 우체부 라").some((l) => l.id === id),
+        true,
+      );
+      await assert.rejects(
+        f.command(
+          "claim",
+          { id, postmanId: "시연 우체부 가" },
+          "시연 우체부 가",
+        ),
+      );
+      await f.command(
+        "claim",
+        { id, postmanId: "시연 우체부 라" },
+        "시연 우체부 라",
+      );
+      await f.command(
+        "submitReply",
+        {
+          id,
+          postmanId: "시연 우체부 라",
+          guidelines: true,
+          content: { text: "합성 전문 상담가 답장" },
+        },
+        "시연 우체부 라",
+      );
+      const letter = (await f.service.snapshot()).state.letters[0];
+      assert.equal(letter.status, "review");
+      assert.equal(letter.decision, "risk");
+    } finally {
+      await f.db?.close();
+    }
+  }
+});
+test("snapshot analysis preserves staff labels and never fabricates high-risk confidence", async () => {
+  const f = await fixture();
+  await f.intake();
+  await f.service.transaction((u) => {
+    const letter = u.list("letters")[0];
+    letter.keywords = ["직원 라벨"];
+    u.put("letters", letter);
+  });
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, {
+    analyzeSnapshot: async (kind: string) => ({
+      analyzer: {},
+      keywords: ["AI 라벨"],
+      result: {
+        recommendation: kind === "risk" ? "priority_review" : "reply_needed",
+        summary: "synthetic",
+        confidence: null,
+        evidence: [],
+      },
+    }),
+  } as unknown as AiGateway);
+  await worker.tick();
+  await worker.tick();
+  const letter = (await f.service.snapshot()).state.letters[0];
+  assert.equal(letter.analysis.kind, "risk");
+  assert.equal(letter.analysis.confidence, null);
+  assert.equal(letter.analysis.sampleConfidence, undefined);
+  assert.deepEqual(letter.keywords, ["직원 라벨"]);
+});
 test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, reselect and shipping preserve versions", async () => {
   const f = await fixture(true);
   try {
@@ -176,6 +286,8 @@ test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, re
     assert.deepEqual(new Set(f.seen), new Set(["risk", "replyNecessity"]));
     let view = await f.service.snapshot();
     assert.equal(view.state.letters[0].processing.aiStatus, "completed");
+    assert.deepEqual(view.state.letters[0].keywords, ["관계", "고민"]);
+    assert.equal(view.state.letters[0].analysis.confidence, null);
     assert.equal(view.state.letters[0].status, "pending");
     await f.command("classify", {
       ids: [id],

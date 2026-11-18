@@ -34,6 +34,7 @@ export interface SegmentPolicy {
   instruction: string;
   analyzerVersion: string;
   promptVersion: string;
+  extractKeywords?: boolean;
 }
 export async function judgeSegments(
   policy: SegmentPolicy,
@@ -76,7 +77,15 @@ export async function judgeSegments(
     throw new ServiceError("INPUT_UNREADABLE");
   }
   const { selected, restore } = evidenceContext(inputs);
-  const requestSchema = JSON.parse(JSON.stringify(responseSchema));
+  const schema = policy.extractKeywords
+    ? output.extend({
+        keywords: z.array(z.string().trim().min(1).max(30)).max(5),
+      })
+    : output;
+  const requestSchema = policy.extractKeywords
+    ? z.toJSONSchema(schema)
+    : JSON.parse(JSON.stringify(responseSchema));
+  delete requestSchema.$schema;
   requestSchema.properties.recommendation.enum =
     kind === "risk"
       ? ["priority_review", "no_signal_detected", "undetermined"]
@@ -121,9 +130,9 @@ export async function judgeSegments(
     signal,
     fetcher,
   );
-  let parsed: z.infer<typeof output>;
+  let parsed: z.infer<typeof output> & { keywords?: string[] };
   try {
-    parsed = output.parse(raw);
+    parsed = schema.parse(raw);
   } catch {
     throw new ServiceError("ANALYSIS_INVALID_OUTPUT");
   }
@@ -144,11 +153,18 @@ export async function judgeSegments(
     parsed.summary =
       "판독 불가·불확실 구간이 남아 있어 신호 미검출로 확정할 수 없습니다. 직원 확인이 필요합니다.";
   }
+  const { keywords, ...classification } = parsed;
   const result = validateResult(
     kind,
-    { ...parsed, confidence: null, evidence },
+    { ...classification, confidence: null, evidence },
     inputs,
     spec,
   );
-  return { analyzer: spec, result };
+  return {
+    analyzer: spec,
+    result,
+    ...(policy.extractKeywords
+      ? { keywords: [...new Set(keywords ?? [])] }
+      : {}),
+  };
 }

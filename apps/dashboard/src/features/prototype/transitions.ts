@@ -1,5 +1,5 @@
 import { initialState, sampleLetter, sampleReply } from "./fixtures";
-import { batchKey, categories, pending } from "./model";
+import { batchKey, categories, pending, isPendingMeetingReply } from "./model";
 import type { Command, DemoState, Letter, Page } from "./model";
 import {
   applyProcessingTick,
@@ -341,7 +341,8 @@ export function applyCommand(
       requireValue(command.postmanId.trim(), "시연 계정을 선택해 주세요.");
       requireValue(
         (l.status === "available" ||
-          (l.status === "meeting" && l.decision === "risk")) &&
+          (l.status === "meeting" && l.decision === "risk") ||
+          isPendingMeetingReply(s, l)) &&
           !l.excludedPostmen.includes(command.postmanId),
         "이미 선택되었거나 선택할 수 없는 편지입니다.",
       );
@@ -644,6 +645,9 @@ export function applyCommand(
         else if (d.action === "일반 편지로 전환") {
           l.status = "available";
           l.decision = "normal";
+        } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+          l.status = "available";
+          l.decision = "risk";
         } else l.status = "resolved";
       }
       m.finishedAt = s.now;

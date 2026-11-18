@@ -9,14 +9,21 @@ export function judgeNecessity(
   model: string,
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
+  extractKeywords = false,
 ) {
   return judgeSegments(
     {
       kind: "replyNecessity",
       guideline,
-      instruction,
+      instruction: extractKeywords
+        ? instruction +
+          " 주제를 나타내는 짧은 한국어 키워드를 최대 5개 keywords에 추출하라. 주제를 알 수 없으면 빈 배열을 반환하라."
+        : instruction,
       analyzerVersion: "necessity-v2",
-      promptVersion: "necessity-segment-v2",
+      promptVersion: extractKeywords
+        ? "necessity-segment-keywords-v3"
+        : "necessity-segment-v2",
+      extractKeywords,
     },
     inputs,
     key,

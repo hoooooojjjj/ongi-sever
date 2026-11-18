@@ -50,7 +50,7 @@ export function MeetingsPage() {
           <p className="eyebrow">W-06 · 고위험군 회의</p>
           <h1>{meeting ? "회의 진행 중" : "회의 안건"}</h1>
           <p className="muted">
-            먼저 접수된 순서 · 고위험군 편지는 우체부에게 공개되지 않습니다.
+            먼저 접수된 순서 · 회의에서 편지별 대응 방법을 확정합니다.
           </p>
         </div>
         {meeting ? (

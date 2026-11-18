@@ -226,8 +226,21 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         );
         await this.finish(
           run,
-          (_u, live) => {
+          (u, live) => {
             live.output = output as unknown as MvpRun["output"];
+            // Text intake bypasses OCR. Extract labels in the existing necessity call,
+            // and never overwrite labels that staff or OCR already supplied.
+            if (
+              run.kind === "replyNecessity" &&
+              d.letterId &&
+              "keywords" in output
+            ) {
+              const letter = u.get("letters", d.letterId);
+              if (letter?.documentId === d.id && !letter.keywords?.length) {
+                letter.keywords = output.keywords;
+                u.put("letters", letter);
+              }
+            }
           },
           "completed",
         );
@@ -350,14 +363,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
       const risk = outputs.find((r) => r.kind === "risk")?.result,
         necessity = outputs.find((r) => r.kind === "replyNecessity")?.result;
       e.analysis = {
-        confidence:
-          risk?.recommendation === "priority_review"
-            ? (risk.confidence ?? 82)
-            : null,
-        sampleConfidence:
-          risk?.recommendation === "priority_review"
-            ? (risk.confidence ?? 82)
-            : undefined,
+        confidence: risk?.confidence ?? null,
         necessity:
           necessity?.recommendation === "reply_needed"
             ? "needed"

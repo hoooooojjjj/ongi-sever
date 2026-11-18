@@ -72,7 +72,12 @@ export class AiGateway {
           ? judgeRisk
           : kind === "rewrite"
             ? judgeRewrite
-            : judgeNecessity)(
+            : (
+                inputs: Transcript[],
+                key: string,
+                model: string,
+                signal: AbortSignal,
+              ) => judgeNecessity(inputs, key, model, signal, undefined, true))(
           inputs,
           this.config.GEMINI_API_KEY,
           this.config.ANALYSIS_MODEL || this.config.GEMINI_MODEL,

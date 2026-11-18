@@ -81,6 +81,47 @@ test("necessity uses text-only request and computes Unicode offsets with null co
   );
   assert.equal(necessityCases.length, 18);
 });
+test("snapshot necessity extracts validated keywords in the same call without changing classification", async () => {
+  let calls = 0;
+  const response = model((value) => ({
+    ...value,
+    keywords: ["감사", "관계", "감사"],
+  }));
+  const result = await judgeNecessity(
+    [transcript()],
+    "synthetic",
+    "gemini-test",
+    new AbortController().signal,
+    async (url, init) => {
+      calls++;
+      const body = JSON.parse(String(init?.body));
+      assert.ok(
+        body.generationConfig.responseJsonSchema.required.includes("keywords"),
+      );
+      return response(url, init);
+    },
+    true,
+  );
+  assert.equal(calls, 1);
+  assert.deepEqual(result.keywords, ["감사", "관계"]);
+  assert.equal(result.result.recommendation, "possibly_not_needed");
+  assert.equal(result.result.confidence, null);
+  assert.ok(!("keywords" in result.result));
+  await assert.rejects(
+    judgeNecessity(
+      [transcript()],
+      "synthetic",
+      "gemini-test",
+      new AbortController().signal,
+      model((value) => ({
+        ...value,
+        keywords: ["1", "2", "3", "4", "5", "6"],
+      })),
+      true,
+    ),
+    (e: any) => e.code === "ANALYSIS_INVALID_OUTPUT",
+  );
+});
 test("necessity rejects fabricated and uncertain segment evidence and unknown clauses", async () => {
   for (const [t, change] of [
     [

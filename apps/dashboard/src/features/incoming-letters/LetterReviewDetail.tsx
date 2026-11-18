@@ -138,19 +138,25 @@ export function LetterReviewDetail({
                       ? "답장 불필요 검토"
                       : l.analysis.kind === "normal"
                         ? "일반 편지"
-                        : "분석 결과 확인 필요"}
+                        : l.processing.aiStatus === "failed"
+                          ? "AI 분석 실패"
+                          : l.analysis.kind === "awaiting"
+                            ? "AI 분석 대기·진행 중"
+                            : "AI 판단 유보 · 직원 확인 필요"}
                 </strong>
-                <div className="review-confidence">
-                  {confidence != null ? (
-                    <>
-                      <span>신뢰도 {confidence}%</span>
-                      <progress max={100} value={confidence} />
-                    </>
-                  ) : (
-                    <span>신뢰도 미제공</span>
-                  )}
-                </div>
+                {confidence != null && (
+                  <div className="review-confidence">
+                    <span>신뢰도 {confidence}%</span>
+                    <progress max={100} value={confidence} />
+                  </div>
+                )}
               </div>
+              {l.analysis.kind === "undetermined" && (
+                <p className="review-muted">
+                  고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.
+                  원문과 근거를 확인하고 직원이 분류해 주세요.
+                </p>
+              )}
               <p className="review-label">근거 문장</p>
               {l.analysis.evidence.length ? (
                 l.analysis.evidence.map((e, i) => (
@@ -252,7 +258,7 @@ export function LetterReviewDetail({
               <div className="review-decisions">
                 {(
                   [
-                    ["risk", "고위험군", "우체부 라에게 공개"],
+                    ["risk", "고위험군", ""],
                     ["normal", "일반 편지", "우체부 앱 등록"],
                     ["discard", "폐기", "답장 불필요"],
                   ] as const
@@ -268,7 +274,7 @@ export function LetterReviewDetail({
                       onChange={() => setDecision(value)}
                     />
                     <strong>{title}</strong>
-                    <small>{hint}</small>
+                    {hint && <small>{hint}</small>}
                   </label>
                 ))}
               </div>
@@ -321,7 +327,7 @@ export function LetterReviewDetail({
                 ? "고위험 의심 편지를 일반 편지로 변경합니다. 우체부 앱에 즉시 등록됩니다."
                 : "일반 편지로 확정하여 우체부 앱에 즉시 등록합니다."
               : confirm === "risk"
-                ? "시연 우체부 라에게 공개하고 다음 편지로 이동합니다."
+                ? "고위험군으로 확정하고 다음 편지로 이동합니다."
                 : "폐기 분류로 기록합니다. 원본과 이력은 유지됩니다."}
           </p>
           <TaskFeedback {...task} />

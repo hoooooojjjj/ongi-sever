@@ -335,11 +335,25 @@ export function waitingDays(l: Letter, now: string) {
     Math.floor((Date.parse(now) - Date.parse(l.receivedAt)) / 86400000),
   );
 }
+/** Compatibility for meeting reply decisions stored as resolved by older clients. */
+export function isPendingMeetingReply(s: DemoState, l: Letter) {
+  if (l.status !== "resolved" || l.decision !== "risk" || l.postmanId)
+    return false;
+  if (s.meetings.some((m) => !m.finishedAt && m.letterIds.includes(l.id)))
+    return false;
+  const latest = s.meetings
+    .filter((m) => m.finishedAt && m.decisions[l.id])
+    .sort((a, b) => b.finishedAt!.localeCompare(a.finishedAt!))[0];
+  return ["전문 상담가 답장", "외부 기관 연계"].includes(
+    latest?.decisions[l.id].action ?? "",
+  );
+}
 export function availableLetters(s: DemoState, postmanId: string) {
   return s.letters.filter(
     (l) =>
       (l.status === "available" ||
-        (l.status === "meeting" && l.decision === "risk")) &&
+        (l.status === "meeting" && l.decision === "risk") ||
+        isPendingMeetingReply(s, l)) &&
       (l.decision === "normal" ||
         (l.decision === "risk" && postmanId === "시연 우체부 라")) &&
       !l.excludedPostmen.includes(postmanId),

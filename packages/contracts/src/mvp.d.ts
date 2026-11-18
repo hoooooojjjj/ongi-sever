@@ -236,6 +236,7 @@ export interface MvpRun {
   error?: string;
   output?: {
     analyzer: Record<string, unknown>;
+    keywords?: string[];
     result: {
       recommendation: string;
       summary: string;
