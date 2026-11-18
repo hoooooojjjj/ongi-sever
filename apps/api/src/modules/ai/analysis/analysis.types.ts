@@ -67,7 +67,7 @@ const evidence = z
   .strict();
 const common = {
   summary: z.string().max(2000),
-  confidence: z.null(),
+  confidence: z.number().int().min(0).max(100).nullable().default(null),
   evidence: z.array(evidence).max(100),
 };
 export const resultSchemas = {

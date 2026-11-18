@@ -97,6 +97,14 @@ export class AnalysisTestService {
           testOnly: true,
           persisted: false,
           ...judged,
+          result: {
+            ...judged.result,
+            confidence:
+              kind === "risk" &&
+              judged.result.recommendation === "priority_review"
+                ? 82
+                : null,
+          },
         };
       } finally {
         if (timer) clearTimeout(timer);

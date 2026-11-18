@@ -56,6 +56,7 @@ import {
   calculateIntakeKPIs,
 } from "./folders";
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
+import { FolderLettersList } from "./FolderLettersList";
 export function IncomingLettersPage({
   folderId,
   letterId,
@@ -242,6 +243,21 @@ export function IncomingLettersPage({
           if (mailbox === "review")
             setReviewMode(canQuickLetter(l) ? "quick" : "detailed");
           navigate(mailboxPath(mailbox, folderId));
+        }}
+      />
+    );
+  if (folder && !letterId)
+    return (
+      <FolderLettersList
+        folder={folder}
+        letters={folderLetters}
+        now={state.now}
+        onBack={() => {
+          navigate(mailboxPath(mailbox));
+          setSearch("");
+        }}
+        onOpenLetter={(id) => {
+          navigate(mailboxPath(mailbox, folder.id, id));
         }}
       />
     );

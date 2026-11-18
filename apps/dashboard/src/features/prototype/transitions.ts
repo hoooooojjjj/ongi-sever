@@ -215,7 +215,9 @@ export function applyCommand(
       requireValue(command.ids.length, "선택한 편지가 없습니다.");
       if (
         command.quickReview ||
-        (new Set(command.ids).size > 1 && command.decision === "normal")
+        (!command.manualReview &&
+          new Set(command.ids).size > 1 &&
+          command.decision === "normal")
       ) {
         requireValue(
           command.decision === "normal",

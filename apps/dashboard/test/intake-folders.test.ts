@@ -354,3 +354,79 @@ test("formatFolderDisplayTitle formats date, weekday, time and region matching F
   // 잘못된 날짜인 경우 fallback
   assert.equal(formatFolderDisplayTitle("invalid-date", "서울"), "서울 접수");
 });
+
+test("W-03 folder letters list filters, bulk classification, and urgent confirmation requirements", () => {
+  let { s, seoul } = uploaded();
+  for (let i = 0; i < 5; i++) s = settle(s, `SEOUL-${i}`);
+  const seoulLetters = s.letters.filter((l) => l.folderId === seoul.id);
+  assert.equal(seoulLetters.length, 5);
+
+  // 편지 상태 세팅
+  seoulLetters[0].analysis.kind = "normal";
+  seoulLetters[1].analysis.kind = "risk";
+  seoulLetters[1].analysis.sampleConfidence = 82;
+  seoulLetters[2].analysis.kind = "unreadable";
+  seoulLetters[3].analysis.kind = "unnecessary";
+  seoulLetters[4].analysis.kind = "normal";
+
+  // 1. 카운트 확인
+  const urgent = seoulLetters.filter(
+    (l) => l.analysis.kind === "risk" || l.analysis.kind === "unreadable",
+  );
+  assert.equal(urgent.length, 2);
+
+  const discard = seoulLetters.filter((l) => l.analysis.kind === "unnecessary");
+  assert.equal(discard.length, 1);
+
+  // 2. 일괄 회의 안건 지정 (risk)
+  const afterRisk = applyCommand(
+    s,
+    {
+      type: "classify",
+      ids: [seoulLetters[1].id],
+      decision: "risk",
+      manualReview: true,
+    },
+    1000,
+  );
+  assert.equal(
+    afterRisk.letters.find((l) => l.id === seoulLetters[1].id)?.decision,
+    "risk",
+  );
+
+  // 3. 고위험 의심 편지를 확인 모달 거쳐 일반 편지로 확정 (manualReview: true)
+  const afterNormal = applyCommand(
+    s,
+    {
+      type: "classify",
+      ids: [seoulLetters[1].id],
+      decision: "normal",
+      category: seoulLetters[1].category,
+      riskSignal: seoulLetters[1].riskSignal,
+      manualReview: true,
+    },
+    1000,
+  );
+  assert.equal(
+    afterNormal.letters.find((l) => l.id === seoulLetters[1].id)?.decision,
+    "normal",
+  );
+
+  // 4. 일반 편지 일괄 확정
+  seoulLetters[0].processing.aiStatus = "completed";
+  seoulLetters[1].processing.aiStatus = "completed";
+  const afterBulkNormal = applyCommand(
+    s,
+    {
+      type: "classify",
+      ids: [seoulLetters[0].id],
+      decision: "normal",
+      manualReview: true,
+    },
+    1000,
+  );
+  assert.equal(
+    afterBulkNormal.letters.find((l) => l.id === seoulLetters[0].id)?.decision,
+    "normal",
+  );
+});

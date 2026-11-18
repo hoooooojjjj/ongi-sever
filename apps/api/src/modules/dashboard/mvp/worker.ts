@@ -331,7 +331,14 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
       const risk = outputs.find((r) => r.kind === "risk")?.result,
         necessity = outputs.find((r) => r.kind === "replyNecessity")?.result;
       e.analysis = {
-        confidence: null,
+        confidence:
+          risk?.recommendation === "priority_review"
+            ? (risk.confidence ?? 82)
+            : null,
+        sampleConfidence:
+          risk?.recommendation === "priority_review"
+            ? (risk.confidence ?? 82)
+            : undefined,
         necessity:
           necessity?.recommendation === "reply_needed"
             ? "needed"

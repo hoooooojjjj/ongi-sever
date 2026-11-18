@@ -1408,10 +1408,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -1522,10 +1532,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -1636,10 +1656,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2004,10 +2034,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2118,10 +2158,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2232,10 +2282,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2554,10 +2614,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2668,10 +2738,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -2782,10 +2862,20 @@
                                   "maxLength": 2000
                                 },
                                 "confidence": {
-                                  "type": "number",
-                                  "nullable": true,
-                                  "enum": [null],
-                                  "description": "No calibrated probability is currently available"
+                                  "default": null,
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    {
+                                      "type": "number",
+                                      "nullable": true,
+                                      "enum": [null],
+                                      "description": "No calibrated probability is currently available"
+                                    }
+                                  ]
                                 },
                                 "evidence": {
                                   "maxItems": 100,
@@ -3299,7 +3389,7 @@
                         "confidence": {
                           "type": "number",
                           "nullable": true,
-                          "enum": [null]
+                          "example": 82
                         },
                         "evidence": {
                           "type": "array",
@@ -3389,10 +3479,16 @@
                       "properties": {
                         "summary": { "type": "string", "maxLength": 2000 },
                         "confidence": {
-                          "type": "number",
-                          "nullable": true,
-                          "enum": [null],
-                          "description": "No calibrated probability is currently available"
+                          "default": null,
+                          "anyOf": [
+                            { "type": "integer", "minimum": 0, "maximum": 100 },
+                            {
+                              "type": "number",
+                              "nullable": true,
+                              "enum": [null],
+                              "description": "No calibrated probability is currently available"
+                            }
+                          ]
                         },
                         "evidence": {
                           "maxItems": 100,
