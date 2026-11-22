@@ -17,6 +17,7 @@ import { AssignmentsPage } from "../features/incoming-letters/AssignmentsPage";
 import { ReplyReviewPage } from "../features/reply-review/ReplyReviewPage";
 import { MeetingsPage } from "../features/meetings/MeetingsPage";
 import { VolunteerPage } from "../features/volunteer/VolunteerPage";
+import { clearEncryptedDraft } from "../features/volunteer/draftStorage";
 import { PostmanPage } from "../features/postman/PostmanPage";
 import { useStoredState } from "../shared/useStoredState";
 import {
@@ -333,6 +334,7 @@ function PrototypeApp() {
                 try {
                   localStorage.removeItem("ongi.prototype.volunteer-draft");
                   localStorage.removeItem("ongi.prototype.reply-drafts");
+                  void clearEncryptedDraft();
                 } catch {
                   /* Repository reports unavailable storage. */
                 }

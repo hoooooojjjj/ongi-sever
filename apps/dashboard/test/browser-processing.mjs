@@ -54,7 +54,6 @@ try {
   await b.click("시연용 로그인");
   await b.click("가상 편지 5통 준비 (첫 편지는 2장)");
   await b.click("5통 한 번에 보내기");
-  await b.click("묶음 전송 확인");
   let s = await state();
   const folder = s.folders[0];
   const batch = s.letters.filter((l) => l.folderId === folder.id);
