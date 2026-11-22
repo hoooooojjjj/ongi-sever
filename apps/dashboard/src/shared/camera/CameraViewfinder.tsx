@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Page } from "../../prototype/model";
-import { apiMode } from "../../prototype/api-mode";
 import {
   DEFAULT_GUIDE_RECT,
   evaluateFrameQuality,
   rgbaToGrayscale,
   type FrameQualityResult,
 } from "./frameAnalysis";
+import type { CapturedPhoto } from "./types";
 import { useCameraStream } from "./useCameraStream";
 
 const ANALYSIS_INTERVAL_MS = 200;
@@ -14,16 +13,38 @@ const SAMPLE_WIDTH = 240;
 const AUTO_SHUTTER_STREAK = 4;
 const AUTO_SHUTTER_COOLDOWN_MS = 1600;
 
-interface CameraViewfinderProps {
-  capturedPages: Page[];
-  onCapture: (page: Page) => void;
+export interface CameraViewfinderProps {
+  /** Whether the camera stream and analysis loop should be active. */
+  active?: boolean;
+  /** Header title shown at the top of the viewfinder. */
+  title?: string;
+  /** Instructional pill text shown above the guide frame. */
+  guideTooltip?: string;
+  /** Maximum long-edge pixel dimension for captured JPEG DataURL. */
+  maxCaptureDimension?: number;
+  /** JPEG compression quality (0..1). */
+  captureQuality?: number;
+  /** Optional prefix for captured file names. */
+  fileNamePrefix?: string;
+  /** Optional fallback label when camera is unavailable. */
+  fallbackLabel?: string;
+  /** Photos captured so far in the current session. */
+  capturedPhotos: CapturedPhoto[];
+  onCapture: (photo: CapturedPhoto) => void;
   onComplete: () => void;
   onClose: () => void;
-  onFallbackToFile: () => void;
+  onFallbackToFile?: () => void;
 }
 
 export function CameraViewfinder({
-  capturedPages,
+  active = true,
+  title = "문서 촬영",
+  guideTooltip = "종이 한 장이 화면에 가득 차게 맞춰 주세요",
+  maxCaptureDimension = 1400,
+  captureQuality = 0.82,
+  fileNamePrefix = "camera",
+  fallbackLabel = "파일로 등록하기",
+  capturedPhotos,
   onCapture,
   onComplete,
   onClose,
@@ -51,11 +72,11 @@ export function CameraViewfinder({
     motionScore: 0,
     steady: true,
     ready: false,
-    message: "편지 네 모서리를 가이드에 맞춰 주세요",
+    message: "종이 네 모서리를 가이드에 맞춰 주세요",
   });
   const [stableReady, setStableReady] = useState(false);
 
-  const stream = useCameraStream(videoRef, true);
+  const stream = useCameraStream(videoRef, active);
 
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
@@ -74,8 +95,7 @@ export function CameraViewfinder({
       navigator.vibrate(25);
     }
 
-    const maxDim = apiMode() ? 1600 : 1200;
-    const scale = Math.min(1, maxDim / Math.max(vw, vh));
+    const scale = Math.min(1, maxCaptureDimension / Math.max(vw, vh));
     const targetW = Math.max(1, Math.round(vw * scale));
     const targetH = Math.max(1, Math.round(vh * scale));
 
@@ -85,22 +105,28 @@ export function CameraViewfinder({
     const ctx = captureCanvas.getContext("2d");
     if (ctx) {
       ctx.drawImage(video, 0, 0, targetW, targetH);
-      const src = captureCanvas.toDataURL("image/jpeg", 0.82);
-      const page: Page = {
+      const src = captureCanvas.toDataURL("image/jpeg", captureQuality);
+      onCapture({
         id: crypto.randomUUID(),
-        name: `camera-${capturedPages.length + 1}.jpg`,
+        name: `${fileNamePrefix}-${capturedPhotos.length + 1}.jpg`,
         src,
-      };
-      onCapture(page);
+      });
     }
 
     readyStreakRef.current = 0;
     setTimeout(() => setFlash(false), 160);
     setTimeout(() => setCapturing(false), 220);
-  }, [capturedPages.length, capturing, onCapture]);
+  }, [
+    captureQuality,
+    capturedPhotos.length,
+    capturing,
+    fileNamePrefix,
+    maxCaptureDimension,
+    onCapture,
+  ]);
 
   useEffect(() => {
-    if (stream.status !== "ready") return;
+    if (!active || stream.status !== "ready") return;
 
     if (!analysisCanvasRef.current) {
       analysisCanvasRef.current = document.createElement("canvas");
@@ -173,16 +199,16 @@ export function CameraViewfinder({
     }, ANALYSIS_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [autoMode, captureFrame, capturing, stream.status]);
+  }, [active, autoMode, captureFrame, capturing, stream.status]);
 
-  const latestPage = capturedPages[capturedPages.length - 1];
+  const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
 
   return (
     <div
       className="camera-viewfinder"
       role="dialog"
       aria-modal="true"
-      aria-label="고민 편지 촬영"
+      aria-label={title}
     >
       <header className="camera-topbar">
         <button
@@ -193,7 +219,7 @@ export function CameraViewfinder({
         >
           ✕
         </button>
-        <h2 className="camera-title">고민 편지 촬영</h2>
+        <h2 className="camera-title">{title}</h2>
         <button
           type="button"
           className={`camera-auto-toggle ${autoMode ? "active" : ""}`}
@@ -217,9 +243,7 @@ export function CameraViewfinder({
 
         {stream.status === "ready" && (
           <div className="camera-overlay">
-            <p className="camera-tooltip">
-              편지 한 장이 화면에 가득 차게 맞춰 주세요
-            </p>
+            <p className="camera-tooltip">{guideTooltip}</p>
 
             <div
               className={`camera-guide-frame ${stableReady ? "ready" : ""}`}
@@ -255,13 +279,15 @@ export function CameraViewfinder({
               <button type="button" className="button" onClick={stream.retry}>
                 다시 시도
               </button>
-              <button
-                type="button"
-                className="button primary"
-                onClick={onFallbackToFile}
-              >
-                파일로 등록하기
-              </button>
+              {onFallbackToFile && (
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={onFallbackToFile}
+                >
+                  {fallbackLabel}
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -269,13 +295,15 @@ export function CameraViewfinder({
 
       <footer className="camera-bottom-bar">
         <div className="camera-thumb-slot">
-          {latestPage ? (
+          {latestPhoto ? (
             <div className="camera-thumb-wrap">
               <img
-                src={latestPage.src}
-                alt={`방금 촬영한 ${capturedPages.length}번째 사진`}
+                src={latestPhoto.src}
+                alt={`방금 촬영한 ${capturedPhotos.length}번째 사진`}
               />
-              <span className="camera-thumb-badge">{capturedPages.length}</span>
+              <span className="camera-thumb-badge">
+                {capturedPhotos.length}
+              </span>
             </div>
           ) : (
             <div className="camera-thumb-empty" aria-hidden="true" />
@@ -296,7 +324,7 @@ export function CameraViewfinder({
           <button
             type="button"
             className="camera-done-btn"
-            disabled={capturedPages.length === 0}
+            disabled={capturedPhotos.length === 0}
             onClick={onComplete}
           >
             완료

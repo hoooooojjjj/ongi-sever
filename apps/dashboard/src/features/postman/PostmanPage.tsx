@@ -25,6 +25,7 @@ import {
 } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
+import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
 export function PostmanPage({ account }: { account: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
@@ -33,6 +34,7 @@ export function PostmanPage({ account }: { account: string }) {
   const [sort, setSort] = useState("old");
   const [selected, setSelected] = useState("");
   const [upload, setUpload] = useState("");
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [guide, setGuide] = useState(false);
   const [checked, setChecked] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -318,6 +320,13 @@ export function PostmanPage({ account }: { account: string }) {
           <button className="upload-guide-link" onClick={() => setGuide(true)}>
             작성 가이드라인 보기
           </button>
+          <Button
+            variant="primary"
+            disabled={task.busy}
+            onClick={() => setCameraOpen(true)}
+          >
+            답장 촬영하기
+          </Button>
           <PrototypePageEditor pages={pages} onChange={savePages} reply />
           <Field label="제출 전 확인">
             <span className="check">
@@ -372,6 +381,19 @@ export function PostmanPage({ account }: { account: string }) {
           )}
         </Modal>
       )}
+      <CameraCaptureFlow
+        open={cameraOpen}
+        title="답장 촬영"
+        itemLabel="답장"
+        guideTooltip="답장 한 장이 화면에 가득 차게 맞춰 주세요"
+        maxCaptureDimension={apiMode() ? 1600 : 1200}
+        onSave={(photos) => {
+          savePages([...pages, ...photos]);
+          setCameraOpen(false);
+        }}
+        onClose={() => setCameraOpen(false)}
+        onFallbackToFile={() => setCameraOpen(false)}
+      />
       {release && (
         <Modal title="답장 작성을 그만둘까요?" onClose={() => setRelease("")}>
           <p>편지는 다른 우체부가 선택할 수 있도록 목록으로 돌아갑니다.</p>

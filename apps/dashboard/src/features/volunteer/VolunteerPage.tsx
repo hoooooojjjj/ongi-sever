@@ -17,7 +17,7 @@ import {
   dateLabel,
 } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
-import { CameraViewfinder } from "./camera/CameraViewfinder";
+import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
 
 interface Draft {
   region: string;
@@ -329,21 +329,19 @@ export function VolunteerPage({ name }: { name: string }) {
         </Button>
       </div>
 
-      {cameraOpen && (
-        <CameraViewfinder
-          capturedPages={draft.pages}
-          onCapture={(page) => patch({ pages: [...draft.pages, page] })}
-          onComplete={() => saveLetter(draft.pages)}
-          onClose={() => {
-            setCameraOpen(false);
-            patch({ pages: [] });
-          }}
-          onFallbackToFile={() => {
-            setCameraOpen(false);
-            setEditor(true);
-          }}
-        />
-      )}
+      <CameraCaptureFlow
+        open={cameraOpen}
+        title="고민 편지 촬영"
+        itemLabel="편지"
+        guideTooltip="편지 한 장이 화면에 가득 차게 맞춰 주세요"
+        maxCaptureDimension={apiMode() ? 1600 : 1200}
+        onSave={(photos) => saveLetter(photos)}
+        onClose={() => setCameraOpen(false)}
+        onFallbackToFile={() => {
+          setCameraOpen(false);
+          setEditor(true);
+        }}
+      />
 
       {editor && (
         <Modal

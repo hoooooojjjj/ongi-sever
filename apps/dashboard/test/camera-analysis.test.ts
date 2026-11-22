@@ -5,7 +5,7 @@ import {
   computeFrameMotion,
   evaluateFrameQuality,
   rgbaToGrayscale,
-} from "../src/features/volunteer/camera/frameAnalysis";
+} from "../src/shared/camera/frameAnalysis";
 
 function createSyntheticFrame(
   width: number,

@@ -91,9 +91,9 @@ function toPixelBounds(
 }
 
 /**
- * Computes 4-neighbor Laplacian variance and mean luminance inside the guide ROI.
- * Restricting to the guide ROI prevents textured backgrounds (e.g. wood grain)
- * from inflating sharpness when the letter itself is blurry.
+ * Computes 4-neighbor Laplacian variance and mean luminance inside an inset ROI.
+ * Restricting to the inner ROI prevents paper-edge step transitions or textured
+ * backgrounds from inflating sharpness when the handwriting itself is blurry.
  */
 export function analyzeSharpness(
   gray: Uint8Array,
@@ -145,8 +145,6 @@ export function analyzeSharpness(
 
 /**
  * Measures paper-vs-background boundary contrast along the 4 edges of the guide box.
- * Samples an outer band and an inner band around each guide edge so slight hand
- * offset (~5-8% of frame size) is still detected reliably.
  */
 export function analyzeDocumentEdges(
   gray: Uint8Array,
@@ -321,7 +319,7 @@ export function evaluateFrameQuality(
   } else if (brightnessStatus === "overexposed") {
     message = "빛 반사를 피해 각도를 살짝 조정해 주세요";
   } else if (!edgeOk) {
-    message = "편지 네 모서리를 가이드에 맞춰 주세요";
+    message = "종이 네 모서리를 가이드에 맞춰 주세요";
   } else if (!sharpnessOk || !steady) {
     message = "초점을 맞추는 중이에요 · 잠시 멈춰 주세요";
   }
