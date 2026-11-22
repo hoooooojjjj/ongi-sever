@@ -93,7 +93,7 @@ try {
     )
   )
     await b.click("처음으로");
-  await b.click("＋ 고민 편지 등록");
+  await b.click("파일로 등록하기");
   await b.input("dialog[open] select", "흐림");
   await b.click("시연용 샘플 이미지 추가");
   assert.ok(

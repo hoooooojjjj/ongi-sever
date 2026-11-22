@@ -17,6 +17,8 @@ import {
   dateLabel,
 } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
+import { CameraViewfinder } from "./camera/CameraViewfinder";
+
 interface Draft {
   region: string;
   collectedAt: string;
@@ -24,6 +26,45 @@ interface Draft {
   pages: Page[];
   receipt?: BatchReceipt;
 }
+
+function CameraIcon() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
 export function VolunteerPage({ name }: { name: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
@@ -39,14 +80,16 @@ export function VolunteerPage({ name }: { name: string }) {
     },
     !apiMode(),
   );
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const patch = (value: Partial<Draft>) => save({ ...draft, ...value });
-  function saveLetter() {
-    if (!draft.pages.length) return;
-    const next = createLetterDraft(draft.pages, editing);
+
+  function saveLetter(pagesToSave: Page[] = draft.pages) {
+    if (!pagesToSave.length) return;
+    const next = createLetterDraft(pagesToSave, editing);
     save({
       ...draft,
       letters: editing
@@ -55,8 +98,10 @@ export function VolunteerPage({ name }: { name: string }) {
       pages: [],
     });
     setEditor(false);
+    setCameraOpen(false);
     setEditing(undefined);
   }
+
   async function send() {
     let receipt: BatchReceipt | undefined;
     const ok = await task.run(
@@ -76,11 +121,12 @@ export function VolunteerPage({ name }: { name: string }) {
       setConfirm(false);
     } else setSimulateFailure(false);
   }
+
   const complete = draft.receipt;
   const latest = complete?.folder;
   if (complete)
     return (
-      <div className="mobile-frame">
+      <div className="mobile-frame volunteer-page">
         <Card>
           <div className="celebration">✓</div>
           <h1>편지 전송 완료!</h1>
@@ -106,43 +152,83 @@ export function VolunteerPage({ name }: { name: string }) {
         </Card>
       </div>
     );
+
   return (
-    <div className="mobile-frame">
-      <header>
-        <Badge>편지 접수</Badge>
-        <h1>수거한 편지 등록</h1>
-        <p className="muted">{name}님, 한 통씩 묶어 한 번에 보내요.</p>
-      </header>
-      <Card>
-        <Field label="수거 지역">
-          <select
-            value={draft.region}
-            onChange={(e) => patch({ region: e.target.value })}
-          >
-            {["서울", "대구", "부산", "광주", "대전", "인천", "기타"].map(
-              (v) => (
-                <option key={v}>{v}</option>
-              ),
-            )}
-          </select>
-        </Field>
-        <Field label="수거 일시 (한국 시간)">
-          <input
-            type="datetime-local"
-            value={draft.collectedAt}
-            onChange={(e) => patch({ collectedAt: e.target.value })}
-          />
-        </Field>
-        <Button
-          variant="primary"
+    <div className="mobile-frame volunteer-page">
+      <div className="volunteer-scroll-body">
+        <header className="volunteer-header">
+          <h1 className="volunteer-title">
+            고민 편지를 촬영해
+            <br />
+            등록해 주세요
+          </h1>
+          <p className="muted volunteer-subtitle">
+            {name}님, 수거한 편지를 한 통씩 촬영해 모아 보낼 수 있어요.
+          </p>
+        </header>
+
+        <section className="volunteer-meta-card" aria-label="수거 정보">
+          <label className="volunteer-meta-row">
+            <span className="volunteer-meta-label">
+              수거 지역 <em aria-hidden="true">*</em>
+            </span>
+            <select
+              aria-label="수거 지역"
+              value={draft.region}
+              onChange={(e) => patch({ region: e.target.value })}
+            >
+              {["서울", "대구", "부산", "광주", "대전", "인천", "기타"].map(
+                (v) => (
+                  <option key={v}>{v}</option>
+                ),
+              )}
+            </select>
+          </label>
+          <label className="volunteer-meta-row">
+            <span className="volunteer-meta-label">수거 일시</span>
+            <input
+              aria-label="수거 일시 (한국 시간)"
+              type="datetime-local"
+              value={draft.collectedAt}
+              onChange={(e) => patch({ collectedAt: e.target.value })}
+            />
+          </label>
+        </section>
+
+        <button
+          type="button"
+          className="volunteer-capture-cta"
           disabled={task.busy}
           onClick={() => {
-            setEditor(true);
             setEditing(undefined);
+            patch({ pages: [] });
+            setCameraOpen(true);
           }}
         >
-          ＋ 고민 편지 등록
-        </Button>
+          <span className="volunteer-capture-icon">
+            <CameraIcon />
+          </span>
+          <span className="volunteer-capture-label">고민 편지 촬영하기</span>
+        </button>
+
+        <div className="volunteer-privacy-row">
+          <p className="volunteer-privacy-note">
+            <LockIcon />
+            <span>사본은 기기(앨범)에 저장되지 않아요</span>
+          </p>
+          <button
+            type="button"
+            className="volunteer-file-link"
+            disabled={task.busy}
+            onClick={() => {
+              setEditing(undefined);
+              setEditor(true);
+            }}
+          >
+            파일로 등록하기
+          </button>
+        </div>
+
         {!apiMode() && (
           <details className="upload-demo-tools">
             <summary>시연 도구</summary>
@@ -166,78 +252,102 @@ export function VolunteerPage({ name }: { name: string }) {
             </Button>
           </details>
         )}
-      </Card>
-      <Card>
-        <h2>촬영한 고민 편지 {draft.letters.length}통</h2>
-        <p className="muted">{draft.region} · 한 카드가 편지 한 통입니다.</p>
-        {!draft.letters.length && <Empty>아직 등록한 편지가 없어요.</Empty>}
-        <div className="batch-grid">
-          {draft.letters.map((l, i) => (
-            <div className="batch-item" key={l.id}>
-              {l.pages[0].src.startsWith("data:text/plain") ? (
-                <span>임시 텍스트 편지</span>
-              ) : (
-                <img src={l.pages[0].src} alt={`${i + 1}번째 편지`} />
-              )}
-              <strong>
-                {i + 1}번째 · {l.pages.length}장
-              </strong>
-              <div className="row">
-                <Button
-                  onClick={() => {
-                    patch({ pages: l.pages });
-                    setEditing(l.id);
-                    setEditor(true);
-                  }}
-                >
-                  확인·수정
-                </Button>
-                <Button
-                  aria-label={`${i + 1}번째 편지 삭제`}
-                  onClick={() =>
-                    patch({
-                      letters: draft.letters.filter((x) => x.id !== l.id),
-                    })
-                  }
-                >
-                  삭제
-                </Button>
+
+        <Card>
+          <h2>촬영한 고민 편지 {draft.letters.length}통</h2>
+          <p className="muted">{draft.region} · 한 카드가 편지 한 통입니다.</p>
+          {!draft.letters.length && <Empty>아직 등록한 편지가 없어요.</Empty>}
+          <div className="batch-grid">
+            {draft.letters.map((l, i) => (
+              <div className="batch-item" key={l.id}>
+                {l.pages[0].src.startsWith("data:text/plain") ? (
+                  <span>임시 텍스트 편지</span>
+                ) : (
+                  <img src={l.pages[0].src} alt={`${i + 1}번째 편지`} />
+                )}
+                <strong>
+                  {i + 1}번째 · {l.pages.length}장
+                </strong>
+                <div className="row">
+                  <Button
+                    onClick={() => {
+                      patch({ pages: l.pages });
+                      setEditing(l.id);
+                      setEditor(true);
+                    }}
+                  >
+                    확인·수정
+                  </Button>
+                  <Button
+                    aria-label={`${i + 1}번째 편지 삭제`}
+                    onClick={() =>
+                      patch({
+                        letters: draft.letters.filter((x) => x.id !== l.id),
+                      })
+                    }
+                  >
+                    삭제
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-        {!apiMode() && (
-          <details className="upload-demo-tools">
-            <summary>시연 도구</summary>
-            <Field label="실패·재시도 시연">
-              <span className="check">
-                <input
-                  type="checkbox"
-                  checked={simulateFailure}
-                  onChange={(e) => setSimulateFailure(e.target.checked)}
-                />
-                다음 전송 1회 실패시키기
-              </span>
-            </Field>
-          </details>
+            ))}
+          </div>
+          {!apiMode() && (
+            <details className="upload-demo-tools">
+              <summary>시연 도구</summary>
+              <Field label="실패·재시도 시연">
+                <span className="check">
+                  <input
+                    type="checkbox"
+                    checked={simulateFailure}
+                    onChange={(e) => setSimulateFailure(e.target.checked)}
+                  />
+                  다음 전송 1회 실패시키기
+                </span>
+              </Field>
+            </details>
+          )}
+        </Card>
+
+        <TaskFeedback {...task} />
+        {error && (
+          <p role="alert" className="notice error">
+            {error}
+          </p>
         )}
+      </div>
+
+      <div className="volunteer-bottom-action">
         <Button
           variant="primary"
           disabled={!draft.letters.length || !draft.collectedAt || task.busy}
           onClick={() => setConfirm(true)}
         >
-          {draft.letters.length}통 한 번에 보내기
+          {draft.letters.length > 0
+            ? `${draft.letters.length}통 한 번에 보내기`
+            : "편지를 촬영해 주세요"}
         </Button>
-      </Card>
-      <TaskFeedback {...task} />
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
+      </div>
+
+      {cameraOpen && (
+        <CameraViewfinder
+          capturedPages={draft.pages}
+          onCapture={(page) => patch({ pages: [...draft.pages, page] })}
+          onComplete={() => saveLetter(draft.pages)}
+          onClose={() => {
+            setCameraOpen(false);
+            patch({ pages: [] });
+          }}
+          onFallbackToFile={() => {
+            setCameraOpen(false);
+            setEditor(true);
+          }}
+        />
       )}
+
       {editor && (
         <Modal
-          title={editing ? "편지 사진 수정" : "편지 사진 등록"}
+          title={editing ? "편지 사진 수정" : "편지 사진 · 텍스트 등록"}
           onClose={() => {
             setEditor(false);
             setEditing(undefined);
@@ -260,13 +370,14 @@ export function VolunteerPage({ name }: { name: string }) {
             <Button
               variant="primary"
               disabled={!draft.pages.length}
-              onClick={saveLetter}
+              onClick={() => saveLetter(draft.pages)}
             >
               {draft.pages.length}장 묶어서 편지 한 통 저장
             </Button>
           </div>
         </Modal>
       )}
+
       {confirm && (
         <Modal
           title="묶음을 전송할까요?"

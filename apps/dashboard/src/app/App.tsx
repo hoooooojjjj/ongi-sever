@@ -203,7 +203,15 @@ function PrototypeApp() {
           <DemoLogin key={role} role={role} onLogin={login} />
         )
       ) : (
-        <div className={role === "staff" ? "workspace" : "role-workspace"}>
+        <div
+          className={
+            role === "staff"
+              ? "workspace"
+              : role === "volunteer"
+                ? "role-workspace volunteer-app-shell"
+                : "role-workspace"
+          }
+        >
           {role === "staff" ? (
             <aside className="sidebar">
               <StaffNavigation
@@ -241,7 +249,15 @@ function PrototypeApp() {
               </div>
             </div>
           )}
-          <main className={role === "staff" ? "workspace-main" : "role-main"}>
+          <main
+            className={
+              role === "staff"
+                ? "workspace-main"
+                : role === "volunteer"
+                  ? "role-main volunteer-app-main"
+                  : "role-main"
+            }
+          >
             {role === "volunteer" ? (
               <VolunteerPage
                 key={session.volunteer}

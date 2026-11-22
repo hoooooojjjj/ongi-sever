@@ -1,4 +1,4 @@
-<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs"]} -->
+<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs","apps/dashboard/src/features/volunteer/VolunteerPage.tsx","apps/dashboard/src/features/volunteer/camera/CameraViewfinder.tsx","apps/dashboard/src/features/volunteer/camera/frameAnalysis.ts","apps/dashboard/src/features/volunteer/camera/useCameraStream.ts","apps/dashboard/test/camera-analysis.test.ts"]} -->
 
 # 역할별 웹 진입·공통 접수 데이터 연결
 
@@ -133,6 +133,17 @@ Web Locks가 없는 브라우저는 한 탭 시연만 지원합니다. 공통 �
 ## 분리 배포 준비
 
 Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.
+
+## 2026-11-21 봉사자 모바일 앱웹 레이아웃 및 웹 내장 카메라 촬영
+
+- `/dashboard/upload/` 최상위 래퍼(`volunteer-app-shell`)에 `100dvh`·`env(safe-area-inset-*)`·모바일 폭(`max-width: 440px`) 반응형 구조를 적용했습니다.
+- 진입 화면에서 수거 지역·일시를 선택하고 **고민 편지 촬영하기**를 누르면 `getUserMedia` 기반 풀스크린 웹 뷰파인더(`CameraViewfinder`)가 열립니다.
+- 숨겨진 Canvas(240px 다운샘플)에서 가이드 내부 ROI 4-이웃 라플라시안 분산(선명도), 4변 경계 대비(가장자리 인식), 프레임 간 MAD(손떨림), 평균 휘도(조도)를 실시간 계산해 상태 칩을 갱신합니다.
+- **자동** 모드에서는 조건 안정화 후 자동 촬영되며 **수동** 토글 및 셔터 버튼은 항상 직접 누를 수 있습니다. 촬영 사본은 브라우저 메모리 DataURL로만 다루어 기기 앨범에 저장하지 않습니다.
+- 뷰파인더 우측 하단 **완료**를 누르면 촬영된 사진들이 편지 1통으로 저장되어 진입 화면으로 복귀합니다.
+- 카메라 권한 거부·미지원·HTTP 환경에서는 안내 및 **파일로 등록하기** Fallback으로 기존 사진 첨부·텍스트 입력 모달(`PrototypePageEditor`)을 열 수 있습니다.
+- **아직 안 되는 것**: 촬영 직후 "다음 장이 있나요?" 분기 화면(V-02-1~V-02-3), 원근 보정 크롭, 실제 iOS/Android 실물 기기 조명별 임계값 현장 튜닝은 후속 작업입니다.
+- **검증**: `node --import tsx --test apps/dashboard/test/camera-analysis.test.ts`로 합성 프레임 선명도·가장자리·조도·움직임 판별 6개 테스트를 확인했습니다.
 
 # 모바일 업로드 간소화
 

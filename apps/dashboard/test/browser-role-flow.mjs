@@ -108,7 +108,7 @@ try {
     "2026-11-17T10:30",
   );
   for (let i = 0; i < 3; i++) {
-    await volunteer.click("＋ 고민 편지 등록");
+    await volunteer.click("파일로 등록하기");
     await volunteer.click("시연용 샘플 이미지 추가");
     if (i === 0) await volunteer.click("시연용 샘플 이미지 추가");
     await volunteer.click((i === 0 ? 2 : 1) + "장 묶어서 편지 한 통 저장");
