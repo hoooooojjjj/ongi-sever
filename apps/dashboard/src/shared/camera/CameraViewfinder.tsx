@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { detectDocumentQuad } from "./documentDetector";
 import {
   DEFAULT_GUIDE_RECT,
   evaluateFrameQuality,
   rgbaToGrayscale,
   type FrameQualityResult,
 } from "./frameAnalysis";
+import {
+  computeCoverCropRect,
+  smoothQuad,
+  type DocumentQuad,
+} from "./quadValidation";
 import type { CapturedPhoto } from "./types";
 import { useCameraStream } from "./useCameraStream";
 
-const ANALYSIS_INTERVAL_MS = 200;
-const SAMPLE_WIDTH = 240;
+const ANALYSIS_INTERVAL_MS = 180;
+const SAMPLE_WIDTH = 280;
 const AUTO_SHUTTER_STREAK = 4;
 const AUTO_SHUTTER_COOLDOWN_MS = 1600;
 
@@ -20,7 +26,7 @@ export interface CameraViewfinderProps {
   title?: string;
   /** Instructional pill text shown above the guide frame. */
   guideTooltip?: string;
-  /** Maximum long-edge pixel dimension for captured JPEG DataURL. */
+  /** Maximum long-edge pixel dimension for captured JPEG output. */
   maxCaptureDimension?: number;
   /** JPEG compression quality (0..1). */
   captureQuality?: number;
@@ -39,7 +45,7 @@ export interface CameraViewfinderProps {
 export function CameraViewfinder({
   active = true,
   title = "문서 촬영",
-  guideTooltip = "종이 한 장이 화면에 가득 차게 맞춰 주세요",
+  guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
   maxCaptureDimension = 1400,
   captureQuality = 0.82,
   fileNamePrefix = "camera",
@@ -51,9 +57,12 @@ export function CameraViewfinder({
   onFallbackToFile,
 }: CameraViewfinderProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const analysisCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevGrayRef = useRef<Uint8Array | null>(null);
   const currGrayRef = useRef<Uint8Array | null>(null);
+  const smoothedQuadRef = useRef<DocumentQuad | null>(null);
+  const inFlightRef = useRef(false);
   const readyStreakRef = useRef(0);
   const notReadyStreakRef = useRef(0);
   const lastAutoCaptureAtRef = useRef(0);
@@ -61,18 +70,20 @@ export function CameraViewfinder({
   const [autoMode, setAutoMode] = useState(true);
   const [flash, setFlash] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [detectedQuad, setDetectedQuad] = useState<DocumentQuad | null>(null);
   const [quality, setQuality] = useState<FrameQualityResult>({
     sharpnessScore: 0,
     sharpnessOk: false,
     edgeContrast: 0,
     edgeMatchedSides: 0,
     edgeOk: false,
+    placementStatus: "not-found",
     meanBrightness: 0,
     brightnessStatus: "ok",
     motionScore: 0,
     steady: true,
     ready: false,
-    message: "종이 네 모서리를 가이드에 맞춰 주세요",
+    message: "편지 전체가 화면 안에 들어오게 맞춰 주세요",
   });
   const [stableReady, setStableReady] = useState(false);
 
@@ -80,6 +91,7 @@ export function CameraViewfinder({
 
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
+    const stage = stageRef.current;
     if (!video || video.readyState < 2 || capturing) return;
 
     const vw = video.videoWidth;
@@ -95,16 +107,30 @@ export function CameraViewfinder({
       navigator.vibrate(25);
     }
 
-    const scale = Math.min(1, maxCaptureDimension / Math.max(vw, vh));
-    const targetW = Math.max(1, Math.round(vw * scale));
-    const targetH = Math.max(1, Math.round(vh * scale));
+    const crop = stage
+      ? computeCoverCropRect(vw, vh, stage.clientWidth, stage.clientHeight)
+      : { sx: 0, sy: 0, sw: vw, sh: vh };
+
+    const scale = Math.min(1, maxCaptureDimension / Math.max(crop.sw, crop.sh));
+    const targetW = Math.max(1, Math.round(crop.sw * scale));
+    const targetH = Math.max(1, Math.round(crop.sh * scale));
 
     const captureCanvas = document.createElement("canvas");
     captureCanvas.width = targetW;
     captureCanvas.height = targetH;
     const ctx = captureCanvas.getContext("2d");
     if (ctx) {
-      ctx.drawImage(video, 0, 0, targetW, targetH);
+      ctx.drawImage(
+        video,
+        crop.sx,
+        crop.sy,
+        crop.sw,
+        crop.sh,
+        0,
+        0,
+        targetW,
+        targetH,
+      );
       const src = captureCanvas.toDataURL("image/jpeg", captureQuality);
       onCapture({
         id: crypto.randomUUID(),
@@ -126,82 +152,146 @@ export function CameraViewfinder({
   ]);
 
   useEffect(() => {
-    if (!active || stream.status !== "ready") return;
+    if (!active || stream.status !== "ready") {
+      smoothedQuadRef.current = null;
+      setDetectedQuad(null);
+      return;
+    }
 
     if (!analysisCanvasRef.current) {
       analysisCanvasRef.current = document.createElement("canvas");
     }
 
-    const timer = window.setInterval(() => {
+    let cancelled = false;
+
+    const tick = async () => {
+      if (inFlightRef.current || cancelled) return;
       const video = videoRef.current;
+      const stage = stageRef.current;
       const canvas = analysisCanvasRef.current;
-      if (!video || !canvas || video.readyState < 2) return;
+      if (!video || !stage || !canvas || video.readyState < 2) return;
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      if (!vw || !vh) return;
+      const stageW = stage.clientWidth;
+      const stageH = stage.clientHeight;
+      if (!vw || !vh || !stageW || !stageH) return;
 
-      const sampleH = Math.max(120, Math.round((vh * SAMPLE_WIDTH) / vw));
-      if (canvas.width !== SAMPLE_WIDTH || canvas.height !== sampleH) {
-        canvas.width = SAMPLE_WIDTH;
-        canvas.height = sampleH;
-        prevGrayRef.current = null;
-        currGrayRef.current = new Uint8Array(SAMPLE_WIDTH * sampleH);
-      }
+      inFlightRef.current = true;
+      try {
+        const crop = computeCoverCropRect(vw, vh, stageW, stageH);
+        const sampleH = Math.max(
+          120,
+          Math.round((SAMPLE_WIDTH * stageH) / stageW),
+        );
 
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-      ctx.drawImage(video, 0, 0, SAMPLE_WIDTH, sampleH);
-      const imgData = ctx.getImageData(0, 0, SAMPLE_WIDTH, sampleH);
-      const curr = rgbaToGrayscale(
-        imgData.data,
-        currGrayRef.current ?? undefined,
-      );
-      currGrayRef.current = curr;
-
-      const result = evaluateFrameQuality(
-        curr,
-        SAMPLE_WIDTH,
-        sampleH,
-        prevGrayRef.current,
-        DEFAULT_GUIDE_RECT,
-      );
-
-      if (!prevGrayRef.current || prevGrayRef.current.length !== curr.length) {
-        prevGrayRef.current = new Uint8Array(curr.length);
-      }
-      prevGrayRef.current.set(curr);
-
-      setQuality(result);
-
-      if (result.ready) {
-        readyStreakRef.current += 1;
-        notReadyStreakRef.current = 0;
-        if (readyStreakRef.current >= 2) {
-          setStableReady(true);
+        if (canvas.width !== SAMPLE_WIDTH || canvas.height !== sampleH) {
+          canvas.width = SAMPLE_WIDTH;
+          canvas.height = sampleH;
+          prevGrayRef.current = null;
+          currGrayRef.current = new Uint8Array(SAMPLE_WIDTH * sampleH);
         }
-        const now = Date.now();
+
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+
+        ctx.drawImage(
+          video,
+          crop.sx,
+          crop.sy,
+          crop.sw,
+          crop.sh,
+          0,
+          0,
+          SAMPLE_WIDTH,
+          sampleH,
+        );
+
+        const imgData = ctx.getImageData(0, 0, SAMPLE_WIDTH, sampleH);
+        const curr = rgbaToGrayscale(
+          imgData.data,
+          currGrayRef.current ?? undefined,
+        );
+        currGrayRef.current = curr;
+
+        // Run Rust/WASM document quad detection on the exact visible crop
+        const { quad } = await detectDocumentQuad(canvas);
+        if (cancelled) return;
+
+        const nextSmoothed = quad
+          ? smoothQuad(smoothedQuadRef.current, quad, 0.35)
+          : null;
+        smoothedQuadRef.current = nextSmoothed;
+        setDetectedQuad(nextSmoothed);
+
+        const result = evaluateFrameQuality(
+          curr,
+          SAMPLE_WIDTH,
+          sampleH,
+          prevGrayRef.current,
+          DEFAULT_GUIDE_RECT,
+          undefined,
+          nextSmoothed,
+        );
+
         if (
-          autoMode &&
-          !capturing &&
-          readyStreakRef.current >= AUTO_SHUTTER_STREAK &&
-          now - lastAutoCaptureAtRef.current >= AUTO_SHUTTER_COOLDOWN_MS
+          !prevGrayRef.current ||
+          prevGrayRef.current.length !== curr.length
         ) {
-          lastAutoCaptureAtRef.current = now;
-          captureFrame();
+          prevGrayRef.current = new Uint8Array(curr.length);
         }
-      } else {
-        readyStreakRef.current = 0;
-        notReadyStreakRef.current += 1;
-        if (notReadyStreakRef.current >= 3) {
-          setStableReady(false);
+        prevGrayRef.current.set(curr);
+
+        setQuality(result);
+
+        if (result.ready) {
+          readyStreakRef.current += 1;
+          notReadyStreakRef.current = 0;
+          if (readyStreakRef.current >= 2) {
+            setStableReady(true);
+          }
+          const now = Date.now();
+          if (
+            autoMode &&
+            !capturing &&
+            readyStreakRef.current >= AUTO_SHUTTER_STREAK &&
+            now - lastAutoCaptureAtRef.current >= AUTO_SHUTTER_COOLDOWN_MS
+          ) {
+            lastAutoCaptureAtRef.current = now;
+            captureFrame();
+          }
+        } else {
+          readyStreakRef.current = 0;
+          notReadyStreakRef.current += 1;
+          if (notReadyStreakRef.current >= 3) {
+            setStableReady(false);
+          }
         }
+      } finally {
+        inFlightRef.current = false;
       }
+    };
+
+    const timer = window.setInterval(() => {
+      void tick();
     }, ANALYSIS_INTERVAL_MS);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [active, autoMode, captureFrame, capturing, stream.status]);
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
+  const quadPointsAttr = detectedQuad
+    ? [
+        detectedQuad.topLeft,
+        detectedQuad.topRight,
+        detectedQuad.bottomRight,
+        detectedQuad.bottomLeft,
+      ]
+        .map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`)
+        .join(" ")
+    : "";
 
   return (
     <div
@@ -230,7 +320,7 @@ export function CameraViewfinder({
         </button>
       </header>
 
-      <div className="camera-stage">
+      <div ref={stageRef} className="camera-stage">
         <video
           ref={videoRef}
           className="camera-video"
@@ -238,6 +328,22 @@ export function CameraViewfinder({
           playsInline
           muted
         />
+
+        {stream.status === "ready" && detectedQuad && (
+          <svg
+            className="camera-quad-overlay"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <polygon
+              className={`camera-quad-polygon ${
+                stableReady ? "ok" : quality.edgeOk ? "focus" : "adjust"
+              }`}
+              points={quadPointsAttr}
+            />
+          </svg>
+        )}
 
         {flash && <div className="camera-flash" aria-hidden="true" />}
 
@@ -260,7 +366,7 @@ export function CameraViewfinder({
               role="status"
               aria-live="polite"
             >
-              {stableReady ? "✓ 가장자리 인식 · 선명도 OK" : quality.message}
+              {stableReady ? "✓ 편지 인식 · 선명도 OK" : quality.message}
             </div>
           </div>
         )}

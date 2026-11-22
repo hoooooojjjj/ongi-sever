@@ -3707,6 +3707,43 @@ dialog:has(.compact-upload) {
   display: block;
 }
 
+.camera-quad-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.camera-quad-polygon {
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition:
+    stroke 0.18s ease,
+    fill 0.18s ease;
+}
+
+.camera-quad-polygon.ok {
+  stroke: #fdd509;
+  stroke-width: 2.5px;
+  fill: rgba(253, 213, 9, 0.16);
+}
+
+.camera-quad-polygon.focus {
+  stroke: #fde68a;
+  stroke-width: 2px;
+  fill: rgba(253, 213, 9, 0.09);
+}
+
+.camera-quad-polygon.adjust {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  fill: rgba(255, 255, 255, 0.06);
+}
+
 .camera-flash {
   position: absolute;
   inset: 0;

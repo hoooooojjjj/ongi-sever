@@ -385,7 +385,7 @@ export function PostmanPage({ account }: { account: string }) {
         open={cameraOpen}
         title="답장 촬영"
         itemLabel="답장"
-        guideTooltip="답장 한 장이 화면에 가득 차게 맞춰 주세요"
+        guideTooltip="답장 전체가 잘리지 않게 맞춰 주세요"
         maxCaptureDimension={apiMode() ? 1600 : 1200}
         onSave={(photos) => {
           savePages([...pages, ...photos]);

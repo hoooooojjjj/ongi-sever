@@ -1,0 +1,68 @@
+import { Scanner } from "scanic";
+import type { DocumentQuad } from "./quadValidation";
+
+let scannerPromise: Promise<Scanner> | null = null;
+
+async function getScanner(): Promise<Scanner> {
+  if (!scannerPromise) {
+    scannerPromise = (async () => {
+      const scanner = new Scanner({
+        detector: "classical",
+        mode: "detect",
+        maxProcessingDimension: 320,
+        minDetectionConfidence: 0.48,
+      });
+      await scanner.initialize();
+      return scanner;
+    })();
+  }
+  return scannerPromise;
+}
+
+export interface DetectedQuadOutcome {
+  quad: DocumentQuad | null;
+  confidence: number;
+}
+
+/**
+ * Detects the primary document quadrilateral in a cropped preview canvas
+ * using scanic's Rust/WASM Canny + contour detector.
+ * Fails closed to `quad: null` so camera UI never blocks on detector errors.
+ */
+export async function detectDocumentQuad(
+  canvas: HTMLCanvasElement,
+): Promise<DetectedQuadOutcome> {
+  if (canvas.width <= 0 || canvas.height <= 0) {
+    return { quad: null, confidence: 0 };
+  }
+
+  try {
+    const scanner = await getScanner();
+    const result = await scanner.scan(canvas, {
+      mode: "detect",
+      detector: "classical",
+      maxProcessingDimension: 320,
+      minDetectionConfidence: 0.48,
+    });
+
+    if (!result.success || !result.corners || result.isValid === false) {
+      return { quad: null, confidence: result.confidence ?? 0 };
+    }
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const { topLeft, topRight, bottomRight, bottomLeft } = result.corners;
+
+    return {
+      quad: {
+        topLeft: { x: topLeft.x / w, y: topLeft.y / h },
+        topRight: { x: topRight.x / w, y: topRight.y / h },
+        bottomRight: { x: bottomRight.x / w, y: bottomRight.y / h },
+        bottomLeft: { x: bottomLeft.x / w, y: bottomLeft.y / h },
+      },
+      confidence: result.confidence ?? 0,
+    };
+  } catch {
+    return { quad: null, confidence: 0 };
+  }
+}

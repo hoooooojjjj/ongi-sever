@@ -333,7 +333,7 @@ export function VolunteerPage({ name }: { name: string }) {
         open={cameraOpen}
         title="고민 편지 촬영"
         itemLabel="편지"
-        guideTooltip="편지 한 장이 화면에 가득 차게 맞춰 주세요"
+        guideTooltip="편지 전체가 잘리지 않게 맞춰 주세요"
         maxCaptureDimension={apiMode() ? 1600 : 1200}
         onSave={(photos) => saveLetter(photos)}
         onClose={() => setCameraOpen(false)}

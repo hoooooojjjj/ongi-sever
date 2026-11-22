@@ -1,5 +1,11 @@
 /** Pure TypeScript frame quality analysis for the mobile web viewfinder. */
 
+import {
+  evaluateQuadPlacement,
+  type DocumentQuad,
+  type QuadPlacementStatus,
+} from "./quadValidation";
+
 export interface NormalizedRect {
   x: number;
   y: number;
@@ -15,6 +21,7 @@ export interface FrameQualityResult {
   edgeContrast: number;
   edgeMatchedSides: number;
   edgeOk: boolean;
+  placementStatus: QuadPlacementStatus;
   meanBrightness: number;
   brightnessStatus: BrightnessStatus;
   motionScore: number;
@@ -278,27 +285,48 @@ export function evaluateFrameQuality(
   prevGray: Uint8Array | null = null,
   guideRect: NormalizedRect = DEFAULT_GUIDE_RECT,
   thresholds: FrameAnalysisThresholds = {},
+  detectedQuad?: DocumentQuad | null,
 ): FrameQualityResult {
   const cfg = { ...DEFAULT_THRESHOLDS, ...thresholds };
+
+  // When a real document quad detector is active (`detectedQuad !== undefined`),
+  // evaluate placement (no clipping, reasonable size) and measure sharpness inside the paper ROI.
+  const useQuadDetector = detectedQuad !== undefined;
+  const placement = useQuadDetector
+    ? evaluateQuadPlacement(detectedQuad)
+    : null;
+  const activeRoi = placement ? placement.boundingRoi : guideRect;
+
   const { variance, meanBrightness } = analyzeSharpness(
     gray,
     width,
     height,
-    guideRect,
+    activeRoi,
   );
-  const { matchedSides, averageContrast } = analyzeDocumentEdges(
-    gray,
-    width,
-    height,
-    guideRect,
-    cfg,
-  );
+
+  let matchedSides = 4;
+  let averageContrast = 0;
+  let edgeOk = false;
+  let placementStatus: QuadPlacementStatus = "ok";
+
+  if (placement) {
+    placementStatus = placement.status;
+    edgeOk = placement.status === "ok";
+    matchedSides = edgeOk ? 4 : 0;
+  } else {
+    const edges = analyzeDocumentEdges(gray, width, height, guideRect, cfg);
+    matchedSides = edges.matchedSides;
+    averageContrast = edges.averageContrast;
+    edgeOk = matchedSides >= cfg.minMatchedSides;
+    placementStatus = edgeOk ? "ok" : "not-found";
+  }
+
   const motionScore = computeFrameMotion(
     prevGray,
     gray,
     width,
     height,
-    guideRect,
+    activeRoi,
   );
 
   const brightnessStatus: BrightnessStatus =
@@ -309,17 +337,18 @@ export function evaluateFrameQuality(
         : "ok";
 
   const sharpnessOk = variance >= cfg.minSharpness;
-  const edgeOk = matchedSides >= cfg.minMatchedSides;
   const steady = prevGray === null ? true : motionScore <= cfg.maxMotion;
   const ready = brightnessStatus === "ok" && sharpnessOk && edgeOk && steady;
 
-  let message = "✓ 가장자리 인식 · 선명도 OK";
+  let message = "✓ 편지 인식 · 선명도 OK";
   if (brightnessStatus === "too-dark") {
     message = "조금 더 밝은 곳에서 촬영해 주세요";
   } else if (brightnessStatus === "overexposed") {
     message = "빛 반사를 피해 각도를 살짝 조정해 주세요";
   } else if (!edgeOk) {
-    message = "종이 네 모서리를 가이드에 맞춰 주세요";
+    message = placement
+      ? placement.message
+      : "종이 네 모서리를 가이드에 맞춰 주세요";
   } else if (!sharpnessOk || !steady) {
     message = "초점을 맞추는 중이에요 · 잠시 멈춰 주세요";
   }
@@ -330,6 +359,7 @@ export function evaluateFrameQuality(
     edgeContrast: Math.round(averageContrast * 10) / 10,
     edgeMatchedSides: matchedSides,
     edgeOk,
+    placementStatus,
     meanBrightness: Math.round(meanBrightness * 10) / 10,
     brightnessStatus,
     motionScore: Math.round(motionScore * 10) / 10,
