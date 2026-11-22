@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { detectDocumentQuad } from "./documentDetector";
 import {
   DEFAULT_GUIDE_RECT,
@@ -16,8 +22,15 @@ import { useCameraStream } from "./useCameraStream";
 
 const ANALYSIS_INTERVAL_MS = 180;
 const SAMPLE_WIDTH = 280;
-const AUTO_SHUTTER_STREAK = 4;
-const AUTO_SHUTTER_COOLDOWN_MS = 1600;
+const AUTO_SHUTTER_STREAK = 3;
+const AUTO_SHUTTER_COOLDOWN_MS = 1400;
+
+export interface CapturedFramePayload {
+  photo: CapturedPhoto;
+  canvas: HTMLCanvasElement;
+  preShotMotion: number;
+  liveQuad: DocumentQuad | null;
+}
 
 export interface CameraViewfinderProps {
   /** Whether the camera stream and analysis loop should be active. */
@@ -26,6 +39,10 @@ export interface CameraViewfinderProps {
   title?: string;
   /** Instructional pill text shown above the guide frame. */
   guideTooltip?: string;
+  /** Optional banner right below the top bar (e.g. V-02-2 continuation notice). */
+  topBanner?: ReactNode;
+  /** Optional strip right above the bottom shutter bar (e.g. V-02-2 page slots). */
+  bottomStrip?: ReactNode;
   /** Maximum long-edge pixel dimension for captured JPEG output. */
   maxCaptureDimension?: number;
   /** JPEG compression quality (0..1). */
@@ -36,7 +53,10 @@ export interface CameraViewfinderProps {
   fallbackLabel?: string;
   /** Photos captured so far in the current session. */
   capturedPhotos: CapturedPhoto[];
-  onCapture: (photo: CapturedPhoto) => void;
+  /** Optional total badge count override (defaults to capturedPhotos.length). */
+  badgeCount?: number;
+  onCapture?: (photo: CapturedPhoto) => void;
+  onCaptureFrame?: (payload: CapturedFramePayload) => void | Promise<void>;
   onComplete: () => void;
   onClose: () => void;
   onFallbackToFile?: () => void;
@@ -46,12 +66,16 @@ export function CameraViewfinder({
   active = true,
   title = "문서 촬영",
   guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
+  topBanner,
+  bottomStrip,
   maxCaptureDimension = 1400,
   captureQuality = 0.82,
   fileNamePrefix = "camera",
   fallbackLabel = "파일로 등록하기",
   capturedPhotos,
+  badgeCount,
   onCapture,
+  onCaptureFrame,
   onComplete,
   onClose,
   onFallbackToFile,
@@ -62,6 +86,7 @@ export function CameraViewfinder({
   const prevGrayRef = useRef<Uint8Array | null>(null);
   const currGrayRef = useRef<Uint8Array | null>(null);
   const smoothedQuadRef = useRef<DocumentQuad | null>(null);
+  const lastMotionRef = useRef(0);
   const inFlightRef = useRef(false);
   const readyStreakRef = useRef(0);
   const notReadyStreakRef = useRef(0);
@@ -132,16 +157,28 @@ export function CameraViewfinder({
         targetH,
       );
       const src = captureCanvas.toDataURL("image/jpeg", captureQuality);
-      onCapture({
+      const photo: CapturedPhoto = {
         id: crypto.randomUUID(),
         name: `${fileNamePrefix}-${capturedPhotos.length + 1}.jpg`,
         src,
-      });
+      };
+      if (onCaptureFrame) {
+        void Promise.resolve(
+          onCaptureFrame({
+            photo,
+            canvas: captureCanvas,
+            preShotMotion: lastMotionRef.current,
+            liveQuad: smoothedQuadRef.current,
+          }),
+        );
+      } else {
+        onCapture?.(photo);
+      }
     }
 
     readyStreakRef.current = 0;
     setTimeout(() => setFlash(false), 160);
-    setTimeout(() => setCapturing(false), 220);
+    setTimeout(() => setCapturing(false), 260);
   }, [
     captureQuality,
     capturedPhotos.length,
@@ -149,6 +186,7 @@ export function CameraViewfinder({
     fileNamePrefix,
     maxCaptureDimension,
     onCapture,
+    onCaptureFrame,
   ]);
 
   useEffect(() => {
@@ -213,7 +251,6 @@ export function CameraViewfinder({
         );
         currGrayRef.current = curr;
 
-        // Run Rust/WASM document quad detection on the exact visible crop
         const { quad } = await detectDocumentQuad(canvas);
         if (cancelled) return;
 
@@ -232,6 +269,8 @@ export function CameraViewfinder({
           undefined,
           nextSmoothed,
         );
+
+        lastMotionRef.current = result.motionScore;
 
         if (
           !prevGrayRef.current ||
@@ -260,7 +299,7 @@ export function CameraViewfinder({
             captureFrame();
           }
         } else {
-          readyStreakRef.current = 0;
+          readyStreakRef.current = Math.max(0, readyStreakRef.current - 1);
           notReadyStreakRef.current += 1;
           if (notReadyStreakRef.current >= 3) {
             setStableReady(false);
@@ -282,6 +321,7 @@ export function CameraViewfinder({
   }, [active, autoMode, captureFrame, capturing, stream.status]);
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
+  const displayCount = badgeCount ?? capturedPhotos.length;
   const quadPointsAttr = detectedQuad
     ? [
         detectedQuad.topLeft,
@@ -319,6 +359,8 @@ export function CameraViewfinder({
           {autoMode ? "자동" : "수동"}
         </button>
       </header>
+
+      {topBanner}
 
       <div ref={stageRef} className="camera-stage">
         <video
@@ -399,6 +441,8 @@ export function CameraViewfinder({
         )}
       </div>
 
+      {bottomStrip}
+
       <footer className="camera-bottom-bar">
         <div className="camera-thumb-slot">
           {latestPhoto ? (
@@ -407,9 +451,7 @@ export function CameraViewfinder({
                 src={latestPhoto.src}
                 alt={`방금 촬영한 ${capturedPhotos.length}번째 사진`}
               />
-              <span className="camera-thumb-badge">
-                {capturedPhotos.length}
-              </span>
+              <span className="camera-thumb-badge">{displayCount}</span>
             </div>
           ) : (
             <div className="camera-thumb-empty" aria-hidden="true" />

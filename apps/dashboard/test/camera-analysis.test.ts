@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DEFAULT_GUIDE_RECT,
+  assessCapturedPhoto,
   computeFrameMotion,
   evaluateFrameQuality,
   rgbaToGrayscale,
@@ -124,4 +125,69 @@ test("rgbaToGrayscale은 Rec.601 휘도로 변환한다", () => {
   const gray = rgbaToGrayscale(rgba);
   assert.equal(gray[0], 255);
   assert.equal(gray[1], 0);
+});
+
+test("assessCapturedPhoto는 흔들림·어두움·그림자·잘림 이슈를 정확히 판별한다", () => {
+  const width = 240;
+  const height = 320;
+  const validQuad = {
+    topLeft: { x: 0.12, y: 0.14 },
+    topRight: { x: 0.88, y: 0.14 },
+    bottomRight: { x: 0.88, y: 0.86 },
+    bottomLeft: { x: 0.12, y: 0.86 },
+  };
+
+  // 1. 정상 선명한 편지
+  const sharp = createSyntheticFrame(width, height, {
+    bgValue: 95,
+    paperValue: 225,
+    hasPaper: true,
+    sharpText: true,
+  });
+  const okReport = assessCapturedPhoto(sharp, width, height, validQuad, 1);
+  assert.equal(okReport.passed, true);
+  assert.deepEqual(okReport.issues, []);
+
+  // 2. 흐림/흔들림
+  const blurry = createSyntheticFrame(width, height, {
+    bgValue: 95,
+    paperValue: 225,
+    hasPaper: true,
+    sharpText: false,
+  });
+  const blurReport = assessCapturedPhoto(blurry, width, height, validQuad, 2);
+  assert.equal(blurReport.passed, false);
+  assert.ok(blurReport.issues.includes("blur"));
+
+  // 3. 어두움
+  const dark = new Uint8Array(width * height).fill(20);
+  const darkReport = assessCapturedPhoto(dark, width, height, validQuad, 0);
+  assert.equal(darkReport.passed, false);
+  assert.ok(darkReport.issues.includes("dark"));
+
+  // 4. 강한 그림자 (좌측 어둡고 우측 밝음)
+  const shadow = new Uint8Array(sharp);
+  for (let y = 40; y < 280; y++) {
+    for (let x = 30; x < 110; x++) {
+      shadow[y * width + x] = 65;
+    }
+  }
+  const shadowReport = assessCapturedPhoto(shadow, width, height, validQuad, 0);
+  assert.equal(shadowReport.passed, false);
+  assert.ok(shadowReport.issues.includes("shadow"));
+
+  // 5. 잘림
+  const clippedQuad = {
+    ...validQuad,
+    topLeft: { x: 0.0, y: 0.14 },
+  };
+  const clippedReport = assessCapturedPhoto(
+    sharp,
+    width,
+    height,
+    clippedQuad,
+    0,
+  );
+  assert.equal(clippedReport.passed, false);
+  assert.ok(clippedReport.issues.includes("clipped"));
 });
