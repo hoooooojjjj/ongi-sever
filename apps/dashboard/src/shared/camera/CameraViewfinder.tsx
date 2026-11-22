@@ -17,7 +17,7 @@ import {
   smoothQuad,
   type DocumentQuad,
 } from "./quadValidation";
-import type { CapturedPhoto } from "./types";
+import type { CameraQualityConfig, CapturedPhoto } from "./types";
 import { useCameraStream } from "./useCameraStream";
 
 const ANALYSIS_INTERVAL_MS = 180;
@@ -55,6 +55,10 @@ export interface CameraViewfinderProps {
   capturedPhotos: CapturedPhoto[];
   /** Optional total badge count override (defaults to capturedPhotos.length). */
   badgeCount?: number;
+  /** Optional server-tunable quality thresholds. */
+  qualityConfig?: CameraQualityConfig;
+  /** Allow completing even when current item has 0 photos (e.g. previous items saved). */
+  canComplete?: boolean;
   onCapture?: (photo: CapturedPhoto) => void;
   onCaptureFrame?: (payload: CapturedFramePayload) => void | Promise<void>;
   onComplete: () => void;
@@ -74,6 +78,8 @@ export function CameraViewfinder({
   fallbackLabel = "파일로 등록하기",
   capturedPhotos,
   badgeCount,
+  qualityConfig,
+  canComplete,
   onCapture,
   onCaptureFrame,
   onComplete,
@@ -266,7 +272,7 @@ export function CameraViewfinder({
           sampleH,
           prevGrayRef.current,
           DEFAULT_GUIDE_RECT,
-          undefined,
+          qualityConfig?.live,
           nextSmoothed,
         );
 
@@ -318,7 +324,7 @@ export function CameraViewfinder({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [active, autoMode, captureFrame, capturing, stream.status]);
+  }, [active, autoMode, captureFrame, capturing, qualityConfig, stream.status]);
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
   const displayCount = badgeCount ?? capturedPhotos.length;
@@ -472,7 +478,7 @@ export function CameraViewfinder({
           <button
             type="button"
             className="camera-done-btn"
-            disabled={capturedPhotos.length === 0}
+            disabled={!(canComplete ?? capturedPhotos.length > 0)}
             onClick={onComplete}
           >
             완료

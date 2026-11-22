@@ -1,4 +1,4 @@
-<!-- feature: {"id":"camera-capture","title":"모바일 웹 내장 카메라 촬영","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/shared/camera/","apps/dashboard/test/camera-analysis.test.ts","apps/dashboard/test/camera-quad.test.ts"]} -->
+<!-- feature: {"id":"camera-capture","title":"모바일 웹 내장 카메라 촬영","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/shared/camera/","apps/dashboard/src/features/volunteer/","apps/dashboard/test/camera-analysis.test.ts","apps/dashboard/test/camera-quad.test.ts","apps/dashboard/test/volunteer-flow.test.ts"]} -->
 
 # 모바일 웹 내장 카메라 촬영
 
@@ -16,6 +16,11 @@
 - **개인정보 보호 및 Fallback**:
   - 촬영 이미지는 브라우저 메모리 JPEG DataURL로만 다루어 기기 앨범에 저장하지 않습니다.
   - 카메라 권한 거부·미지원·HTTP 환경에서는 안내와 함께 **파일로 등록하기** Fallback(`PrototypePageEditor`)으로 전환할 수 있습니다.
+- **봉사자 앱 전체 흐름 (`/dashboard/upload/`)**:
+  - **V-01 홈**: 수거 지역·일시 + `고민 편지 촬영하기` + `사본은 기기(앨범)에 저장되지 않아요`까지 단순화(미전송 목록 복구 배너 제공).
+  - **V-02-2 취소 확인 팝업 & V-03 도움말**: 1장 이상 촬영 중 `✕` 클릭 시 `지금까지 찍은 N장 저장 / 계속 이어 찍기 / 저장하지 않고 나가기` 확인 팝업 표시, 같은 편지 3회 연속 실패 시 `촬영 도움말 보기` 링크 노출, `qualityConfig` prop으로 서버 조정 가능한 품질 기준값 주입 지원.
+  - **V-04 촬영 목록(묶음)**: 3열 썸네일 그리드, 노란 번호 배지, `×` 통째 삭제, 복수 장 편지에만 `N장 분량` 배지, `+ 더 찍기`, Web Crypto AES-GCM + IndexedDB 암호화 임시 저장(전송 성공 시 즉시 삭제).
+  - **V-06 전송 중 & V-07 완료**: 전송 중 뒤로가기·앱 종료 경고, 실패 시 `전송하지 못했어요 · 다시 보내기` 팝업(V-04 목록 유지), 완료 화면에서 편지 고유 코드 비노출(묶음명 `YY.MM.DD.(요일).HH:mm.지역`과 통 수만 표시), `처음으로` 클릭 시 지역 유지·수거 일시 현재 초기화.
 - **적용 화면**:
   - 봉사자(`/dashboard/upload/`): 모바일 반응형 최상위 레이어(`100dvh`, `env(safe-area-inset-*)`, 최대 440px)와 **고민 편지 촬영하기** 버튼 연결
   - 우체부(`/dashboard/postman/`): 답장 등록 모달의 **답장 촬영하기** 버튼 연결

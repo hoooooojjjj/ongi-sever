@@ -1,23 +1,22 @@
 import { apiMode } from "../prototype/api-mode";
-import { shortCode } from "../../shared/code";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BatchReceipt, LetterDraft, Page } from "../prototype/model";
 import { createLetterDraft } from "../prototype/model";
 import { samplePage } from "../prototype/fixtures";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { useStoredState } from "../../shared/useStoredState";
-import {
-  Badge,
-  Button,
-  Card,
-  Empty,
-  Field,
-  Modal,
-  TaskFeedback,
-  dateLabel,
-} from "../../shared/ui/Primitives";
+import { Button, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
 import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
+import {
+  clearEncryptedDraft,
+  loadEncryptedDraft,
+  saveEncryptedDraft,
+} from "./draftStorage";
+import { currentKstDateTimeLocal } from "./format";
+import { VolunteerReviewList } from "./VolunteerReviewList";
+import { VolunteerSendingView } from "./VolunteerSendingView";
+import { VolunteerCompleteView } from "./VolunteerCompleteView";
 
 interface Draft {
   region: string;
@@ -26,6 +25,8 @@ interface Draft {
   pages: Page[];
   receipt?: BatchReceipt;
 }
+
+type VolunteerScreen = "home" | "review" | "sending" | "complete";
 
 function CameraIcon() {
   return (
@@ -72,22 +73,64 @@ export function VolunteerPage({ name }: { name: string }) {
     "ongi.prototype.volunteer-draft",
     {
       region: "대구",
-      collectedAt: new Date(Date.parse(state.now) + 9 * 3600000)
-        .toISOString()
-        .slice(0, 16),
+      collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
       letters: [],
       pages: [],
     },
     !apiMode(),
   );
+
+  const [screen, setScreen] = useState<VolunteerScreen>(() =>
+    draft.receipt ? "complete" : "home",
+  );
   const [cameraOpen, setCameraOpen] = useState(false);
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
-  const [confirm, setConfirm] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const [simulateFailure, setSimulateFailure] = useState(false);
+  const hydratedRef = useRef(false);
+
   const patch = (value: Partial<Draft>) => save({ ...draft, ...value });
 
-  function saveLetter(pagesToSave: Page[] = draft.pages) {
+  // Restore encrypted unsent draft from IndexedDB on mount if present
+  useEffect(() => {
+    let active = true;
+    void loadEncryptedDraft().then((restored) => {
+      hydratedRef.current = true;
+      if (!active || !restored || draft.receipt || draft.letters.length > 0) {
+        return;
+      }
+      save({
+        ...draft,
+        region: restored.region || draft.region,
+        collectedAt: restored.collectedAt || draft.collectedAt,
+        letters: restored.letters,
+      });
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist unsent letters in encrypted IndexedDB whenever letters change
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (draft.letters.length > 0) {
+      void saveEncryptedDraft({
+        region: draft.region,
+        collectedAt: draft.collectedAt,
+        letters: draft.letters,
+      });
+    } else {
+      void clearEncryptedDraft();
+    }
+  }, [draft.collectedAt, draft.letters, draft.region]);
+
+  function saveLetter(
+    pagesToSave: Page[] = draft.pages,
+    options: { goToReview?: boolean } = {},
+  ) {
     if (!pagesToSave.length) return;
     const next = createLetterDraft(pagesToSave, editing);
     save({
@@ -99,9 +142,16 @@ export function VolunteerPage({ name }: { name: string }) {
     });
     setEditor(false);
     setEditing(undefined);
+    if (options.goToReview) {
+      setScreen("review");
+    }
   }
 
   async function send() {
+    if (!draft.letters.length || !draft.collectedAt) return;
+    setSendFailed(false);
+    setScreen("sending");
+
     let receipt: BatchReceipt | undefined;
     const ok = await task.run(
       async () => {
@@ -115,45 +165,169 @@ export function VolunteerPage({ name }: { name: string }) {
       "묶음 전송을 완료했습니다.",
       simulateFailure,
     );
+
     if (ok && receipt) {
+      await clearEncryptedDraft();
       save({ ...draft, letters: [], pages: [], receipt });
-      setConfirm(false);
-    } else setSimulateFailure(false);
+      setSimulateFailure(false);
+      setScreen("complete");
+    } else {
+      setSimulateFailure(false);
+      setScreen("review");
+      setSendFailed(true);
+    }
   }
 
-  const complete = draft.receipt;
-  const latest = complete?.folder;
-  if (complete)
-    return (
-      <div className="mobile-frame volunteer-page">
-        <Card>
-          <div className="celebration">✓</div>
-          <h1>편지 전송 완료!</h1>
-          <p>
-            온기에 잘 도착했어요. 접수 묶음을 저장했습니다. 이제 화면을 닫아도
-            됩니다.
-          </p>
-          {latest && (
-            <>
-              <Badge>{shortCode(latest.id)}</Badge>
-              <p>
-                {latest.region} · {dateLabel(latest.collectedAt)}
-              </p>
-              <p>{complete.letterIds.map(shortCode).join(", ")}</p>
-            </>
-          )}
-          <Button
-            variant="primary"
-            onClick={() => patch({ receipt: undefined })}
-          >
-            처음으로
-          </Button>
-        </Card>
-      </div>
-    );
+  function resetToHome() {
+    save({
+      ...draft,
+      collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
+      letters: [],
+      pages: [],
+      receipt: undefined,
+    });
+    setScreen("home");
+  }
 
+  // V-06: Sending screen
+  if (screen === "sending") {
+    return <VolunteerSendingView letterCount={draft.letters.length} />;
+  }
+
+  // V-07: Complete screen (keep region, reset collectedAt on "처음으로", hide letter codes)
+  if (screen === "complete" || draft.receipt) {
+    const complete = draft.receipt;
+    const latest = complete?.folder;
+    return (
+      <VolunteerCompleteView
+        region={latest?.region ?? draft.region}
+        collectedAt={latest?.collectedAt ?? draft.collectedAt}
+        letterCount={complete?.letterIds.length ?? 0}
+        onResetToHome={resetToHome}
+      />
+    );
+  }
+
+  // V-04: Review list screen
+  if (screen === "review") {
+    return (
+      <>
+        <VolunteerReviewList
+          region={draft.region}
+          collectedAt={draft.collectedAt}
+          letters={draft.letters}
+          busy={task.busy}
+          simulateFailure={simulateFailure}
+          onSimulateFailureChange={setSimulateFailure}
+          onBack={() => setScreen("home")}
+          onAddMore={() => {
+            setEditing(undefined);
+            patch({ pages: [] });
+            setCameraOpen(true);
+          }}
+          onAddByFile={() => {
+            setEditing(undefined);
+            patch({ pages: [] });
+            setEditor(true);
+          }}
+          onInspectLetter={(letter) => {
+            patch({ pages: letter.pages });
+            setEditing(letter.id);
+            setEditor(true);
+          }}
+          onDeleteLetter={(letterId) => {
+            const remaining = draft.letters.filter((x) => x.id !== letterId);
+            patch({ letters: remaining });
+            if (remaining.length === 0) {
+              setScreen("home");
+            }
+          }}
+          onSubmitBatch={() => {
+            void send();
+          }}
+        />
+
+        {sendFailed && (
+          <Modal title="전송하지 못했어요" onClose={() => setSendFailed(false)}>
+            <p className="muted">
+              네트워크 상태를 확인한 뒤 다시 보내 주세요. 촬영한{" "}
+              {draft.letters.length}통은 목록에 그대로 보관되어 있어요.
+            </p>
+            <TaskFeedback {...task} />
+            <div className="row">
+              <Button onClick={() => setSendFailed(false)}>닫기</Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  void send();
+                }}
+              >
+                다시 보내기
+              </Button>
+            </div>
+          </Modal>
+        )}
+
+        <CameraCaptureFlow
+          open={cameraOpen}
+          title="고민 편지 촬영"
+          itemLabel="편지"
+          itemIndex={draft.letters.length + 1}
+          totalSavedCount={draft.letters.length}
+          continuousBatch={true}
+          guideTooltip="편지 전체가 잘리지 않게 맞춰 주세요"
+          maxCaptureDimension={apiMode() ? 1600 : 1200}
+          onSave={(photos) => saveLetter(photos)}
+          onGoToSubmit={() => {
+            setCameraOpen(false);
+            setScreen("review");
+          }}
+          onClose={() => setCameraOpen(false)}
+          onFallbackToFile={() => {
+            setCameraOpen(false);
+            setEditor(true);
+          }}
+        />
+
+        {editor && (
+          <Modal
+            title={editing ? "편지 사진 수정" : "편지 사진 · 텍스트 등록"}
+            onClose={() => {
+              setEditor(false);
+              setEditing(undefined);
+            }}
+          >
+            <PrototypePageEditor
+              pages={draft.pages}
+              onChange={(pages) => patch({ pages })}
+            />
+            <div className="row">
+              <Button
+                onClick={() => {
+                  setEditor(false);
+                  setEditing(undefined);
+                  patch({ pages: [] });
+                }}
+              >
+                등록 취소
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!draft.pages.length}
+                onClick={() => saveLetter(draft.pages, { goToReview: true })}
+              >
+                {draft.pages.length}장 묶어서 편지 한 통 저장
+              </Button>
+            </div>
+          </Modal>
+        )}
+      </>
+    );
+  }
+
+  // V-01: Volunteer Home (clean entry up to privacy note)
   return (
-    <div className="mobile-frame volunteer-page">
+    <div className="mobile-frame volunteer-page volunteer-v01">
       <div className="volunteer-scroll-body">
         <header className="volunteer-header">
           <h1 className="volunteer-title">
@@ -225,11 +399,22 @@ export function VolunteerPage({ name }: { name: string }) {
           </button>
         </div>
 
+        {draft.letters.length > 0 && (
+          <button
+            type="button"
+            className="v01-unsent-banner"
+            onClick={() => setScreen("review")}
+          >
+            <span>보내지 않은 편지 {draft.letters.length}통이 있어요</span>
+            <strong>확인·보내기 →</strong>
+          </button>
+        )}
+
         {!apiMode() && (
           <details className="upload-demo-tools">
             <summary>시연 도구</summary>
             <Button
-              onClick={() =>
+              onClick={() => {
                 patch({
                   letters: [
                     ...draft.letters,
@@ -241,88 +426,20 @@ export function VolunteerPage({ name }: { name: string }) {
                       ),
                     ),
                   ],
-                })
-              }
+                });
+                setScreen("review");
+              }}
             >
               가상 편지 5통 준비 (첫 편지는 2장)
             </Button>
           </details>
         )}
 
-        <Card>
-          <h2>촬영한 고민 편지 {draft.letters.length}통</h2>
-          <p className="muted">{draft.region} · 한 카드가 편지 한 통입니다.</p>
-          {!draft.letters.length && <Empty>아직 등록한 편지가 없어요.</Empty>}
-          <div className="batch-grid">
-            {draft.letters.map((l, i) => (
-              <div className="batch-item" key={l.id}>
-                {l.pages[0].src.startsWith("data:text/plain") ? (
-                  <span>임시 텍스트 편지</span>
-                ) : (
-                  <img src={l.pages[0].src} alt={`${i + 1}번째 편지`} />
-                )}
-                <strong>
-                  {i + 1}번째 · {l.pages.length}장
-                </strong>
-                <div className="row">
-                  <Button
-                    onClick={() => {
-                      patch({ pages: l.pages });
-                      setEditing(l.id);
-                      setEditor(true);
-                    }}
-                  >
-                    확인·수정
-                  </Button>
-                  <Button
-                    aria-label={`${i + 1}번째 편지 삭제`}
-                    onClick={() =>
-                      patch({
-                        letters: draft.letters.filter((x) => x.id !== l.id),
-                      })
-                    }
-                  >
-                    삭제
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-          {!apiMode() && (
-            <details className="upload-demo-tools">
-              <summary>시연 도구</summary>
-              <Field label="실패·재시도 시연">
-                <span className="check">
-                  <input
-                    type="checkbox"
-                    checked={simulateFailure}
-                    onChange={(e) => setSimulateFailure(e.target.checked)}
-                  />
-                  다음 전송 1회 실패시키기
-                </span>
-              </Field>
-            </details>
-          )}
-        </Card>
-
-        <TaskFeedback {...task} />
         {error && (
           <p role="alert" className="notice error">
             {error}
           </p>
         )}
-      </div>
-
-      <div className="volunteer-bottom-action">
-        <Button
-          variant="primary"
-          disabled={!draft.letters.length || !draft.collectedAt || task.busy}
-          onClick={() => setConfirm(true)}
-        >
-          {draft.letters.length > 0
-            ? `${draft.letters.length}통 한 번에 보내기`
-            : "편지를 촬영해 주세요"}
-        </Button>
       </div>
 
       <CameraCaptureFlow
@@ -337,7 +454,7 @@ export function VolunteerPage({ name }: { name: string }) {
         onSave={(photos) => saveLetter(photos)}
         onGoToSubmit={() => {
           setCameraOpen(false);
-          setConfirm(true);
+          setScreen("review");
         }}
         onClose={() => setCameraOpen(false)}
         onFallbackToFile={() => {
@@ -371,38 +488,9 @@ export function VolunteerPage({ name }: { name: string }) {
             <Button
               variant="primary"
               disabled={!draft.pages.length}
-              onClick={() => saveLetter(draft.pages)}
+              onClick={() => saveLetter(draft.pages, { goToReview: true })}
             >
               {draft.pages.length}장 묶어서 편지 한 통 저장
-            </Button>
-          </div>
-        </Modal>
-      )}
-
-      {confirm && (
-        <Modal
-          title="묶음을 전송할까요?"
-          onClose={() => {
-            if (!task.busy) setConfirm(false);
-          }}
-        >
-          <p>
-            {draft.region}에서 수거한 편지 {draft.letters.length}통을 직원 접수
-            폴더로 보냅니다. 실제 외부 전송은 없습니다.
-          </p>
-          <TaskFeedback {...task} />
-          <div className="row">
-            <Button disabled={task.busy} onClick={() => setConfirm(false)}>
-              취소
-            </Button>
-            <Button
-              variant="primary"
-              disabled={task.busy}
-              onClick={() => {
-                void send();
-              }}
-            >
-              {task.error ? "다시 시도" : "묶음 전송 확인"}
             </Button>
           </div>
         </Modal>

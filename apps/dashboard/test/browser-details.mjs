@@ -89,7 +89,7 @@ try {
   await b.input('select[aria-label="시연 역할 전환"]', "volunteer");
   if (
     await b.evaluate(
-      "document.querySelector('main h1')?.textContent==='편지 전송 완료!'",
+      "document.querySelector('main h1')?.textContent?.includes('전송 완료')",
     )
   )
     await b.click("처음으로");

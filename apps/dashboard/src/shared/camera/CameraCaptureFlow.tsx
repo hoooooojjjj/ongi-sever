@@ -9,7 +9,7 @@ import {
   rgbaToGrayscale,
   type CaptureIssue,
 } from "./frameAnalysis";
-import type { CapturedPhoto } from "./types";
+import type { CameraQualityConfig, CapturedPhoto } from "./types";
 import { useCameraCaptureFlow } from "./useCameraCaptureFlow";
 
 export interface CameraCaptureFlowProps {
@@ -33,11 +33,13 @@ export interface CameraCaptureFlowProps {
   askNextPage?: boolean;
   /** Keep flow open after saving an item so user can pick "다른 편지도 찍기" or "편지 보내기". */
   continuousBatch?: boolean;
+  /** Server-tunable quality thresholds (sharpness, brightness, shadow, quad). */
+  qualityConfig?: CameraQualityConfig;
   /** File upload fallback label when camera is unavailable. */
   fallbackLabel?: string;
   /** Called with all captured photos when the user saves an item. */
   onSave: (photos: CapturedPhoto[]) => void;
-  /** Called when the user clicks "편지 보내기" after saving an item (V-04). */
+  /** Called when the user clicks "편지 보내기" or "완료" with saved items (V-04). */
   onGoToSubmit?: () => void;
   /** Called when the user closes/cancels without saving. */
   onClose: () => void;
@@ -54,8 +56,9 @@ const ISSUE_CHIPS: { id: CaptureIssue; label: string }[] = [
 
 /**
  * Reusable full camera capture flow:
- * V-02 (viewfinder) -> V-03 (quality check) / V-02-1 (1-page) ->
- * V-02-2 (next page) <-> V-02-3 (multi-page) -> saved toast + 2 actions (V-02 / V-04).
+ * V-02 (viewfinder) -> V-03 (quality check, 3x failure help) / V-02-1 (1-page) ->
+ * V-02-2 (next page + cancel confirm popup) <-> V-02-3 (multi-page) ->
+ * saved toast + 2 actions (V-02 / V-04).
  */
 export function CameraCaptureFlow(props: CameraCaptureFlowProps) {
   if (!props.open) return null;
@@ -72,6 +75,7 @@ function CameraCaptureSession({
   maxPhotos = 12,
   askNextPage = true,
   continuousBatch = false,
+  qualityConfig,
   fallbackLabel = "파일로 등록하기",
   onSave,
   onGoToSubmit,
@@ -79,6 +83,8 @@ function CameraCaptureSession({
   onFallbackToFile,
 }: CameraCaptureFlowProps) {
   const [processingShot, setProcessingShot] = useState(false);
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const flow = useCameraCaptureFlow({
     askNextPage,
@@ -97,7 +103,6 @@ function CameraCaptureSession({
       if (processingShot) return;
       setProcessingShot(true);
       try {
-        // 1. Analyze still image quality (blur, dark, shadow, clipped)
         const sampleCanvas = document.createElement("canvas");
         const sampleW = 280;
         const sampleH = Math.max(
@@ -123,6 +128,7 @@ function CameraCaptureSession({
             sampleH,
             evalQuad,
             preShotMotion,
+            qualityConfig?.capture,
           );
 
           const finalPhoto: CapturedPhoto = croppedSrc
@@ -142,7 +148,7 @@ function CameraCaptureSession({
         setProcessingShot(false);
       }
     },
-    [flow, processingShot],
+    [flow, processingShot, qualityConfig],
   );
 
   const count = flow.photos.length;
@@ -152,17 +158,34 @@ function CameraCaptureSession({
     ? `${itemIndex}번째 ${itemLabel} · ${currentPageNumber}장째`
     : title;
 
-  function handleClose() {
+  function requestClose() {
+    if (count > 0) {
+      setCancelConfirmOpen(true);
+      return;
+    }
     flow.close();
     onClose();
   }
 
+  function discardAndClose() {
+    setCancelConfirmOpen(false);
+    flow.close();
+    onClose();
+  }
+
+  function savePartialAndContinue() {
+    setCancelConfirmOpen(false);
+    flow.complete();
+  }
+
   function handleFallback() {
+    setCancelConfirmOpen(false);
     flow.close();
     onFallbackToFile?.();
   }
 
   function handleGoToSubmit() {
+    setCancelConfirmOpen(false);
     flow.close();
     if (onGoToSubmit) {
       onGoToSubmit();
@@ -171,16 +194,31 @@ function CameraCaptureSession({
     }
   }
 
+  function handleViewfinderDone() {
+    if (count > 0) {
+      flow.complete();
+    } else if (totalSavedCount > 0) {
+      handleGoToSubmit();
+    }
+  }
+
   return (
     <>
       <CameraViewfinder
-        active={flow.step === "capturing" && !processingShot}
+        active={
+          flow.step === "capturing" &&
+          !processingShot &&
+          !cancelConfirmOpen &&
+          !helpOpen
+        }
         title={viewfinderTitle}
         guideTooltip={guideTooltip}
         maxCaptureDimension={maxCaptureDimension}
         fallbackLabel={fallbackLabel}
+        qualityConfig={qualityConfig}
         capturedPhotos={flow.photos}
         badgeCount={totalSavedCount + count}
+        canComplete={count > 0 || (continuousBatch && totalSavedCount > 0)}
         topBanner={
           isContinuation ? (
             <div className="camera-continue-banner" role="status">
@@ -211,8 +249,8 @@ function CameraCaptureSession({
           ) : undefined
         }
         onCaptureFrame={handleCaptureFrame}
-        onComplete={flow.complete}
-        onClose={handleClose}
+        onComplete={handleViewfinderDone}
+        onClose={requestClose}
         onFallbackToFile={onFallbackToFile ? handleFallback : undefined}
       />
 
@@ -266,13 +304,24 @@ function CameraCaptureSession({
               >
                 다시 찍기
               </button>
-              <button
-                type="button"
-                className="camera-sheet-link"
-                onClick={flow.acceptRejectedPhoto}
-              >
-                이 사진 그대로 사용하기
-              </button>
+              <div className="camera-sheet-sublinks">
+                {flow.consecutiveFailures >= 3 && (
+                  <button
+                    type="button"
+                    className="camera-sheet-link camera-help-link"
+                    onClick={() => setHelpOpen(true)}
+                  >
+                    촬영 도움말 보기
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="camera-sheet-link"
+                  onClick={flow.acceptRejectedPhoto}
+                >
+                  이 사진 그대로 사용하기
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -291,7 +340,7 @@ function CameraCaptureSession({
               type="button"
               className="camera-icon-btn"
               aria-label="촬영 닫기"
-              onClick={handleClose}
+              onClick={requestClose}
             >
               ✕
             </button>
@@ -387,7 +436,7 @@ function CameraCaptureSession({
             </h3>
             <p className="camera-sheet-desc">
               더 촬영할 {itemLabel}가 있다면 이어서 찍거나, 지금까지 모은{" "}
-              {Math.max(1, totalSavedCount)}통을 바로 보낼 수 있어요.
+              {Math.max(1, totalSavedCount)}통을 확인하고 보낼 수 있어요.
             </p>
 
             <div className="camera-sheet-actions">
@@ -406,6 +455,80 @@ function CameraCaptureSession({
                 다른 {itemLabel}도 찍기
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* V-02-2 Cancel Confirmation Popup */}
+      {cancelConfirmOpen && (
+        <div
+          className="camera-dialog-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="이어 찍기 취소 확인"
+        >
+          <div className="camera-dialog-card">
+            <h3 className="camera-sheet-title">이어 찍기를 취소할까요?</h3>
+            <p className="camera-sheet-desc">
+              지금까지 찍은 {count}장만으로 {itemLabel} 1통을 저장하거나, 촬영을
+              취소할 수 있어요.
+            </p>
+            <div className="camera-sheet-actions">
+              <button
+                type="button"
+                className="button primary camera-sheet-btn"
+                onClick={savePartialAndContinue}
+              >
+                지금까지 찍은 {count}장 저장
+              </button>
+              <button
+                type="button"
+                className="button camera-sheet-btn camera-sheet-secondary"
+                onClick={() => setCancelConfirmOpen(false)}
+              >
+                계속 이어 찍기
+              </button>
+              <button
+                type="button"
+                className="camera-sheet-link"
+                onClick={discardAndClose}
+              >
+                저장하지 않고 나가기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* V-03 3x Failure Photography Help Sheet */}
+      {helpOpen && (
+        <div
+          className="camera-dialog-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="촬영 도움말"
+        >
+          <div className="camera-dialog-card">
+            <h3 className="camera-sheet-title">선명하게 촬영하는 팁</h3>
+            <ul className="camera-help-list">
+              <li>밝은 조명 아래에서 편지를 평평하게 펼쳐 주세요.</li>
+              <li>
+                휴대폰 그림자가 편지를 가리지 않게 각도를 살짝 옮겨 주세요.
+              </li>
+              <li>
+                편지 네 모서리가 화면 안쪽에 모두 보이도록 거리를 맞춰 주세요.
+              </li>
+              <li>
+                자동 촬영이 민감하면 우측 상단에서 수동 모드로 바꿀 수 있어요.
+              </li>
+            </ul>
+            <button
+              type="button"
+              className="button primary camera-sheet-btn"
+              onClick={() => setHelpOpen(false)}
+            >
+              확인했어요
+            </button>
           </div>
         </div>
       )}

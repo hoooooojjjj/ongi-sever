@@ -45,7 +45,6 @@ async function upload(region, name, count) {
       await volunteer.click("1장 묶어서 편지 한 통 저장");
     }
   await volunteer.click(`${count}통 한 번에 보내기`);
-  await volunteer.click("묶음 전송 확인");
   const s = await state();
   const folder = s.folders.find((f) => f.volunteer === name);
   assert.ok(folder);

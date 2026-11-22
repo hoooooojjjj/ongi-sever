@@ -119,7 +119,6 @@ try {
   const ids = draft.letters.map((l) => l.id);
   assert.equal(ids.length, 3);
   await volunteer.click("3통 한 번에 보내기");
-  await volunteer.click("묶음 전송 확인");
   let s = await state();
   const folder = s.folders.find(
     (f) => f.region === "부산" && f.volunteer === "시연 봉사자",
@@ -160,10 +159,10 @@ try {
   );
   await volunteer.call("Page.reload");
   await volunteer.waitFor(
-    "document.querySelector('main h1')?.textContent==='편지 전송 완료!'",
+    "document.querySelector('main h1')?.textContent==='3통 전송 완료'",
   );
   assert.ok(
-    (
+    !(
       await volunteer.evaluate("document.querySelector('main').innerText")
     ).includes(ids[0]),
   );

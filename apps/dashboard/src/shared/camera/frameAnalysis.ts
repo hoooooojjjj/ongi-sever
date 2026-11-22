@@ -425,6 +425,20 @@ export function computeShadowSpread(
   return Math.max(0, maxCell - minCell);
 }
 
+export interface CaptureQualityThresholds {
+  minSharpness?: number;
+  maxPreShotMotion?: number;
+  minBrightness?: number;
+  maxShadowSpread?: number;
+}
+
+const DEFAULT_CAPTURE_THRESHOLDS: Required<CaptureQualityThresholds> = {
+  minSharpness: 22,
+  maxPreShotMotion: 20,
+  minBrightness: 38,
+  maxShadowSpread: 95,
+};
+
 /**
  * Evaluates a still captured photo for V-03 quality gates:
  * blur/motion, darkness, uneven shadow, and clipped corners.
@@ -435,7 +449,9 @@ export function assessCapturedPhoto(
   height: number,
   detectedQuad?: DocumentQuad | null,
   preShotMotion = 0,
+  thresholds: CaptureQualityThresholds = {},
 ): CaptureQualityReport {
+  const cfg = { ...DEFAULT_CAPTURE_THRESHOLDS, ...thresholds };
   const placement =
     detectedQuad !== undefined ? evaluateQuadPlacement(detectedQuad) : null;
   const roi = placement ? placement.boundingRoi : DEFAULT_GUIDE_RECT;
@@ -449,13 +465,16 @@ export function assessCapturedPhoto(
   const shadowSpread = computeShadowSpread(gray, width, height, roi);
 
   const issues: CaptureIssue[] = [];
-  if (variance < 22 || preShotMotion > 20) {
+  if (variance < cfg.minSharpness || preShotMotion > cfg.maxPreShotMotion) {
     issues.push("blur");
   }
-  if (meanBrightness < 38) {
+  if (meanBrightness < cfg.minBrightness) {
     issues.push("dark");
   }
-  if (shadowSpread > 95 && meanBrightness >= 38) {
+  if (
+    shadowSpread > cfg.maxShadowSpread &&
+    meanBrightness >= cfg.minBrightness
+  ) {
     issues.push("shadow");
   }
   if (placement && placement.status === "clipped") {

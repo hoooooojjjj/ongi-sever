@@ -59,10 +59,9 @@ try {
     `document.querySelector('.mobile-frame input[type=checkbox]').click()`,
   );
   await b.click("5통 한 번에 보내기");
-  await b.click("묶음 전송 확인");
   await check("시연용 전송 실패");
-  await b.click("다시 시도");
-  await check("편지 전송 완료!");
+  await b.click("다시 보내기");
+  await check("5통 전송 완료");
   let s = await state();
   const folder = s.folders[0];
   const letters = s.letters.filter((l) => l.folderId === folder.id);

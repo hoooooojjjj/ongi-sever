@@ -23,7 +23,7 @@ export interface UseCameraCaptureFlowOptions {
 
 /**
  * Domain-independent state controller for the complete capture flow:
- * V-02 -> V-03 (quality warning) / V-02-1 -> V-02-2 -> V-02-3 -> saved-next (V-02 / V-04).
+ * V-02 -> V-03 (quality warning, 3x failure help) / V-02-1 -> V-02-2 -> V-02-3 -> saved-next (V-02 / V-04).
  */
 export function useCameraCaptureFlow({
   onSave,
@@ -36,16 +36,19 @@ export function useCameraCaptureFlow({
   const [pendingIssue, setPendingIssue] = useState<PendingIssuePhoto | null>(
     null,
   );
+  const [consecutiveFailures, setConsecutiveFailures] = useState(0);
   const [lastSavedCount, setLastSavedCount] = useState(0);
 
   const close = useCallback(() => {
     setStep("closed");
     setPhotos([]);
     setPendingIssue(null);
+    setConsecutiveFailures(0);
   }, []);
 
   const acceptPhoto = useCallback(
     (photo: CapturedPhoto) => {
+      setConsecutiveFailures(0);
       setPhotos((prev) => {
         const next = [...prev, photo];
         if (askNextPage && next.length < maxPhotos) {
@@ -59,6 +62,7 @@ export function useCameraCaptureFlow({
 
   const rejectPhoto = useCallback(
     (photo: CapturedPhoto, report: CaptureQualityReport) => {
+      setConsecutiveFailures((n) => n + 1);
       setPendingIssue({ photo, report });
       setStep("review-issue");
     },
@@ -92,6 +96,7 @@ export function useCameraCaptureFlow({
     setLastSavedCount(result.length);
     setPhotos([]);
     setPendingIssue(null);
+    setConsecutiveFailures(0);
     onSave(result);
     if (continuousBatch) {
       setStep("saved-next");
@@ -103,6 +108,7 @@ export function useCameraCaptureFlow({
   const startAnotherItem = useCallback(() => {
     setPhotos([]);
     setPendingIssue(null);
+    setConsecutiveFailures(0);
     setStep("capturing");
   }, []);
 
@@ -110,6 +116,7 @@ export function useCameraCaptureFlow({
     step,
     photos,
     pendingIssue,
+    consecutiveFailures,
     lastSavedCount,
     close,
     acceptPhoto,
