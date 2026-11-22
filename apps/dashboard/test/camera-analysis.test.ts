@@ -5,7 +5,7 @@ import {
   computeFrameMotion,
   evaluateFrameQuality,
   rgbaToGrayscale,
-} from "../src/features/volunteer/camera/frameAnalysis";
+} from "../src/shared/camera/frameAnalysis";
 
 function createSyntheticFrame(
   width: number,
@@ -59,7 +59,7 @@ test("선명하고 모서리가 맞은 편지 프레임은 ready=true를 반환�
   assert.equal(result.sharpnessOk, true);
   assert.equal(result.steady, true);
   assert.equal(result.ready, true);
-  assert.equal(result.message, "✓ 가장자리 인식 · 선명도 OK");
+  assert.equal(result.message, "✓ 편지 인식 · 선명도 OK");
 });
 
 test("흐린 편지(고주파 텍스트 없음)는 sharpnessOk=false로 판별한다", () => {

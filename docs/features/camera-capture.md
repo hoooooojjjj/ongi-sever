@@ -1,0 +1,49 @@
+<!-- feature: {"id":"camera-capture","title":"모바일 웹 내장 카메라 촬영","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/shared/camera/","apps/dashboard/test/camera-analysis.test.ts","apps/dashboard/test/camera-quad.test.ts"]} -->
+
+# 모바일 웹 내장 카메라 촬영
+
+## 목적
+
+봉사자(`/dashboard/upload/`)와 우체부(`/dashboard/postman/`)가 모바일 앱웹 환경에서 기기 앨범에 사본을 남기지 않고 고민 편지·답장을 연속 촬영하고, 실시간 가장자리 인식·선명도 피드백과 "다음 장이 있나요?" 확인 흐름을 통해 안전하게 접수할 수 있도록 합니다.
+
+## 현재 가능한 것
+
+- **도메인 독립 공통 모듈 (`apps/dashboard/src/shared/camera/`)**:
+  - `CameraCaptureFlow`, `useCameraCaptureFlow`: 버튼 클릭 → 풀스크린 뷰파인더 → 셔터 촬영 후 **다음 장이 있나요?** 확인 시트(이어 찍기 / 방금 찍은 사진 다시 찍기 / 묶어서 저장) → `onSave(photos)` 콜백 저장까지를 공통 흐름으로 제공합니다.
+  - `CameraViewfinder`, `useCameraStream`: `getUserMedia` 후면 카메라(`facingMode: { ideal: "environment" }`)와 `continuous` 오토포커스 안전 적용, 노란 4코너 가이드 프레임, `자동`/`수동` 토글, 셔터 플래시, 좌측 하단 썸네일 카운트 배지, 종료 시 하드웨어 트랙 즉시 해제를 처리합니다.
+  - `documentDetector.ts`, `quadValidation.ts`: `scanic`(Rust/WASM)으로 실제 편지지 4꼭짓점 사각형(Quad)을 검출하고, 화면 경계 잘림 여부(여백 2% 이상)·적정 면적(16%~88%)·볼록성·내각(45°~135°)을 검증하며, `object-fit: cover` 실제 표시 영역과 1:1로 좌표를 일치시켜 실시간 `<svg>` 노란 폴리곤 오버레이를 그립니다.
+  - `frameAnalysis.ts`: 감지된 편지 사각형 내부 ROI의 4-이웃 라플라시안 분산(선명도), 프레임 간 MAD(손떨림), 평균 휘도(조도)를 실시간 평가합니다.
+- **개인정보 보호 및 Fallback**:
+  - 촬영 이미지는 브라우저 메모리 JPEG DataURL로만 다루어 기기 앨범에 저장하지 않습니다.
+  - 카메라 권한 거부·미지원·HTTP 환경에서는 안내와 함께 **파일로 등록하기** Fallback(`PrototypePageEditor`)으로 전환할 수 있습니다.
+- **적용 화면**:
+  - 봉사자(`/dashboard/upload/`): 모바일 반응형 최상위 레이어(`100dvh`, `env(safe-area-inset-*)`, 최대 440px)와 **고민 편지 촬영하기** 버튼 연결
+  - 우체부(`/dashboard/postman/`): 답장 등록 모달의 **답장 촬영하기** 버튼 연결
+
+## 아직 안 되는 것
+
+- 촬영본 원근 보정(자동 크롭·평탄화) 후처리
+- 실제 스마트폰(iOS Safari / Android Chrome) 다양한 조명·배경 환경에 맞춘 선명도·가장자리 임계값 현장 미세 조정
+
+## 관련 코드·API
+
+- `apps/dashboard/src/shared/camera/types.ts`: `CapturedPhoto`, `CameraErrorKind`
+- `apps/dashboard/src/shared/camera/documentDetector.ts`: `scanic` WASM 문서 사각형 검출 어댑터 (`detectDocumentQuad`)
+- `apps/dashboard/src/shared/camera/quadValidation.ts`: `evaluateQuadPlacement`, `computeCoverCropRect`, `smoothQuad`
+- `apps/dashboard/src/shared/camera/frameAnalysis.ts`: `evaluateFrameQuality`, `analyzeSharpness`, `analyzeDocumentEdges`, `computeFrameMotion`, `rgbaToGrayscale`
+- `apps/dashboard/src/shared/camera/useCameraStream.ts`: `useCameraStream`
+- `apps/dashboard/src/shared/camera/CameraViewfinder.tsx`: `CameraViewfinder`
+- `apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts`: `useCameraCaptureFlow`
+- `apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx`: `CameraCaptureFlow`
+- `apps/dashboard/src/features/volunteer/VolunteerPage.tsx`: 봉사자 촬영 진입 연결
+- `apps/dashboard/src/features/postman/PostmanPage.tsx`: 우체부 답장 촬영 진입 연결
+
+## 검증 방법
+
+- `node --import tsx --test apps/dashboard/test/camera-analysis.test.ts apps/dashboard/test/camera-quad.test.ts`: 선명도·조도·움직임 및 사각형 잘림·면적·내각·비율 크롭 15개 테스트 통과
+- `npm run finish`: 타입체크, 전체 테스트, 빌드, 문서 동기화·커버리지, 포맷 검사 통과
+
+## 다음 작업
+
+- HTTPS 환경의 실물 모바일 기기(iOS Safari / Android Chrome)에서 후면 카메라 초점·조명별 임계값 테스트 및 보정
+- 필요 시 촬영 완료 정지 이미지에 대한 경량 원근 보정 추가 검토

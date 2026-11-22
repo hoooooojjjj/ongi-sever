@@ -3707,6 +3707,43 @@ dialog:has(.compact-upload) {
   display: block;
 }
 
+.camera-quad-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.camera-quad-polygon {
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition:
+    stroke 0.18s ease,
+    fill 0.18s ease;
+}
+
+.camera-quad-polygon.ok {
+  stroke: #fdd509;
+  stroke-width: 2.5px;
+  fill: rgba(253, 213, 9, 0.16);
+}
+
+.camera-quad-polygon.focus {
+  stroke: #fde68a;
+  stroke-width: 2px;
+  fill: rgba(253, 213, 9, 0.09);
+}
+
+.camera-quad-polygon.adjust {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+  fill: rgba(255, 255, 255, 0.06);
+}
+
 .camera-flash {
   position: absolute;
   inset: 0;
@@ -3941,4 +3978,85 @@ dialog:has(.compact-upload) {
 
 .camera-done-btn:disabled {
   opacity: 0.35;
+}
+
+.camera-next-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  background: rgba(15, 15, 15, 0.78);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.camera-next-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.camera-next-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.camera-next-preview img {
+  width: 56px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+}
+
+.camera-next-count {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: #6b5300;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.camera-next-title {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.camera-next-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.camera-next-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.camera-next-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.camera-retake-link {
+  margin-top: 4px;
+  background: transparent;
+  border: 0;
+  padding: 6px;
+  font-size: 13px;
+  color: var(--color-muted);
+  text-decoration: underline;
 }

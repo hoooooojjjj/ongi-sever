@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
-export type CameraErrorKind =
-  | "unsupported"
-  | "insecure-context"
-  | "permission-denied"
-  | "not-found"
-  | "unknown";
+import type { CameraErrorKind } from "./types";
 
 export interface CameraStreamState {
   status: "initializing" | "ready" | "error";
