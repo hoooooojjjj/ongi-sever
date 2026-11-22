@@ -55,13 +55,13 @@ export const DEFAULT_GUIDE_RECT: NormalizedRect = {
 };
 
 const DEFAULT_THRESHOLDS: Required<FrameAnalysisThresholds> = {
-  minSharpness: 45,
+  minSharpness: 30,
   minEdgeContrast: 16,
   minEdgeGradientRatio: 0.35,
   minMatchedSides: 3,
-  minBrightness: 42,
-  maxBrightness: 242,
-  maxMotion: 9,
+  minBrightness: 38,
+  maxBrightness: 245,
+  maxMotion: 15,
 };
 
 /** Converts RGBA pixel buffer to Rec.601 grayscale luminance in-place. */
@@ -366,5 +366,130 @@ export function evaluateFrameQuality(
     steady,
     ready,
     message,
+  };
+}
+
+export type CaptureIssue = "blur" | "dark" | "shadow" | "clipped";
+
+export interface CaptureQualityReport {
+  passed: boolean;
+  issues: CaptureIssue[];
+  title: string;
+  description: string;
+  sharpnessScore: number;
+  meanBrightness: number;
+  shadowSpread: number;
+}
+
+/**
+ * Splits ROI into a 3x3 grid and measures max-min cell luminance difference
+ * to detect strong uneven shadows cast across the letter paper.
+ */
+export function computeShadowSpread(
+  gray: Uint8Array,
+  width: number,
+  height: number,
+  roi: NormalizedRect = DEFAULT_GUIDE_RECT,
+): number {
+  if (width < 18 || height < 18 || gray.length < width * height) return 0;
+  const { left, top, right, bottom } = toPixelBounds(width, height, roi);
+  const cellW = Math.max(2, Math.floor((right - left) / 3));
+  const cellH = Math.max(2, Math.floor((bottom - top) / 3));
+
+  let minCell = 255;
+  let maxCell = 0;
+
+  for (let gy = 0; gy < 3; gy++) {
+    for (let gx = 0; gx < 3; gx++) {
+      const x0 = left + gx * cellW;
+      const y0 = top + gy * cellH;
+      const x1 = gx === 2 ? right : x0 + cellW;
+      const y1 = gy === 2 ? bottom : y0 + cellH;
+      let sum = 0;
+      let count = 0;
+      for (let y = y0; y < y1; y += 2) {
+        const row = y * width;
+        for (let x = x0; x < x1; x += 2) {
+          sum += gray[row + x];
+          count++;
+        }
+      }
+      if (count > 0) {
+        const avg = sum / count;
+        if (avg < minCell) minCell = avg;
+        if (avg > maxCell) maxCell = avg;
+      }
+    }
+  }
+
+  return Math.max(0, maxCell - minCell);
+}
+
+/**
+ * Evaluates a still captured photo for V-03 quality gates:
+ * blur/motion, darkness, uneven shadow, and clipped corners.
+ */
+export function assessCapturedPhoto(
+  gray: Uint8Array,
+  width: number,
+  height: number,
+  detectedQuad?: DocumentQuad | null,
+  preShotMotion = 0,
+): CaptureQualityReport {
+  const placement =
+    detectedQuad !== undefined ? evaluateQuadPlacement(detectedQuad) : null;
+  const roi = placement ? placement.boundingRoi : DEFAULT_GUIDE_RECT;
+
+  const { variance, meanBrightness } = analyzeSharpness(
+    gray,
+    width,
+    height,
+    roi,
+  );
+  const shadowSpread = computeShadowSpread(gray, width, height, roi);
+
+  const issues: CaptureIssue[] = [];
+  if (variance < 22 || preShotMotion > 20) {
+    issues.push("blur");
+  }
+  if (meanBrightness < 38) {
+    issues.push("dark");
+  }
+  if (shadowSpread > 95 && meanBrightness >= 38) {
+    issues.push("shadow");
+  }
+  if (placement && placement.status === "clipped") {
+    issues.push("clipped");
+  }
+
+  let title = "촬영 품질 확인 완료";
+  let description = "";
+
+  if (issues.includes("blur")) {
+    title = "초점이 흐려서 저장하지 않았어요";
+    description =
+      "흔들림이 감지됐어요. 밝은 곳에서 편지를 평평하게 두고 다시 찍어 주세요.";
+  } else if (issues.includes("clipped")) {
+    title = "편지 모서리가 잘렸어요";
+    description =
+      "편지 전체가 화면 안에 모두 들어오도록 조금 뒤로 물러서 다시 찍어 주세요.";
+  } else if (issues.includes("dark")) {
+    title = "사진이 너무 어두워서 저장하지 않았어요";
+    description =
+      "조금 더 밝은 곳에서 편지 글씨가 선명하게 보이도록 다시 찍어 주세요.";
+  } else if (issues.includes("shadow")) {
+    title = "편지 위에 그림자가 강하게 졌어요";
+    description =
+      "손이나 조명 그림자가 편지를 가리지 않도록 각도를 살짝 바꿔 다시 찍어 주세요.";
+  }
+
+  return {
+    passed: issues.length === 0,
+    issues,
+    title,
+    description,
+    sharpnessScore: Math.round(variance * 10) / 10,
+    meanBrightness: Math.round(meanBrightness * 10) / 10,
+    shadowSpread: Math.round(shadowSpread * 10) / 10,
   };
 }

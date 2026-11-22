@@ -98,7 +98,6 @@ export function VolunteerPage({ name }: { name: string }) {
       pages: [],
     });
     setEditor(false);
-    setCameraOpen(false);
     setEditing(undefined);
   }
 
@@ -162,9 +161,6 @@ export function VolunteerPage({ name }: { name: string }) {
             <br />
             등록해 주세요
           </h1>
-          <p className="muted volunteer-subtitle">
-            {name}님, 수거한 편지를 한 통씩 촬영해 모아 보낼 수 있어요.
-          </p>
         </header>
 
         <section className="volunteer-meta-card" aria-label="수거 정보">
@@ -333,9 +329,16 @@ export function VolunteerPage({ name }: { name: string }) {
         open={cameraOpen}
         title="고민 편지 촬영"
         itemLabel="편지"
+        itemIndex={draft.letters.length + 1}
+        totalSavedCount={draft.letters.length}
+        continuousBatch={true}
         guideTooltip="편지 전체가 잘리지 않게 맞춰 주세요"
         maxCaptureDimension={apiMode() ? 1600 : 1200}
         onSave={(photos) => saveLetter(photos)}
+        onGoToSubmit={() => {
+          setCameraOpen(false);
+          setConfirm(true);
+        }}
         onClose={() => setCameraOpen(false)}
         onFallbackToFile={() => {
           setCameraOpen(false);

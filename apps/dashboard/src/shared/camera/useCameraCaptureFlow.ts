@@ -1,40 +1,50 @@
 import { useCallback, useState } from "react";
+import type { CaptureQualityReport } from "./frameAnalysis";
 import type { CapturedPhoto } from "./types";
 
-export type CaptureFlowStep = "closed" | "capturing" | "confirm-next";
+export type CaptureFlowStep =
+  "closed" | "capturing" | "review-issue" | "confirm-next" | "saved-next";
+
+export interface PendingIssuePhoto {
+  photo: CapturedPhoto;
+  report: CaptureQualityReport;
+}
 
 export interface UseCameraCaptureFlowOptions {
-  /** Called when the user confirms saving all captured photos. */
+  /** Called when the user confirms saving all captured photos for one item. */
   onSave: (photos: CapturedPhoto[]) => void;
   /** Whether to ask "Are there more pages?" after each capture (default: true). */
   askNextPage?: boolean;
-  /** Optional limit on total photos per capture session. */
+  /** Keep flow open after saving an item so user can choose "다른 편지도 찍기" / "편지 보내기". */
+  continuousBatch?: boolean;
+  /** Optional limit on total photos per item. */
   maxPhotos?: number;
 }
 
 /**
- * Domain-independent state controller for:
- * button click -> camera viewfinder -> "more pages?" confirmation -> save photos.
+ * Domain-independent state controller for the complete capture flow:
+ * V-02 -> V-03 (quality warning) / V-02-1 -> V-02-2 -> V-02-3 -> saved-next (V-02 / V-04).
  */
 export function useCameraCaptureFlow({
   onSave,
   askNextPage = true,
+  continuousBatch = false,
   maxPhotos = 12,
 }: UseCameraCaptureFlowOptions) {
-  const [step, setStep] = useState<CaptureFlowStep>("closed");
+  const [step, setStep] = useState<CaptureFlowStep>("capturing");
   const [photos, setPhotos] = useState<CapturedPhoto[]>([]);
-
-  const open = useCallback((initialPhotos: CapturedPhoto[] = []) => {
-    setPhotos(initialPhotos);
-    setStep("capturing");
-  }, []);
+  const [pendingIssue, setPendingIssue] = useState<PendingIssuePhoto | null>(
+    null,
+  );
+  const [lastSavedCount, setLastSavedCount] = useState(0);
 
   const close = useCallback(() => {
     setStep("closed");
     setPhotos([]);
+    setPendingIssue(null);
   }, []);
 
-  const handleCapture = useCallback(
+  const acceptPhoto = useCallback(
     (photo: CapturedPhoto) => {
       setPhotos((prev) => {
         const next = [...prev, photo];
@@ -46,6 +56,26 @@ export function useCameraCaptureFlow({
     },
     [askNextPage, maxPhotos],
   );
+
+  const rejectPhoto = useCallback(
+    (photo: CapturedPhoto, report: CaptureQualityReport) => {
+      setPendingIssue({ photo, report });
+      setStep("review-issue");
+    },
+    [],
+  );
+
+  const retakeRejected = useCallback(() => {
+    setPendingIssue(null);
+    setStep("capturing");
+  }, []);
+
+  const acceptRejectedPhoto = useCallback(() => {
+    if (!pendingIssue) return;
+    const { photo } = pendingIssue;
+    setPendingIssue(null);
+    acceptPhoto(photo);
+  }, [acceptPhoto, pendingIssue]);
 
   const continueNext = useCallback(() => {
     setStep("capturing");
@@ -59,20 +89,36 @@ export function useCameraCaptureFlow({
   const complete = useCallback(() => {
     if (photos.length === 0) return;
     const result = photos;
-    setStep("closed");
+    setLastSavedCount(result.length);
     setPhotos([]);
+    setPendingIssue(null);
     onSave(result);
-  }, [onSave, photos]);
+    if (continuousBatch) {
+      setStep("saved-next");
+    } else {
+      setStep("closed");
+    }
+  }, [continuousBatch, onSave, photos]);
+
+  const startAnotherItem = useCallback(() => {
+    setPhotos([]);
+    setPendingIssue(null);
+    setStep("capturing");
+  }, []);
 
   return {
     step,
-    isOpen: step !== "closed",
     photos,
-    open,
+    pendingIssue,
+    lastSavedCount,
     close,
-    handleCapture,
+    acceptPhoto,
+    rejectPhoto,
+    retakeRejected,
+    acceptRejectedPhoto,
     continueNext,
     retakeLast,
     complete,
+    startAnotherItem,
   };
 }

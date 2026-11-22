@@ -38,9 +38,9 @@ export interface QuadValidationOptions {
 }
 
 const DEFAULT_OPTIONS: Required<QuadValidationOptions> = {
-  minEdgeMargin: 0.02,
-  minAreaRatio: 0.16,
-  maxAreaRatio: 0.88,
+  minEdgeMargin: 0.015,
+  minAreaRatio: 0.14,
+  maxAreaRatio: 0.9,
   minAngleDeg: 45,
   maxAngleDeg: 135,
 };

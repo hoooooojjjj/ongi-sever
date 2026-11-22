@@ -65,6 +65,7 @@ export default defineConfig(({ mode }) => {
     publicDir: false,
     // envDir stays here. Root .env is server-only, and envPrefix cannot expose it.
     server: {
+      allowedHosts: [".trycloudflare.com"],
       proxy: {
         "/v1/dashboard": {
           target: process.env.DASHBOARD_API_TARGET ?? "http://127.0.0.1:3100",

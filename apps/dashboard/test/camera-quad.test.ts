@@ -51,8 +51,8 @@ test("면적이 16% 미만으로 너무 작으면 too-small을 반환한다", ()
   assert.match(result.message, /가까이/);
 });
 
-test("면적이 88%를 넘겨 너무 크면 too-large를 반환한다", () => {
-  const quad = makeRectQuad(0.03, 0.03, 0.97, 0.97); // 0.94 * 0.94 = 0.8836
+test("면적이 90%를 넘겨 너무 크면 too-large를 반환한다", () => {
+  const quad = makeRectQuad(0.02, 0.02, 0.98, 0.98); // 0.96 * 0.96 = 0.9216
   const result = evaluateQuadPlacement(quad);
   assert.equal(result.status, "too-large");
   assert.match(result.message, /멀리/);

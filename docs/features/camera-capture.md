@@ -9,7 +9,7 @@
 ## 현재 가능한 것
 
 - **도메인 독립 공통 모듈 (`apps/dashboard/src/shared/camera/`)**:
-  - `CameraCaptureFlow`, `useCameraCaptureFlow`: 버튼 클릭 → 풀스크린 뷰파인더 → 셔터 촬영 후 **다음 장이 있나요?** 확인 시트(이어 찍기 / 방금 찍은 사진 다시 찍기 / 묶어서 저장) → `onSave(photos)` 콜백 저장까지를 공통 흐름으로 제공합니다.
+  - `CameraCaptureFlow`, `useCameraCaptureFlow`: 버튼 클릭 → V-02 뷰파인더 → 셔터 직후 정지 이미지 품질 검사(흔들림·어두움·그림자·잘림) → 불합격 시 V-03 재촬영 안내, 통과 시 `scanic` 편지 크롭 후 V-02-1("이 편지에 다음 장이 있나요?") → 갈래 B(V-02-2 이어 찍기 ↔ V-02-3 여러 장 묶어 저장) → 저장 완료 토스트(`N번째 편지 저장`) + `다른 편지도 찍기`(V-02) / `편지 보내기`(V-04) 분기를 공통 플로우로 제공합니다.
   - `CameraViewfinder`, `useCameraStream`: `getUserMedia` 후면 카메라(`facingMode: { ideal: "environment" }`)와 `continuous` 오토포커스 안전 적용, 노란 4코너 가이드 프레임, `자동`/`수동` 토글, 셔터 플래시, 좌측 하단 썸네일 카운트 배지, 종료 시 하드웨어 트랙 즉시 해제를 처리합니다.
   - `documentDetector.ts`, `quadValidation.ts`: `scanic`(Rust/WASM)으로 실제 편지지 4꼭짓점 사각형(Quad)을 검출하고, 화면 경계 잘림 여부(여백 2% 이상)·적정 면적(16%~88%)·볼록성·내각(45°~135°)을 검증하며, `object-fit: cover` 실제 표시 영역과 1:1로 좌표를 일치시켜 실시간 `<svg>` 노란 폴리곤 오버레이를 그립니다.
   - `frameAnalysis.ts`: 감지된 편지 사각형 내부 ROI의 4-이웃 라플라시안 분산(선명도), 프레임 간 MAD(손떨림), 평균 휘도(조도)를 실시간 평가합니다.
