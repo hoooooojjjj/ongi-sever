@@ -40,7 +40,7 @@ async function upload(region, name, count) {
   if (count === 5) await volunteer.click("가상 편지 5통 준비 (첫 편지는 2장)");
   else
     for (let i = 0; i < count; i++) {
-      await volunteer.click("＋ 고민 편지 등록");
+      await volunteer.click("파일로 등록하기");
       await volunteer.click("시연용 샘플 이미지 추가");
       await volunteer.click("1장 묶어서 편지 한 통 저장");
     }
