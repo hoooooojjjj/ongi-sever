@@ -150,7 +150,8 @@ try {
     false,
   );
   await tab.click("편지 확인·선택");
-  await tab.click("이 편지에 답장할게요");
+  await tab.click("내 답장함에 담기");
+  await tab.click("내 답장함으로 가기");
   await tab.click("내 답장 등록해서 보내기");
   await tab.input(
     'textarea[aria-label="임시 테스트용 텍스트"]',

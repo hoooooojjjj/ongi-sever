@@ -110,3 +110,9 @@ Figma 컴포넌트·디자인 토큰 적용, 이미지/가이드라인 운영안
 ## 2026-11-18 공유 MVP 연결
 
 명시적 MVP 모드의 실제 서버 연결을 추가했습니다. 기존 Mock/AI 테스트 계약과 구분하며 [업무 서버 기능](mvp-backend.md)과 [설정·보관·제한](../MVP_BACKEND.md)을 참고하세요. 원격 DB 적용과 외부 호출은 별도 검증입니다.
+
+## 2026-11-23 우체부 14일 미열람 자동 포기 및 내 답장함 개편
+
+- `model.ts`, `transitions.ts`, `service.ts`, `data-service.ts`에 `Letter.lastOpenedAt`과 `openLetter` 명령을 추가했습니다.
+- `claimed` 상태 편지가 마지막 열람으로부터 14일(`advanceTime`) 이상 경과하면 자동으로 `available`로 반환되고 `자동 포기` 이력을 남깁니다.
+- `prototype.test.ts`에 `lastOpenedAt` 갱신 및 14일 미열람 자동 포기 단위 테스트를 추가해 검증했습니다.

@@ -243,6 +243,7 @@ export function createApiPrototypeService(): PrototypeDataService {
       return availableLetters(state, account);
     },
     requestLetter: (input) => command("claim", input, input.postmanId),
+    openLetter: (input) => command("openLetter", input, input.postmanId),
     releaseLetter: (input) => command("release", input, input.postmanId),
     submitReply: async (input) =>
       command(

@@ -56,3 +56,9 @@ Figma 외형을 공통 UI와 토큰에 적용합니다. 실제 업무 API 연결
 ## 분리 배포 준비
 
 Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. `full` workflow는 Railway가 GitHub `main`에서 준비한 같은 커밋을 확인한 뒤에만 이 화면을 Vercel 운영으로 승격합니다. Railway watch path가 동일 소스 재업로드를 생략할 때도 화면 배포가 불필요하게 대기하지 않습니다. 실제 클라우드/실기기 확인은 별도 범위입니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.
+
+## 2026-11-23 봉사자·우체부 공통 모바일 앱웹 최상위 레이어
+
+- `App.tsx`와 `styles.css`에 공통 모바일 앱웹 최상위 래퍼(`mobile-app-shell` / `mobile-app-main`)를 적용해 `/dashboard/upload/`와 `/dashboard/postman/` 모두 `100dvh`·`env(safe-area-inset-*)`·스마트폰 풀폭 / PC `440px` 중앙 프레임으로 동작합니다.
+- 모바일 앱웹(`volunteer`, `postman`)에서는 상단 전역 성공 토스트(`TaskFeedback`의 `message`)를 숨겨 각 화면 전용 모달·뷰와 중복되지 않게 정리했습니다.
+- **검증**: `npm run typecheck`, `npm run build`, `npm run format:check` 통과.

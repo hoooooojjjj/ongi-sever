@@ -85,6 +85,7 @@ export function createPrototypeDataService(
       return availableLetters(await snapshot(), account);
     },
     requestLetter: (input) => repository.execute({ type: "claim", ...input }),
+    openLetter: (input) => repository.execute({ type: "openLetter", ...input }),
     releaseLetter: (input) => repository.execute({ type: "release", ...input }),
     async submitReply(input) {
       await repository.execute({ type: "submitReply", ...input });

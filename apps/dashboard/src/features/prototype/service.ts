@@ -107,6 +107,7 @@ export interface PrototypeDataService {
   requestDetailedReview(input: DetailedReviewInput): Promise<void>;
   listAvailableLetters(account: string): Promise<Letter[]>;
   requestLetter(input: LetterSelectionInput): Promise<void>;
+  openLetter(input: LetterSelectionInput): Promise<void>;
   releaseLetter(input: LetterSelectionInput): Promise<void>;
   submitReply(input: SubmitReplyInput): Promise<Reply>;
   loadNewReplies(): Promise<{ replies: Reply[]; receipt: IntakeReceipt }>;

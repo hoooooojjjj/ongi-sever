@@ -68,7 +68,7 @@ export function CameraCaptureFlow(props: CameraCaptureFlowProps) {
 function CameraCaptureSession({
   title = "문서 촬영",
   itemLabel = "편지",
-  itemIndex = 1,
+  itemIndex,
   totalSavedCount = 0,
   guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
   maxCaptureDimension = 1400,
@@ -154,8 +154,10 @@ function CameraCaptureSession({
   const count = flow.photos.length;
   const isContinuation = count > 0;
   const currentPageNumber = count + 1;
+  const itemPrefix =
+    itemIndex !== undefined ? `${itemIndex}번째 ${itemLabel}` : itemLabel;
   const viewfinderTitle = isContinuation
-    ? `${itemIndex}번째 ${itemLabel} · ${currentPageNumber}장째`
+    ? `${itemPrefix} · ${currentPageNumber}장째`
     : title;
 
   function requestClose() {
@@ -345,7 +347,7 @@ function CameraCaptureSession({
               ✕
             </button>
             <h2 className="camera-title">
-              {itemIndex}번째 {itemLabel} · {count}장 촬영됨
+              {itemPrefix} · {count}장 촬영됨
             </h2>
             <span className="camera-topbar-spacer" aria-hidden="true" />
           </header>
@@ -392,9 +394,13 @@ function CameraCaptureSession({
                 className="button primary camera-sheet-btn"
                 onClick={flow.complete}
               >
-                {count === 1
-                  ? `없어요 · ${itemLabel} 1통 저장`
-                  : `없어요 · ${itemLabel} 1통 저장 (${count}장 분량)`}
+                {itemIndex !== undefined
+                  ? count === 1
+                    ? `없어요 · ${itemLabel} 1통 저장`
+                    : `없어요 · ${itemLabel} 1통 저장 (${count}장 분량)`
+                  : count === 1
+                    ? `없어요 · ${itemLabel} 저장 (1장)`
+                    : `없어요 · ${count}장 묶어서 저장`}
               </button>
               <button
                 type="button"

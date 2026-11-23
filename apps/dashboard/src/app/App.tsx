@@ -167,7 +167,10 @@ function PrototypeApp() {
             </Button>
           </p>
         )}
-        <TaskFeedback {...task} />
+        <TaskFeedback
+          {...task}
+          message={role === "staff" ? task.message : ""}
+        />
         {storageWarning && (
           <p role="alert" className="notice error">
             {storageWarning}
@@ -191,15 +194,21 @@ function PrototypeApp() {
         </main>
       ) : !authenticated ? (
         apiMode() ? (
-          <main className="mobile-frame">
-            <h1>테스트 우체부 선택</h1>
-            <p>인증 없이 시연용 우체부를 선택합니다.</p>
-            {demoPostmen.map((name) => (
-              <Button key={name} onClick={() => login(name, false)}>
-                {name}
-              </Button>
-            ))}
-          </main>
+          <div className="role-workspace mobile-app-shell">
+            <main className="role-main mobile-app-main">
+              <div className="mobile-frame postman-page postman-select-screen">
+                <h1>테스트 우체부 선택</h1>
+                <p className="muted">인증 없이 시연용 우체부를 선택합니다.</p>
+                <div className="postman-select-list">
+                  {demoPostmen.map((name) => (
+                    <Button key={name} onClick={() => login(name, false)}>
+                      {name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </main>
+          </div>
         ) : (
           <DemoLogin key={role} role={role} onLogin={login} />
         )
@@ -209,8 +218,8 @@ function PrototypeApp() {
             role === "staff"
               ? "workspace"
               : role === "volunteer"
-                ? "role-workspace volunteer-app-shell"
-                : "role-workspace"
+                ? "role-workspace mobile-app-shell volunteer-app-shell"
+                : "role-workspace mobile-app-shell postman-app-shell"
           }
         >
           {role === "staff" ? (
@@ -255,8 +264,8 @@ function PrototypeApp() {
               role === "staff"
                 ? "workspace-main"
                 : role === "volunteer"
-                  ? "role-main volunteer-app-main"
-                  : "role-main"
+                  ? "role-main mobile-app-main volunteer-app-main"
+                  : "role-main mobile-app-main postman-app-main"
             }
           >
             {role === "volunteer" ? (
@@ -320,7 +329,10 @@ function PrototypeApp() {
             이 브라우저의 합성 편지·답장·회의 기록과 등록 초안을 지우고 최초
             샘플로 돌아갑니다.
           </p>
-          <TaskFeedback {...task} />
+          <TaskFeedback
+            {...task}
+            message={role === "staff" ? task.message : ""}
+          />
           <Button
             variant="danger"
             disabled={task.busy}

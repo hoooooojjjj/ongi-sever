@@ -555,3 +555,37 @@ test("retired staff assignment commands cannot approve, decline or overwrite a p
   assert.equal(released.postmanId, demoPostmen[0]);
   assert.ok(released.history.some((h) => h.action === "우체부 선택"));
 });
+
+test("claimed letter tracks lastOpenedAt and auto-releases after 14 unopened days", () => {
+  let s = initialState();
+  const target = s.letters.find((l) => l.status === "available")!;
+  s = applyCommand(s, {
+    type: "claim",
+    id: target.id,
+    postmanId: demoPostmen[0],
+  });
+  let claimed = s.letters.find((l) => l.id === target.id)!;
+  assert.equal(claimed.lastOpenedAt, s.now);
+
+  // 10일 경과 후 열어보면 lastOpenedAt이 갱신되어 4일 더 지나도 유지됨
+  s = applyCommand(s, { type: "advanceTime", days: 10 });
+  s = applyCommand(s, {
+    type: "openLetter",
+    id: target.id,
+    postmanId: demoPostmen[0],
+  });
+  claimed = s.letters.find((l) => l.id === target.id)!;
+  assert.equal(claimed.lastOpenedAt, s.now);
+
+  s = applyCommand(s, { type: "advanceTime", days: 4 });
+  claimed = s.letters.find((l) => l.id === target.id)!;
+  assert.equal(claimed.status, "claimed");
+
+  // 마지막 열람 후 14일이 지나면 자동으로 available로 돌아감
+  s = applyCommand(s, { type: "advanceTime", days: 10 });
+  claimed = s.letters.find((l) => l.id === target.id)!;
+  assert.equal(claimed.status, "available");
+  assert.equal(claimed.postmanId, undefined);
+  assert.equal(claimed.lastOpenedAt, undefined);
+  assert.ok(claimed.history.some((h) => h.action === "자동 포기"));
+});

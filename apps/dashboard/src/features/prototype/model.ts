@@ -86,6 +86,7 @@ export interface Letter {
   reviewResumedAt?: string;
   postmanId?: string;
   selectedAt?: string;
+  lastOpenedAt?: string;
   /** Legacy compatibility field; never used as a staff approval requirement. */
   assignedAt?: string;
   excludedPostmen: string[];
@@ -239,6 +240,7 @@ export type Command =
   | { type: "updateHeld"; id: string; reason: string; memo: string }
   | { type: "resumeReview"; id: string }
   | { type: "claim"; id: string; postmanId: string }
+  | { type: "openLetter"; id: string; postmanId: string }
   | { type: "assign"; id: string; postmanId: string; approve: boolean }
   | { type: "release"; id: string; postmanId: string }
   | {

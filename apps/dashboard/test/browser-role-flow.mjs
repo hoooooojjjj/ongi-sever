@@ -203,7 +203,8 @@ try {
     0,
     "original remains hidden before choosing the letter",
   );
-  await postman.click("이 편지에 답장할게요");
+  await postman.click("내 답장함에 담기");
+  await postman.click("내 답장함으로 가기");
   assert.equal(
     (await state()).letters.find((l) => l.id === ids[0]).status,
     "claimed",

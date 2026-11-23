@@ -169,7 +169,8 @@ try {
   await act(
     `(()=>{const card=[...document.querySelectorAll('.mobile-frame .card')].find(c=>c.textContent.includes(${JSON.stringify(batch[0].id)}));card.querySelector('button').click();})()`,
   );
-  await b.click("이 편지에 답장할게요");
+  await b.click("내 답장함에 담기");
+  await b.click("내 답장함으로 가기");
   assert.equal(
     (await state()).letters.find((l) => l.id === batch[0].id).status,
     "claimed",
