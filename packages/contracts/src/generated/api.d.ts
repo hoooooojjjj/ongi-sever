@@ -1483,6 +1483,19 @@ export interface operations {
           | {
               actor: string;
               args: {
+                /** Format: uuid */
+                id: string;
+                postmanId: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
                 content: {
                   pages?: {
                     /** Format: uuid */

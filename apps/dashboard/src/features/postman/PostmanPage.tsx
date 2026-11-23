@@ -1,58 +1,112 @@
 import { apiMode } from "../prototype/api-mode";
-import { shortCode } from "../../shared/code";
-import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { useState } from "react";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { guidelineItems } from "../prototype/fixtures";
 import {
   availableLetters,
   canReadAssignedLetter,
   statusLabels,
   waitingDays,
 } from "../prototype/model";
-import type { Page } from "../prototype/model";
+import type { Letter, Page } from "../prototype/model";
 import { useStoredState } from "../../shared/useStoredState";
 import {
   Badge,
   Button,
   Card,
   Empty,
-  Field,
   Modal,
-  Select,
-  Tabs,
   TaskFeedback,
 } from "../../shared/ui/Primitives";
-import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
 import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
+import { PostmanGuidelineView } from "./PostmanGuidelineView";
+import { PostmanReplyReviewView } from "./PostmanReplyReviewView";
+import {
+  PostmanCompleteView,
+  PostmanSendingView,
+} from "./PostmanReplyCompleteView";
+
+function formatLetterDate(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "";
+  const d = new Date(ms + 9 * 3600 * 1000);
+  const yy = String(d.getUTCFullYear()).slice(-2);
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  return `${yy}.${mm}.${dd}.`;
+}
+
+function previewExcerpt(text: string): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (!line) return "편지 내용을 눌러 확인해 주세요.";
+  return line.length > 100 ? `${line.slice(0, 100)}...` : line;
+}
+
+function DocumentIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="13" y2="17" />
+    </svg>
+  );
+}
+
+function minePriority(status: Letter["status"]): number {
+  if (status === "revision") return 0;
+  if (status === "claimed" || status === "assignment_pending") return 1;
+  return 2;
+}
+
 export function PostmanPage({ account }: { account: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
-  const [tab, setTab] = useState("choose");
+  const [tab, setTab] = useState<"choose" | "mine">("choose");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("old");
   const [selected, setSelected] = useState("");
+  const [claimedModal, setClaimedModal] = useState<Letter | null>(null);
+  const [detailMode, setDetailMode] = useState<"text" | "copy">("text");
   const [upload, setUpload] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [fileEditorOpen, setFileEditorOpen] = useState(false);
   const [guide, setGuide] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
   const [release, setRelease] = useState("");
-  const [complete, setComplete] = useState("");
+  const [completeInfo, setCompleteInfo] = useState<{
+    letterDate: string;
+    category: string;
+    pageCount: number;
+  } | null>(null);
   const [failure, setFailure] = useState(false);
   const [drafts, save, error] = useStoredState<Record<string, Page[]>>(
     "ongi.prototype.reply-drafts",
     {},
     !apiMode(),
   );
+
   const pages = drafts[`${account}/${upload}`] ?? [];
-  const savePages = (pages: Page[]) =>
-    save({ ...drafts, [`${account}/${upload}`]: pages });
+  const savePages = (nextPages: Page[]) =>
+    save({ ...drafts, [`${account}/${upload}`]: nextPages });
+
   const availableForAccount = availableLetters(state, account);
   const categoryOptions = [
     ...new Set(availableForAccount.flatMap((l) => l.keywords ?? [l.category])),
   ].sort();
+
   const available = availableForAccount
     .filter((l) => !category || (l.keywords ?? [l.category]).includes(category))
     .sort((a, b) =>
@@ -60,208 +114,202 @@ export function PostmanPage({ account }: { account: string }) {
         ? a.receivedAt.localeCompare(b.receivedAt)
         : b.receivedAt.localeCompare(a.receivedAt),
     );
+
   const mine = state.letters
     .filter((l) => l.postmanId === account)
-    .sort(
-      (a, b) =>
-        Number(b.status === "revision") - Number(a.status === "revision"),
-    );
+    .sort((a, b) => {
+      const diff = minePriority(a.status) - minePriority(b.status);
+      if (diff !== 0) return diff;
+      return b.receivedAt.localeCompare(a.receivedAt);
+    });
+
   const letter = state.letters.find((l) => l.id === selected);
-  async function submit() {
+  const uploadLetter = state.letters.find((l) => l.id === upload);
+  const uploadRevisionReply =
+    uploadLetter?.status === "revision"
+      ? state.replies.find(
+          (r) =>
+            r.letterId === uploadLetter.id &&
+            r.postmanId === account &&
+            r.status === "revision",
+        )
+      : undefined;
+
+  function openLetterDetail(id: string) {
+    setDetailMode("text");
+    setSelected(id);
+    const target = state.letters.find((l) => l.id === id);
     if (
-      await task.run(
-        async () => {
-          await data.submitReply({
-            id: upload,
-            postmanId: account,
-            pages,
-            guidelines: checked,
-          });
-        },
-        "답장을 제출했습니다.",
-        failure,
-      )
+      target &&
+      target.postmanId === account &&
+      ["claimed", "revision"].includes(target.status)
     ) {
-      savePages([]);
-      setComplete(upload);
-      setUpload("");
-      setConfirm(false);
-      setTab("mine");
-    } else setFailure(false);
+      void data.openLetter({ id, postmanId: account });
+    }
   }
-  return (
-    <div className="mobile-frame">
-      <header>
-        <Badge>P-01~P-08 · {account}</Badge>
-        <h1>
-          손편지로 마음을
-          <br />
-          나누어 주세요
-        </h1>
-        <p className="muted">
-          {apiMode()
-            ? account === "시연 우체부 라"
-              ? "일반 편지와 고위험군 편지를 확인할 수 있어요."
-              : "직원이 일반 분류로 확정한 편지만 표시합니다."
-            : account === "시연 우체부 라"
-              ? "일반·고위험으로 확정된 합성 편지를 표시합니다."
-              : "일반 분류가 확정된 합성 편지만 표시합니다."}
-        </p>
-      </header>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          {
-            id: "choose",
-            label: `고민 편지 고르기 ${availableLetters(state, account).length}`,
-          },
-          { id: "mine", label: `내 답장 ${mine.length}` },
-        ]}
-      />
-      <TaskFeedback {...task} />
-      {tab === "choose" ? (
-        <>
-          <div className="toolbar">
-            <Select
-              label="카테고리"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+
+  function startReplyFlow(letterId: string) {
+    setUpload(letterId);
+    setChecked(false);
+    setSendFailed(false);
+    setFileEditorOpen(false);
+    const existing = drafts[`${account}/${letterId}`] ?? [];
+    if (existing.length === 0) {
+      setCameraOpen(true);
+    }
+  }
+
+  async function submit() {
+    if (!upload || !uploadLetter || pages.length === 0 || !checked) return;
+    setSending(true);
+    setSendFailed(false);
+    const pageCount = pages.length;
+    const summary = {
+      letterDate: formatLetterDate(uploadLetter.receivedAt),
+      category: uploadLetter.category,
+      pageCount,
+    };
+    const ok = await task.run(
+      async () => {
+        await data.submitReply({
+          id: upload,
+          postmanId: account,
+          pages,
+          guidelines: checked,
+        });
+      },
+      "답장을 제출했습니다.",
+      failure,
+    );
+    setSending(false);
+    if (ok) {
+      savePages([]);
+      setCompleteInfo(summary);
+      setUpload("");
+      setChecked(false);
+      setFileEditorOpen(false);
+      setTab("mine");
+    } else {
+      setFailure(false);
+      setSendFailed(true);
+    }
+  }
+
+  // P-05: Full-screen writing guidelines page
+  if (guide) {
+    return <PostmanGuidelineView onBack={() => setGuide(false)} />;
+  }
+
+  // P-02: Full-screen letter detail (Text / Copy toggle)
+  if (letter) {
+    const canChoose = availableForAccount.some((item) => item.id === letter.id);
+    const canRead = canChoose || canReadAssignedLetter(letter, account);
+    const photoPages = letter.pages.filter(
+      (p) => !p.src.startsWith("data:text/plain"),
+    );
+
+    return (
+      <div className="mobile-frame postman-page postman-p02">
+        <div className="postman-scroll-body">
+          <div className="p02-topbar">
+            <button
+              type="button"
+              className="p02-close-btn"
+              aria-label="목록으로 돌아가기"
+              onClick={() => setSelected("")}
             >
-              <option value="">전체</option>
-              {categoryOptions.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </Select>
-            <Select
-              label="정렬"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="old">오래 기다린 순</option>
-              <option value="new">최근 접수 순</option>
-            </Select>
+              ✕
+            </button>
+            <strong className="p02-date">
+              {formatLetterDate(letter.receivedAt)}
+            </strong>
+            <span className="p02-topbar-spacer" aria-hidden="true" />
           </div>
-          {!available.length && (
-            <Empty>현재 선택할 수 있는 편지가 없어요.</Empty>
-          )}
-          {available.map((l) => (
-            <Card key={l.id}>
-              <div className="row between">
-                <strong>{shortCode(l.id)}</strong>
-                {l.decision === "risk" && (
-                  <Badge tone="warning">고위험군</Badge>
-                )}
-                <Badge>{l.category}</Badge>
-              </div>
-              <p className="muted">
-                {l.region} · 기다린 지 {waitingDays(l, state.now)}일
-              </p>
-              <p className="muted">
-                원문과 원본 사진을 확인한 뒤 답장할 편지를 선택해 주세요.
-              </p>
-              <Button onClick={() => setSelected(l.id)}>편지 확인·선택</Button>
-            </Card>
-          ))}
-        </>
-      ) : (
-        <>
-          <Button onClick={() => setGuide(true)}>
-            답장 쓰기 전에 가이드라인 확인하기
-          </Button>
-          {!mine.length && (
-            <Empty>선택한 편지가 없어요. 고민 편지를 골라 주세요.</Empty>
-          )}
-          {mine.map((l) => {
-            const reply = state.replies
-              .filter((r) => r.letterId === l.id && r.postmanId === account)
-              .at(-1);
-            return (
-              <Card
-                key={l.id}
-                className={l.status === "revision" ? "highlight" : ""}
-              >
-                <div className="row between">
-                  <strong>{shortCode(l.id)}</strong>
-                  <Badge tone={l.status === "revision" ? "warning" : "neutral"}>
-                    {["review", "shipping"].includes(l.status)
-                      ? "답장 완료"
-                      : statusLabels[l.status]}
-                  </Badge>
-                </div>
-                <p>{l.category}</p>
-                {l.status === "revision" && (
-                  <>
-                    <ul aria-label="수정 요청 항목">
-                      {reply?.feedbackIssues.map((issue) => (
-                        <li key={issue}>{issue}</li>
-                      ))}
-                    </ul>
-                    {reply?.message.trim() && (
-                      <blockquote>추가 안내: {reply.message}</blockquote>
-                    )}
-                  </>
-                )}
-                <Button
-                  disabled={!canReadAssignedLetter(l, account)}
-                  onClick={() => setSelected(l.id)}
-                >
-                  원 사연 보기
-                </Button>
-                {l.status === "assignment_pending" && (
-                  <p className="notice">
-                    이전 선택 정보에 불명확한 기록이 있습니다. 직원의 우체부
-                    선택 현황에서 기록을 확인해 주세요.
-                  </p>
-                )}
-                {canReadAssignedLetter(l, account) &&
-                  ["claimed", "revision"].includes(l.status) && (
-                    <>
-                      <Button
-                        variant="primary"
-                        onClick={() => {
-                          setUpload(l.id);
-                          setChecked(false);
-                        }}
-                      >
-                        {l.status === "revision"
-                          ? "다시 등록해서 보내기"
-                          : "내 답장 등록해서 보내기"}
-                      </Button>
-                      <Button onClick={() => setRelease(l.id)}>
-                        이 편지 답장 포기
-                      </Button>
-                    </>
-                  )}
-                {["review", "shipping"].includes(l.status) && (
-                  <p className="muted">
-                    {l.status === "review"
-                      ? "온기 직원이 검수 중이에요."
-                      : "검수가 완료되어 발송 대기 중이에요. 실제 발송은 하지 않습니다."}
-                  </p>
-                )}
-              </Card>
-            );
-          })}
-        </>
-      )}
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
-      )}
-      {letter && (
-        <Modal title={letter.id} onClose={() => setSelected("")}>
-          <p>
-            {letter.region} · {letter.category}
-          </p>
-          {availableForAccount.some((item) => item.id === letter.id) ||
-          canReadAssignedLetter(letter, account) ? (
-            <DocumentViewer pages={letter.pages} text={letter.text} />
-          ) : (
+
+          <div
+            className="tabs postman-segmented-tabs"
+            role="tablist"
+            aria-label="편지 보기 방식"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailMode === "text"}
+              className={detailMode === "text" ? "active" : ""}
+              onClick={() => setDetailMode("text")}
+            >
+              텍스트
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailMode === "copy"}
+              className={detailMode === "copy" ? "active" : ""}
+              onClick={() => setDetailMode("copy")}
+            >
+              사본
+            </button>
+          </div>
+
+          <div className="p02-meta">
+            <Badge>{letter.category}</Badge>
+            <span className="postman-waiting-days">
+              답장 기다린 지 {waitingDays(letter, state.now)}일
+            </span>
+          </div>
+
+          {!canRead ? (
             <p className="notice">현재 계정에서 확인할 수 없는 편지입니다.</p>
+          ) : detailMode === "text" ? (
+            <div className="p02-letter-paper">
+              {letter.text.trim() ? (
+                <p className="p02-letter-text">{letter.text}</p>
+              ) : (
+                <p className="muted">
+                  텍스트 변환 내용이 아직 없어요. 상단 ‘사본’ 탭에서 편지 사진을
+                  확인해 주세요.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div
+              className="p02-copy-list"
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              {photoPages.length > 0 ? (
+                photoPages.map((page, idx) => (
+                  <figure className="p02-copy-item" key={page.id}>
+                    <img
+                      src={page.src}
+                      alt={`고민 편지 사본 ${idx + 1}장`}
+                      draggable={false}
+                    />
+                    {photoPages.length > 1 && (
+                      <figcaption>{idx + 1}장</figcaption>
+                    )}
+                  </figure>
+                ))
+              ) : (
+                <div className="p02-letter-paper">
+                  <p className="muted">
+                    표시할 이미지 사본이 없어요. ‘텍스트’ 탭에서 내용을 확인해
+                    주세요.
+                  </p>
+                </div>
+              )}
+            </div>
           )}
-          {availableForAccount.some((item) => item.id === letter.id) && (
+
+          <p className="p02-privacy-note">
+            <span aria-hidden="true">🔒</span>
+            <span>사본은 저장·캡처할 수 없어요</span>
+          </p>
+
+          <TaskFeedback {...task} message="" />
+        </div>
+
+        {canChoose && (
+          <div className="volunteer-bottom-action">
             <Button
               variant="primary"
               disabled={task.busy}
@@ -273,134 +321,508 @@ export function PostmanPage({ account }: { account: string }) {
                         id: letter.id,
                         postmanId: account,
                       }),
-                    "내 답장에 담았어요. 바로 원 사연을 읽고 답장을 등록할 수 있습니다.",
+                    "내 답장함에 담았어요. 바로 원 사연을 읽고 답장을 등록할 수 있습니다.",
                   )
                 ) {
-                  setSelected("");
-                  setTab("mine");
+                  setClaimedModal(letter);
                 }
               }}
             >
-              이 편지에 답장할게요
+              내 답장함에 담기
             </Button>
-          )}
-          <TaskFeedback {...task} />
-        </Modal>
-      )}
-      {guide && (
-        <Modal
-          title="P-05 · 작성 가이드라인 (임시안)"
-          onClose={() => setGuide(false)}
-        >
-          <p className="notice">
-            PNG에 제공된 시연용 임시안입니다. 확정된 운영 가이드가 아닙니다.
-          </p>
-          {(apiMode() ? mvpGuidelineItems : guidelineItems).map((g) => (
-            <Card key={g.title}>
-              <h3>{g.title}</h3>
-              <p>{g.text}</p>
-            </Card>
-          ))}
-          <Button variant="primary" onClick={() => setGuide(false)}>
-            확인했어요
-          </Button>
-        </Modal>
-      )}
-      {upload && (
-        <Modal
-          title="답장 사진 등록"
-          onClose={() => {
+          </div>
+        )}
+
+        {claimedModal && (
+          <div
+            className="camera-dialog-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="내 답장함 이동 안내"
+          >
+            <div className="p02-claimed-modal">
+              <button
+                type="button"
+                className="p02-modal-close"
+                aria-label="안내 닫기"
+                onClick={() => {
+                  setClaimedModal(null);
+                  setSelected("");
+                }}
+              >
+                ✕
+              </button>
+
+              <div className="p02-claimed-icon" aria-hidden="true">
+                ✉
+              </div>
+
+              <h2 className="p02-claimed-title">
+                이 편지를
+                <br />
+                ‘내 답장함’에 담았어요
+              </h2>
+
+              <div className="p02-claimed-card">
+                <strong>
+                  {formatLetterDate(claimedModal.receivedAt)} 수거 ·{" "}
+                  {claimedModal.category}
+                </strong>
+                <p>{previewExcerpt(claimedModal.text)}</p>
+              </div>
+
+              <ul className="p02-claimed-notes">
+                <li>다른 우체부에게는 더 이상 보이지 않아요</li>
+                <li>한 번에 1통만 담을 수 있어요</li>
+                <li>2주 동안 열어보지 않으면 자동으로 포기돼요</li>
+              </ul>
+
+              <Button
+                variant="primary"
+                className="p02-claimed-cta"
+                onClick={() => {
+                  setClaimedModal(null);
+                  setSelected("");
+                  setTab("mine");
+                }}
+              >
+                내 답장함으로 가기
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Full-screen sending view while submitting reply
+  if (sending) {
+    return <PostmanSendingView pageCount={pages.length} />;
+  }
+
+  // P-08: Full-screen reply submission complete view
+  if (completeInfo) {
+    return (
+      <PostmanCompleteView
+        letterDate={completeInfo.letterDate}
+        category={completeInfo.category}
+        pageCount={completeInfo.pageCount}
+        onGoHome={() => {
+          setCompleteInfo(null);
+          setTab("choose");
+        }}
+      />
+    );
+  }
+
+  // P-06 (Camera) & P-07 (Reply Review & Submit)
+  if (upload && uploadLetter) {
+    return (
+      <>
+        <PostmanReplyReviewView
+          letter={uploadLetter}
+          letterDate={formatLetterDate(uploadLetter.receivedAt)}
+          revisionReply={uploadRevisionReply}
+          pages={pages}
+          checked={checked}
+          busy={task.busy}
+          failure={failure}
+          onCheckedChange={setChecked}
+          onFailureChange={setFailure}
+          onBack={() => {
             if (!task.busy) {
               setUpload("");
-              setConfirm(false);
+              setFileEditorOpen(false);
+              setSendFailed(false);
             }
           }}
-        >
-          <p className="upload-hint">고민 편지 {upload}</p>
-          <button className="upload-guide-link" onClick={() => setGuide(true)}>
-            작성 가이드라인 보기
-          </button>
-          <Button
-            variant="primary"
-            disabled={task.busy}
-            onClick={() => setCameraOpen(true)}
+          onViewLetter={() => openLetterDetail(uploadLetter.id)}
+          onOpenGuide={() => setGuide(true)}
+          onAddByCamera={() => setCameraOpen(true)}
+          onAddByFile={() => setFileEditorOpen(true)}
+          onDeletePage={(pageId) =>
+            savePages(pages.filter((page) => page.id !== pageId))
+          }
+          onSubmit={() => {
+            void submit();
+          }}
+        />
+
+        <CameraCaptureFlow
+          open={cameraOpen}
+          title={
+            uploadLetter.status === "revision" ? "답장 다시 촬영" : "답장 촬영"
+          }
+          itemLabel="답장"
+          totalSavedCount={pages.length}
+          continuousBatch={false}
+          guideTooltip="답장 전체가 잘리지 않게 맞춰 주세요"
+          maxCaptureDimension={apiMode() ? 1600 : 1200}
+          onSave={(photos) => {
+            savePages([...pages, ...photos]);
+            setCameraOpen(false);
+          }}
+          onClose={() => {
+            setCameraOpen(false);
+            if (pages.length === 0) {
+              setUpload("");
+            }
+          }}
+          onFallbackToFile={() => {
+            setCameraOpen(false);
+            setFileEditorOpen(true);
+          }}
+        />
+
+        {fileEditorOpen && (
+          <Modal
+            title="답장 파일 · 텍스트 추가"
+            onClose={() => setFileEditorOpen(false)}
           >
-            답장 촬영하기
-          </Button>
-          <PrototypePageEditor pages={pages} onChange={savePages} reply />
-          <Field label="제출 전 확인">
-            <span className="check">
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={(e) => setChecked(e.target.checked)}
-              />
-              작성 가이드라인을 확인했어요
-            </span>
-          </Field>
-          {!apiMode() && (
-            <details className="upload-demo-tools">
-              <summary>시연 도구</summary>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={failure}
-                  onChange={(e) => setFailure(e.target.checked)}
-                />
-                다음 제출 1회 실패 시연
-              </label>
-            </details>
-          )}
-          <TaskFeedback {...task} />
-          {confirm ? (
-            <div className="notice">
-              <p>답장 1통 · {pages.length}장을 보낼까요?</p>
-              <div className="row">
-                <Button disabled={task.busy} onClick={() => setConfirm(false)}>
-                  돌아가기
-                </Button>
-                <Button
-                  variant="primary"
-                  disabled={task.busy || !checked || !pages.length}
-                  onClick={() => {
-                    void submit();
-                  }}
-                >
-                  {task.error ? "다시 시도" : "답장 제출 확인"}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={!pages.length || !checked || task.busy}
-              onClick={() => setConfirm(true)}
-            >
-              답장 보내기
+            <PrototypePageEditor pages={pages} onChange={savePages} reply />
+            <Button variant="primary" onClick={() => setFileEditorOpen(false)}>
+              확인 ({pages.length}장)
             </Button>
-          )}
-        </Modal>
-      )}
-      <CameraCaptureFlow
-        open={cameraOpen}
-        title="답장 촬영"
-        itemLabel="답장"
-        itemIndex={1}
-        totalSavedCount={pages.length}
-        continuousBatch={false}
-        guideTooltip="답장 전체가 잘리지 않게 맞춰 주세요"
-        maxCaptureDimension={apiMode() ? 1600 : 1200}
-        onSave={(photos) => {
-          savePages([...pages, ...photos]);
-          setCameraOpen(false);
-        }}
-        onClose={() => setCameraOpen(false)}
-        onFallbackToFile={() => setCameraOpen(false)}
-      />
+          </Modal>
+        )}
+
+        {sendFailed && (
+          <Modal title="전송하지 못했어요" onClose={() => setSendFailed(false)}>
+            <p className="muted">
+              촬영한 답장 {pages.length}장은 그대로 남아 있어요. 네트워크 상태를
+              확인하고 다시 보내 주세요.
+            </p>
+            <TaskFeedback {...task} message="" />
+            <div className="row">
+              <Button onClick={() => setSendFailed(false)}>닫기</Button>
+              <Button
+                variant="primary"
+                disabled={task.busy}
+                onClick={() => {
+                  void submit();
+                }}
+              >
+                다시 보내기
+              </Button>
+            </div>
+          </Modal>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="mobile-frame postman-page">
+      <div className="postman-scroll-body">
+        <div
+          className="tabs postman-segmented-tabs"
+          role="tablist"
+          aria-label="우체부 메뉴"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "choose"}
+            className={tab === "choose" ? "active" : ""}
+            onClick={() => setTab("choose")}
+          >
+            고민 편지 고르기
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "mine"}
+            className={tab === "mine" ? "active" : ""}
+            onClick={() => setTab("mine")}
+          >
+            <span>내 답장함</span>
+            <span
+              className={`postman-tab-count ${tab === "mine" ? "active" : ""}`}
+            >
+              {mine.length}
+            </span>
+          </button>
+        </div>
+
+        <TaskFeedback {...task} message="" />
+
+        {tab === "choose" ? (
+          <>
+            <header className="postman-header">
+              <h1>
+                답장을 기다리는
+                <br />
+                고민 편지예요
+              </h1>
+            </header>
+
+            <div
+              className="postman-chip-row"
+              role="group"
+              aria-label="카테고리 필터"
+            >
+              <button
+                type="button"
+                className={`postman-filter-chip ${category === "" ? "active" : ""}`}
+                onClick={() => setCategory("")}
+              >
+                전체
+              </button>
+              {categoryOptions.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`postman-filter-chip ${category === c ? "active" : ""}`}
+                  onClick={() => setCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="postman-list-meta">
+              <span className="postman-count-label">{available.length}통</span>
+              <select
+                aria-label="정렬 기준"
+                className="postman-sort-select"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="old">오래 기다린 순</option>
+                <option value="new">최근 접수 순</option>
+              </select>
+            </div>
+
+            {!available.length && (
+              <Empty>현재 선택할 수 있는 편지가 없어요.</Empty>
+            )}
+
+            <div className="postman-letter-list">
+              {available.map((l) => (
+                <button
+                  type="button"
+                  key={l.id}
+                  className="postman-letter-card"
+                  onClick={() => openLetterDetail(l.id)}
+                >
+                  <div className="postman-card-top">
+                    <div className="postman-card-meta">
+                      <strong className="postman-card-date">
+                        {formatLetterDate(l.receivedAt)}
+                      </strong>
+                      <Badge>{l.category}</Badge>
+                      {l.decision === "risk" && (
+                        <Badge tone="warning">고위험군</Badge>
+                      )}
+                    </div>
+                    <span className="postman-waiting-days">
+                      기다린 지 {waitingDays(l, state.now)}일
+                    </span>
+                  </div>
+                  <p className="postman-card-excerpt">
+                    {previewExcerpt(l.text)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <header className="postman-header">
+              <h1>
+                손편지로 답장을
+                <br />써 주세요
+              </h1>
+            </header>
+
+            {!mine.length && (
+              <Empty>선택한 편지가 없어요. 고민 편지를 골라 주세요.</Empty>
+            )}
+
+            <div className="postman-mine-list">
+              {mine.map((l) => {
+                const reply =
+                  state.replies.find(
+                    (r) =>
+                      r.letterId === l.id &&
+                      r.postmanId === account &&
+                      r.status === "revision",
+                  ) ??
+                  state.replies
+                    .filter(
+                      (r) => r.letterId === l.id && r.postmanId === account,
+                    )
+                    .at(-1);
+                const isDone = ["review", "shipping"].includes(l.status);
+                const isRevision = l.status === "revision";
+
+                return (
+                  <Card
+                    key={l.id}
+                    className={`postman-mine-card ${isRevision ? "revision" : "writing"}`}
+                  >
+                    <div className="postman-card-top">
+                      <div className="postman-card-meta">
+                        <strong className="postman-card-date">
+                          {formatLetterDate(l.receivedAt)}
+                        </strong>
+                        <Badge>{l.category}</Badge>
+                      </div>
+                      {isDone ? (
+                        <Badge>답장 완료</Badge>
+                      ) : isRevision ? (
+                        <span className="postman-status-revision">
+                          수정 요청
+                        </span>
+                      ) : l.status === "claimed" ? (
+                        <span className="postman-status-writing">작성 중</span>
+                      ) : (
+                        <Badge>{statusLabels[l.status]}</Badge>
+                      )}
+                    </div>
+
+                    {isRevision ? (
+                      <>
+                        <div className="postman-revision-box">
+                          <p className="postman-revision-title">
+                            <span
+                              className="postman-revision-dot"
+                              aria-hidden="true"
+                            >
+                              !
+                            </span>
+                            <span>
+                              수정 요청
+                              {reply?.feedbackIssues[0]
+                                ? ` · ${reply.feedbackIssues[0]}`
+                                : ""}
+                            </span>
+                          </p>
+                          {reply?.feedbackIssues &&
+                            reply.feedbackIssues.length > 0 && (
+                              <ul
+                                className="postman-revision-list"
+                                aria-label="수정 요청 항목"
+                              >
+                                {reply.feedbackIssues.map((issue) => (
+                                  <li key={issue}>{issue}</li>
+                                ))}
+                              </ul>
+                            )}
+                          {reply?.message.trim() ? (
+                            <blockquote className="postman-revision-message">
+                              “{reply.message}”
+                            </blockquote>
+                          ) : (
+                            !reply?.feedbackIssues?.length && (
+                              <p className="postman-revision-message">
+                                직원이 답장 수정을 요청했어요. 내용을 확인해
+                                다시 촬영해 주세요.
+                              </p>
+                            )
+                          )}
+                        </div>
+                        <div className="postman-mine-excerpt-row">
+                          <p className="postman-card-excerpt">
+                            {previewExcerpt(l.text)}
+                          </p>
+                          <button
+                            type="button"
+                            className="postman-text-link"
+                            disabled={!canReadAssignedLetter(l, account)}
+                            onClick={() => openLetterDetail(l.id)}
+                          >
+                            고민 다시 보기
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="postman-mine-excerpt-row">
+                        <p className="postman-card-excerpt">
+                          {previewExcerpt(l.text)}
+                        </p>
+                        <button
+                          type="button"
+                          className="postman-text-link"
+                          disabled={!canReadAssignedLetter(l, account)}
+                          onClick={() => openLetterDetail(l.id)}
+                        >
+                          고민 다시 보기
+                        </button>
+                      </div>
+                    )}
+
+                    {l.status === "assignment_pending" && (
+                      <p className="notice">
+                        이전 선택 정보에 불명확한 기록이 있습니다. 직원의 우체부
+                        선택 현황에서 기록을 확인해 주세요.
+                      </p>
+                    )}
+
+                    {canReadAssignedLetter(l, account) &&
+                      (isRevision ? (
+                        <Button
+                          variant="primary"
+                          className="postman-full-btn"
+                          onClick={() => startReplyFlow(l.id)}
+                        >
+                          다시 촬영 · 재전송하기
+                        </Button>
+                      ) : l.status === "claimed" ? (
+                        <div className="postman-action-row">
+                          <Button
+                            className="postman-giveup-btn"
+                            onClick={() => setRelease(l.id)}
+                          >
+                            포기
+                          </Button>
+                          <Button
+                            variant="primary"
+                            className="postman-primary-btn"
+                            onClick={() => startReplyFlow(l.id)}
+                          >
+                            답장 촬영 · 전송하기
+                          </Button>
+                        </div>
+                      ) : null)}
+
+                    {isDone && (
+                      <p className="muted postman-done-note">
+                        {l.status === "review"
+                          ? "온기 직원이 검수 중이에요."
+                          : "검수가 완료되어 발송 대기 중이에요."}
+                      </p>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              className="postman-guide-row"
+              onClick={() => setGuide(true)}
+            >
+              <span className="postman-guide-label">
+                <DocumentIcon />
+                <span>답장 작성 가이드라인</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </>
+        )}
+
+        {error && (
+          <p role="alert" className="notice error">
+            {error}
+          </p>
+        )}
+      </div>
+
       {release && (
         <Modal title="답장 작성을 그만둘까요?" onClose={() => setRelease("")}>
           <p>편지는 다른 우체부가 선택할 수 있도록 목록으로 돌아갑니다.</p>
-          <TaskFeedback {...task} />
+          <TaskFeedback {...task} message="" />
           <Button
             variant="danger"
             disabled={task.busy}
@@ -415,35 +837,6 @@ export function PostmanPage({ account }: { account: string }) {
             }}
           >
             답장 포기 확인
-          </Button>
-        </Modal>
-      )}
-      {complete && (
-        <Modal
-          title="P-08 · 수고하셨어요, 우체부님!"
-          onClose={() => setComplete("")}
-        >
-          <div className="celebration">✉</div>
-          <p>{complete} 편지의 답장을 온기에 보냈어요.</p>
-          <p>
-            {state.replies
-              .filter((r) => r.letterId === complete && r.postmanId === account)
-              .map((r) => (
-                <Badge key={r.id}>{r.id + " · v" + r.version}</Badge>
-              ))}
-          </p>
-          <p>
-            등록된 답장은 온기 직원이 확인합니다. 실제 발송은 하지 않습니다.
-          </p>
-          <Badge>답장 완료</Badge>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setComplete("");
-              setTab("choose");
-            }}
-          >
-            처음 화면으로
           </Button>
         </Modal>
       )}

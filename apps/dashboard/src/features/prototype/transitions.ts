@@ -355,12 +355,23 @@ export function applyCommand(
       l.postmanId = command.postmanId;
       l.selectedAt = s.now;
       l.assignedAt = s.now;
+      l.lastOpenedAt = s.now;
       record(
         l,
         "우체부 선택",
         "확정 편지를 자율 선택했습니다. 즉시 답장을 작성할 수 있습니다.",
         command.postmanId,
       );
+      break;
+    }
+    case "openLetter": {
+      const l = letter(command.id);
+      if (
+        l.postmanId === command.postmanId &&
+        ["claimed", "revision"].includes(l.status)
+      ) {
+        l.lastOpenedAt = s.now;
+      }
       break;
     }
     case "assign": {
@@ -390,6 +401,7 @@ export function applyCommand(
       delete l.postmanId;
       delete l.assignedAt;
       delete l.selectedAt;
+      delete l.lastOpenedAt;
       record(l, "답장 포기", "", command.postmanId);
       break;
     }
@@ -653,7 +665,7 @@ export function applyCommand(
       m.finishedAt = s.now;
       break;
     }
-    case "advanceTime":
+    case "advanceTime": {
       requireValue(
         Number.isInteger(command.days) &&
           command.days > 0 &&
@@ -663,7 +675,28 @@ export function applyCommand(
       s.now = new Date(
         Date.parse(s.now) + command.days * 86400000,
       ).toISOString();
+      const nowMs = Date.parse(s.now);
+      const expiryMs = 14 * 86400000;
+      for (const l of s.letters) {
+        if (l.status !== "claimed") continue;
+        const ref = l.lastOpenedAt ?? l.selectedAt ?? l.assignedAt;
+        const refMs = ref ? Date.parse(ref) : NaN;
+        if (!Number.isNaN(refMs) && nowMs - refMs >= expiryMs) {
+          l.status = "available";
+          delete l.postmanId;
+          delete l.assignedAt;
+          delete l.selectedAt;
+          delete l.lastOpenedAt;
+          record(
+            l,
+            "자동 포기",
+            "2주 동안 열어보지 않아 자동으로 포기되었습니다.",
+            "시스템",
+          );
+        }
+      }
       break;
+    }
   }
   return s;
 }

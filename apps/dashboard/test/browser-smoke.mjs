@@ -124,7 +124,8 @@ try {
     await b.evaluate("document.querySelectorAll('dialog[open] img').length"),
     0,
   );
-  await b.click("이 편지에 답장할게요");
+  await b.click("내 답장함에 담기");
+  await b.click("내 답장함으로 가기");
   await check("내 답장 등록해서 보내기");
   assert.ok(
     !(await b.evaluate("document.body.innerText")).includes(

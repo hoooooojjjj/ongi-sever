@@ -75,6 +75,7 @@ export const commands = {
     })
     .strict(),
   claim: z.object({ id: uuid, postmanId: short }).strict(),
+  openLetter: z.object({ id: uuid, postmanId: short }).strict(),
   release: z.object({ id: uuid, postmanId: short }).strict(),
   submitReply: z
     .object({
@@ -296,6 +297,32 @@ function pendingMeetingReply(u: UnitOfWork, l: any) {
     latest?.decisions[l.id].action ?? "",
   );
 }
+const UNOPENED_CLAIM_EXPIRY_MS = 14 * 86400000;
+function expireUnopenedClaims(u: UnitOfWork, nowMs = Date.now()) {
+  for (const l of u.list("letters", (x) => x.status === "claimed")) {
+    const ref = l.lastOpenedAt ?? l.selectedAt;
+    const refMs = ref ? Date.parse(ref) : NaN;
+    if (Number.isNaN(refMs) || nowMs - refMs < UNOPENED_CLAIM_EXPIRY_MS)
+      continue;
+    const c = activeClaim(u, l.id);
+    if (c) {
+      c.status = "released";
+      u.put("claims", c);
+    }
+    l.status = "available";
+    delete l.postmanId;
+    delete l.selectedAt;
+    delete l.lastOpenedAt;
+    record(
+      u,
+      l,
+      "시스템",
+      "자동 포기",
+      "2주 동안 열어보지 않아 자동으로 포기되었습니다.",
+    );
+    u.put("letters", l);
+  }
+}
 function meeting(u: UnitOfWork) {
   const m = u.list("meetings", (m) => !m.finishedAt)[0];
   fail(m, "MVP_MEETING_NOT_OPEN");
@@ -313,7 +340,7 @@ export function execute(
   const a: any = parsed.data;
   const who = actors.find((p) => p.id === actor);
   fail(who, "MVP_UNKNOWN_ACTOR");
-  if (["claim", "release", "submitReply"].includes(name))
+  if (["claim", "openLetter", "release", "submitReply"].includes(name))
     fail(who.role === "postman" && a.postmanId === actor, "MVP_ACTOR_MISMATCH");
   else if (name !== "intake") fail(who.role === "staff", "MVP_ACTOR_MISMATCH");
   if (
@@ -362,6 +389,7 @@ export function execute(
     }
   }
   const get = (id: string) => requireEntity(u, "letters", id, expected);
+  expireUnopenedClaims(u);
   if (name === "intake") {
     fail(
       who.role === "volunteer" || who.role === "staff",
@@ -488,19 +516,32 @@ export function execute(
         !l.excludedPostmen.includes(actor) &&
         !activeClaim(u, l.id),
     );
+    const now = new Date().toISOString();
     const c = {
       id: randomUUID(),
       letterId: l.id,
       postmanId: actor,
       status: "active",
-      selectedAt: new Date().toISOString(),
+      selectedAt: now,
+      lastOpenedAt: now,
     };
     u.put("claims", c);
     l.postmanId = actor;
     l.selectedAt = c.selectedAt;
+    l.lastOpenedAt = now;
     l.status = "claimed";
     record(u, l, actor, "우체부 선택");
     u.put("letters", l);
+  } else if (name === "openLetter") {
+    const l = get(a.id),
+      c = activeClaim(u, l.id);
+    if (c?.postmanId === actor && ["claimed", "revision"].includes(l.status)) {
+      const now = new Date().toISOString();
+      c.lastOpenedAt = now;
+      u.put("claims", c);
+      l.lastOpenedAt = now;
+      u.put("letters", l);
+    }
   } else if (name === "release") {
     const l = get(a.id),
       c = activeClaim(u, l.id);
@@ -518,6 +559,7 @@ export function execute(
     l.status = "available";
     delete l.postmanId;
     delete l.selectedAt;
+    delete l.lastOpenedAt;
     record(u, l, actor, "답장 포기");
     u.put("letters", l);
   } else if (name === "submitReply") {

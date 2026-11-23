@@ -33,3 +33,9 @@
 ## 분리 배포 준비
 
 Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 추가했습니다. 실제 배포는 아직 하지 않았습니다. [최초 설정](../DEPLOYMENT_TOMORROW.md)과 [수정·복구](../DEPLOYMENT.md)를 참고하세요. 기존 로컬/Mock 실행도 유지합니다.
+
+## 2026-11-23 우체부 열람 시각 기록 및 14일 미열람 자동 포기
+
+- `domain.ts`와 `api-service.ts`에 `openLetter` 명령과 `lastOpenedAt` 기록을 추가했습니다.
+- `claimed` 상태 편지가 마지막 열람(`lastOpenedAt ?? selectedAt`)으로부터 14일 이상 경과하면 명령 실행 전 `expireUnopenedClaims`가 자동으로 `available` 상태로 반환하고 `자동 포기` 이력을 기록합니다.
+- **미완료**: 주기적 백그라운드 크론 만료(명령이 없을 때도 실시간 만료)는 후속입니다.

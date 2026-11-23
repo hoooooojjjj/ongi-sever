@@ -3427,8 +3427,9 @@ dialog:has(.compact-upload) {
 }
 
 /* ==========================================================================
-   /dashboard/upload/ 모바일 앱웹 반응형 최상위 레이어 & 카메라 뷰파인더
+   /dashboard/upload/ & /dashboard/postman/ 모바일 앱웹 반응형 최상위 레이어
    ========================================================================== */
+.mobile-app-shell,
 .volunteer-app-shell {
   min-height: 100dvh;
   display: flex;
@@ -3436,6 +3437,7 @@ dialog:has(.compact-upload) {
   background: var(--color-bg);
 }
 
+.mobile-app-shell .role-header,
 .volunteer-app-shell .role-header {
   max-width: 440px;
   width: 100%;
@@ -3445,6 +3447,7 @@ dialog:has(.compact-upload) {
   border-right: 1px solid var(--color-border);
 }
 
+.mobile-app-main,
 .volunteer-app-main {
   flex: 1;
   display: flex;
@@ -3459,12 +3462,746 @@ dialog:has(.compact-upload) {
 }
 
 @media (max-width: 480px) {
+  .mobile-app-shell .role-header,
+  .mobile-app-main,
   .volunteer-app-shell .role-header,
   .volunteer-app-main {
     max-width: 100%;
     border-left: 0;
     border-right: 0;
   }
+}
+
+.postman-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.postman-scroll-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.postman-header {
+  margin-bottom: 4px;
+}
+
+.postman-header h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 10px 0 6px;
+  letter-spacing: -0.02em;
+}
+
+.postman-header p {
+  font-size: 13px;
+  margin: 0;
+}
+
+.postman-page .toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.postman-page .card {
+  margin-bottom: 0;
+}
+
+.postman-select-screen {
+  justify-content: center;
+  gap: 10px;
+}
+
+.postman-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.postman-select-list .button {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Postman Segmented Tabs & P-01 / P-04 Cards */
+.postman-segmented-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f0eb;
+  gap: 4px;
+  border: 0;
+}
+
+.postman-segmented-tabs button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.postman-segmented-tabs button.active {
+  background: #ffffff;
+  color: var(--color-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.postman-tab-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e4e2dc;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.postman-tab-count.active {
+  background: var(--color-primary-soft);
+  color: #7a5900;
+}
+
+.postman-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.postman-filter-chip {
+  border: 1px solid var(--color-border);
+  background: #ffffff;
+  color: var(--color-text);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 38px;
+}
+
+.postman-filter-chip.active {
+  border-color: #d8ccb0;
+  background: #efe6cf;
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
+.postman-list-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.postman-count-label {
+  font-size: 13px;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.postman-sort-select {
+  width: auto !important;
+  min-height: 32px !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 4px !important;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.postman-letter-list,
+.postman-mine-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.postman-letter-card {
+  width: 100%;
+  text-align: left;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid #f0ead6;
+  background: #fffdf4;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.postman-letter-card:active {
+  background: #fff8df;
+}
+
+.postman-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.postman-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.postman-card-date {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.postman-waiting-days {
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.postman-card-excerpt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #4b473e;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.postman-mine-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+}
+
+.postman-mine-card.revision {
+  background: #fff9f9;
+  border-color: #f3d5d5;
+}
+
+.postman-status-writing {
+  display: inline-block;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #efe6cf;
+  color: #5c4b23;
+}
+
+.postman-status-revision {
+  display: inline-block;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.postman-mine-excerpt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.postman-mine-excerpt-row .postman-card-excerpt {
+  flex: 1;
+  min-width: 0;
+}
+
+.postman-text-link {
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.postman-revision-box {
+  background: #fff2f2;
+  border-radius: 10px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.postman-revision-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2b1d1d;
+}
+
+.postman-revision-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e5484d;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.postman-revision-list {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12px;
+  color: #5c3a3a;
+}
+
+.postman-revision-message {
+  margin: 0;
+  font-size: 12px;
+  color: #5c3a3a;
+}
+
+.postman-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.postman-giveup-btn {
+  min-width: 68px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.postman-primary-btn,
+.postman-full-btn {
+  flex: 1;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.postman-done-note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.postman-guide-row {
+  margin-top: auto;
+  padding: 14px 4px 4px;
+  border: 0;
+  background: #ffffff;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.postman-guide-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* P-02: Postman Letter Detail Screen */
+.postman-p02 {
+  padding-bottom: 0;
+}
+
+.p02-topbar {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+}
+
+.p02-close-btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.p02-date {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.p02-topbar-spacer {
+  width: 36px;
+}
+
+.p02-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.p02-letter-paper {
+  background: #fffdf4;
+  border: 1px solid #f0ead6;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.p02-letter-text {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--color-text);
+}
+
+.p02-copy-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.p02-copy-item {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: #faf9f5;
+}
+
+.p02-copy-item img {
+  width: 100%;
+  display: block;
+  -webkit-touch-callout: none;
+}
+
+.p02-copy-item figcaption {
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.p02-privacy-note {
+  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-subtle);
+}
+
+/* P-02-1: Claimed Letter Confirmation Modal */
+.p02-claimed-modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 22px;
+  padding: 26px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.p02-modal-close {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p02-claimed-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #1a1a1a;
+  font-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  margin-bottom: 14px;
+}
+
+.p02-claimed-title {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+  margin: 0 0 14px;
+}
+
+.p02-claimed-card {
+  width: 100%;
+  text-align: left;
+  background: #fffdf4;
+  border: 1px solid #f0ead6;
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+}
+
+.p02-claimed-card strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.p02-claimed-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p02-claimed-notes {
+  width: 100%;
+  margin: 0 0 18px;
+  padding-left: 16px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--color-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.p02-claimed-cta {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* P-05: Writing Guidelines Fullscreen Page (Figma 972:851) */
+.postman-p05 {
+  padding: 0;
+  background: #ffffff;
+}
+
+.p05-topbar {
+  padding: 12px 16px 8px;
+}
+
+.p05-back-btn {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #1a1a1a;
+  font-size: 28px;
+  line-height: 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.p05-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  gap: 14px;
+}
+
+.p05-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p05-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1a1a1a;
+  letter-spacing: -0.02em;
+}
+
+.p05-subtitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #6e6a60;
+}
+
+.p05-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.p05-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border-bottom: 1px solid #eceae4;
+}
+
+.p05-row:last-child {
+  border-bottom: 0;
+}
+
+.p05-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f2f2f1;
+  color: #1a1a1a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.p05-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.p05-row-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  line-height: 1.4;
+}
+
+.p05-row-desc {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #6e6a60;
+  line-height: 1.5;
+}
+
+/* P-07: Postman Reply Review & Submit Screen */
+.postman-p07 {
+  padding-bottom: 0;
+}
+
+.p07-topbar {
+  margin-bottom: 12px;
+}
+
+.p07-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.p07-letter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p07-revision-box {
+  margin-bottom: 14px;
+}
+
+.postman-p07 .volunteer-privacy-row .v04-storage-note {
+  margin: 0;
+}
+
+.p07-check-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #eceae4;
+  background: #ffffff;
+  margin-bottom: 14px;
+}
+
+.p07-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.p07-check-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #1a1a1a;
+  margin: 0;
 }
 
 .volunteer-page {

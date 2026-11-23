@@ -1,4 +1,4 @@
-<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs","apps/dashboard/src/features/volunteer/VolunteerPage.tsx","apps/dashboard/src/features/postman/PostmanPage.tsx","apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx","apps/dashboard/src/shared/camera/CameraViewfinder.tsx","apps/dashboard/src/shared/camera/frameAnalysis.ts","apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts","apps/dashboard/src/shared/camera/useCameraStream.ts","apps/dashboard/test/camera-analysis.test.ts"]} -->
+<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs","apps/dashboard/src/features/volunteer/VolunteerPage.tsx","apps/dashboard/src/features/postman/PostmanPage.tsx","apps/dashboard/src/features/postman/PostmanGuidelineView.tsx","apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx","apps/dashboard/src/features/postman/PostmanReplyCompleteView.tsx","apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx","apps/dashboard/src/shared/camera/CameraViewfinder.tsx","apps/dashboard/src/shared/camera/frameAnalysis.ts","apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts","apps/dashboard/src/shared/camera/useCameraStream.ts","apps/dashboard/test/camera-analysis.test.ts"]} -->
 
 # 역할별 웹 진입·공통 접수 데이터 연결
 
@@ -152,3 +152,19 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 상단 역할 전환 헤더를 제거했다. 직원 `/dashboard/`, 봉사자 `/dashboard/upload/`, 우체부 `/dashboard/postman/` 주소로 각각 진입한다.
 
 시연 우체부는 가·나·다·라 네 명이다. 고위험 확정 편지는 라에게 선택·답장할 수 있도록 표시하며 다른 계정의 선택 요청은 서버에서 거절한다. MVP는 인증이 없는 공유 공간으로 실제 자격이나 개인정보 접근 통제는 보장하지 않는다. DB에 라 계정을 추가하는 신규 마이그레이션을 적용해야 한다.
+
+## 2026-11-23 우체부 앱(`/dashboard/postman/`) P-01~P-08 모바일 개편
+
+- 상단 세그먼트 탭(`고민 편지 고르기` / `내 답장함`, 선택=흰색)으로 전환하며 편지 해시값 대신 `YY.MM.DD.` 접수 날짜와 카테고리를 표시합니다.
+- **고민 편지 고르기**: 15px 카테고리 칩(선택=베이지), 텍스트 앞 2줄 카드 미리보기.
+- **P-02 편지 상세 · 사본**: 모달 대신 독립 전체 화면(`✕` 뒤로가기), `텍스트`/`사본` 세그먼트 탭, **`내 답장함에 담기`** 버튼.
+- **P-02-1 담기 완료 모달**: 선택한 편지가 `내 답장함`으로 이동함을 안내하고 **`내 답장함으로 가기`** 제공.
+- **P-04 내 답장함**: 수정 요청(연한 빨강 카드·`수정 요청` 배지·사유 항목 및 추가 안내·`고민 다시 보기`) → 작성 중(흰색 카드·베이지 `작성 중` 배지) → 답장 완료 순으로 정렬합니다.
+- **P-05 작성 가이드라인 (`PostmanGuidelineView.tsx`)**: Figma(`node-id=972-851`) 디자인을 반영한 독립 전체 페이지로 전환했습니다.
+- **P-06~P-08 답장 촬영·확인·전송 완료 (`PostmanReplyReviewView.tsx`, `PostmanReplyCompleteView.tsx`)**:
+  - `내 답장함`에서 **`답장 촬영 · 전송하기`** 또는 **`다시 촬영 · 재전송하기`**를 누르면 임시 저장된 답장 사진이 없을 때 공통 카메라(`CameraCaptureFlow`, P-06)가 바로 열립니다.
+  - 카메라에서 1장 또는 여러 장(`다음 장이 있나요?` → `있어요 · 다음 장 찍기` / `없어요 · 답장 저장`)을 저장하면 전체 화면 **P-07 답장 보내기 확인**으로 이동합니다.
+  - P-07에서 3열 썸네일 그리드, 개별 삭제, `+ 더 찍기`, `파일로 추가`(Fallback), 수정 요청 사유 확인, `고민 다시 보기`(P-02 왕복), `작성 가이드라인을 확인했어요` 체크 + `가이드라인 보기`(P-05 왕복) 후 **`답장 보내기 ({N}장)`**를 실행합니다.
+  - 전송 중 전체 화면 로딩(`PostmanSendingView`, 뒤로가기/이탈 경고)과 전송 실패 재시도 모달(촬영본 유지)을 거쳐 **P-08 답장 전송 완료**(`PostmanCompleteView`, 편지 해시 비노출)로 마무리됩니다.
+- **14일 미열람 자동 포기**: 편지 상세 열람 시 `openLetter`로 `lastOpenedAt`을 기록하고, 14일 미열람 시 자동으로 `available`로 반환합니다.
+- **아직 안 되는 것**: 기존 브라우저 E2E 스크립트(`browser-smoke.mjs`, `browser-role-flow.mjs` 등)의 새 우체부 UI 셀렉터 정렬과 실물 기기 조명별 카메라 임계값 현장 미세 조정은 후속 작업입니다.

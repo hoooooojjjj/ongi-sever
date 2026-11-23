@@ -22,8 +22,8 @@
   - **V-04 촬영 목록(묶음)**: 3열 썸네일 그리드, 노란 번호 배지, `×` 통째 삭제, 복수 장 편지에만 `N장 분량` 배지, `+ 더 찍기`, Web Crypto AES-GCM + IndexedDB 암호화 임시 저장(전송 성공 시 즉시 삭제).
   - **V-06 전송 중 & V-07 완료**: 전송 중 뒤로가기·앱 종료 경고, 실패 시 `전송하지 못했어요 · 다시 보내기` 팝업(V-04 목록 유지), 완료 화면에서 편지 고유 코드 비노출(묶음명 `YY.MM.DD.(요일).HH:mm.지역`과 통 수만 표시), `처음으로` 클릭 시 지역 유지·수거 일시 현재 초기화.
 - **적용 화면**:
-  - 봉사자(`/dashboard/upload/`): 모바일 반응형 최상위 레이어(`100dvh`, `env(safe-area-inset-*)`, 최대 440px)와 **고민 편지 촬영하기** 버튼 연결
-  - 우체부(`/dashboard/postman/`): 답장 등록 모달의 **답장 촬영하기** 버튼 연결
+  - 봉사자(`/dashboard/upload/`): 모바일 반응형 최상위 레이어(`100dvh`, `env(safe-area-inset-*)`, 최대 440px)와 **고민 편지 촬영하기** 버튼 연결 (`continuousBatch={true}`, `itemIndex` 표시)
+  - 우체부(`/dashboard/postman/`): `내 답장함` 카드의 **답장 촬영 · 전송하기** / **다시 촬영 · 재전송하기** 버튼에서 임시 저장 사진이 0장일 때 공통 카메라(`P-06`, `continuousBatch={false}`, `itemIndex` 생략으로 단건 답장 문구 표시)를 바로 열고, 저장 직후 **P-07 답장 보내기 확인** → **전송 중** → **P-08 답장 전송 완료** 전체 화면 흐름으로 연결
 
 ## 아직 안 되는 것
 
@@ -41,7 +41,9 @@
 - `apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts`: `useCameraCaptureFlow`
 - `apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx`: `CameraCaptureFlow`
 - `apps/dashboard/src/features/volunteer/VolunteerPage.tsx`: 봉사자 촬영 진입 연결
-- `apps/dashboard/src/features/postman/PostmanPage.tsx`: 우체부 답장 촬영 진입 연결
+- `apps/dashboard/src/features/postman/PostmanPage.tsx`: 우체부 답장 촬영 직접 진입 및 P-06~P-08 흐름 연결
+- `apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx`: 우체부 P-07 답장 보내기 확인 전체 화면
+- `apps/dashboard/src/features/postman/PostmanReplyCompleteView.tsx`: 우체부 답장 전송 중·P-08 전송 완료 전체 화면
 
 ## 검증 방법
 

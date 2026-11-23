@@ -805,6 +805,37 @@
                   },
                   {
                     "type": "object",
+                    "title": "openLetter",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "postmanId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          }
+                        },
+                        "required": ["id", "postmanId"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
                     "title": "release",
                     "required": ["actor", "requestId", "versions", "args"],
                     "additionalProperties": false,
