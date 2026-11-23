@@ -1,5 +1,5 @@
 import { apiMode } from "../prototype/api-mode";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import {
   availableLetters,
@@ -19,12 +19,22 @@ import {
 } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
 import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
+import {
+  loadEncryptedReplyDrafts,
+  saveEncryptedReplyDrafts,
+} from "./draftStorage";
 import { PostmanGuidelineView } from "./PostmanGuidelineView";
 import { PostmanReplyReviewView } from "./PostmanReplyReviewView";
 import {
   PostmanCompleteView,
   PostmanSendingView,
 } from "./PostmanReplyCompleteView";
+
+type ReplyCameraMode =
+  | null
+  | { kind: "capture" }
+  | { kind: "append" }
+  | { kind: "retake"; pageId: string; pageNumber: number };
 
 function formatLetterDate(iso: string): string {
   const ms = Date.parse(iso);
@@ -34,6 +44,15 @@ function formatLetterDate(iso: string): string {
   const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(d.getUTCDate()).padStart(2, "0");
   return `${yy}.${mm}.${dd}.`;
+}
+
+function formatMonthDay(iso: string, trailingDot = false): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "";
+  const d = new Date(ms + 9 * 3600 * 1000);
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  return trailingDot ? `${mm}.${dd}.` : `${mm}.${dd}`;
 }
 
 function previewExcerpt(text: string): string {
@@ -79,16 +98,15 @@ export function PostmanPage({ account }: { account: string }) {
   const [claimedModal, setClaimedModal] = useState<Letter | null>(null);
   const [detailMode, setDetailMode] = useState<"text" | "copy">("text");
   const [upload, setUpload] = useState("");
-  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraMode, setCameraMode] = useState<ReplyCameraMode>(null);
   const [fileEditorOpen, setFileEditorOpen] = useState(false);
   const [guide, setGuide] = useState(false);
-  const [checked, setChecked] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
   const [release, setRelease] = useState("");
   const [completeInfo, setCompleteInfo] = useState<{
-    letterDate: string;
-    category: string;
+    collectedDate: string;
+    submittedDate: string;
     pageCount: number;
   } | null>(null);
   const [failure, setFailure] = useState(false);
@@ -97,10 +115,42 @@ export function PostmanPage({ account }: { account: string }) {
     {},
     !apiMode(),
   );
+  const hydratedRef = useRef(false);
 
-  const pages = drafts[`${account}/${upload}`] ?? [];
-  const savePages = (nextPages: Page[]) =>
-    save({ ...drafts, [`${account}/${upload}`]: nextPages });
+  // Restore encrypted unsent reply drafts from IndexedDB on mount (same as Volunteer V-04/V-06)
+  useEffect(() => {
+    let active = true;
+    void loadEncryptedReplyDrafts().then((restored) => {
+      hydratedRef.current = true;
+      if (!active || !restored) return;
+      const merged = { ...restored, ...drafts };
+      if (Object.keys(merged).length > Object.keys(drafts).length) {
+        save(merged);
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist unsent reply photos in encrypted IndexedDB whenever drafts change
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    void saveEncryptedReplyDrafts(drafts);
+  }, [drafts]);
+
+  const draftKey = `${account}/${upload}`;
+  const pages = drafts[draftKey] ?? [];
+  const savePages = (nextPages: Page[]) => {
+    const nextDrafts = { ...drafts };
+    if (nextPages.length > 0) {
+      nextDrafts[draftKey] = nextPages;
+    } else {
+      delete nextDrafts[draftKey];
+    }
+    save(nextDrafts);
+  };
 
   const availableForAccount = availableLetters(state, account);
   const categoryOptions = [
@@ -150,23 +200,27 @@ export function PostmanPage({ account }: { account: string }) {
 
   function startReplyFlow(letterId: string) {
     setUpload(letterId);
-    setChecked(false);
     setSendFailed(false);
     setFileEditorOpen(false);
     const existing = drafts[`${account}/${letterId}`] ?? [];
     if (existing.length === 0) {
-      setCameraOpen(true);
+      setCameraMode({ kind: "capture" });
+    } else {
+      setCameraMode(null);
     }
   }
 
   async function submit() {
-    if (!upload || !uploadLetter || pages.length === 0 || !checked) return;
+    if (!upload || !uploadLetter || pages.length === 0) return;
     setSending(true);
     setSendFailed(false);
     const pageCount = pages.length;
+    const folder = state.folders.find((f) => f.id === uploadLetter.folderId);
+    const collectedIso = folder?.collectedAt || uploadLetter.receivedAt;
+    const submittedIso = apiMode() ? new Date().toISOString() : state.now;
     const summary = {
-      letterDate: formatLetterDate(uploadLetter.receivedAt),
-      category: uploadLetter.category,
+      collectedDate: formatMonthDay(collectedIso, true),
+      submittedDate: formatMonthDay(submittedIso, false),
       pageCount,
     };
     const ok = await task.run(
@@ -175,7 +229,7 @@ export function PostmanPage({ account }: { account: string }) {
           id: upload,
           postmanId: account,
           pages,
-          guidelines: checked,
+          guidelines: true,
         });
       },
       "답장을 제출했습니다.",
@@ -183,10 +237,13 @@ export function PostmanPage({ account }: { account: string }) {
     );
     setSending(false);
     if (ok) {
-      savePages([]);
+      const nextDrafts = { ...drafts };
+      delete nextDrafts[draftKey];
+      save(nextDrafts);
+      await saveEncryptedReplyDrafts(nextDrafts);
       setCompleteInfo(summary);
       setUpload("");
-      setChecked(false);
+      setCameraMode(null);
       setFileEditorOpen(false);
       setTab("mine");
     } else {
@@ -404,11 +461,16 @@ export function PostmanPage({ account }: { account: string }) {
   if (completeInfo) {
     return (
       <PostmanCompleteView
-        letterDate={completeInfo.letterDate}
-        category={completeInfo.category}
+        collectedDate={completeInfo.collectedDate}
+        submittedDate={completeInfo.submittedDate}
         pageCount={completeInfo.pageCount}
         onGoHome={() => {
           setCompleteInfo(null);
+          setTab("choose");
+        }}
+        onChooseAnother={() => {
+          setCompleteInfo(null);
+          setCategory("");
           setTab("choose");
         }}
       />
@@ -424,21 +486,21 @@ export function PostmanPage({ account }: { account: string }) {
           letterDate={formatLetterDate(uploadLetter.receivedAt)}
           revisionReply={uploadRevisionReply}
           pages={pages}
-          checked={checked}
           busy={task.busy}
           failure={failure}
-          onCheckedChange={setChecked}
           onFailureChange={setFailure}
           onBack={() => {
             if (!task.busy) {
               setUpload("");
+              setCameraMode(null);
               setFileEditorOpen(false);
               setSendFailed(false);
             }
           }}
-          onViewLetter={() => openLetterDetail(uploadLetter.id)}
-          onOpenGuide={() => setGuide(true)}
-          onAddByCamera={() => setCameraOpen(true)}
+          onAddByCamera={() => setCameraMode({ kind: "append" })}
+          onRetakePage={(pageId, pageNumber) =>
+            setCameraMode({ kind: "retake", pageId, pageNumber })
+          }
           onAddByFile={() => setFileEditorOpen(true)}
           onDeletePage={(pageId) =>
             savePages(pages.filter((page) => page.id !== pageId))
@@ -449,27 +511,37 @@ export function PostmanPage({ account }: { account: string }) {
         />
 
         <CameraCaptureFlow
-          open={cameraOpen}
+          open={cameraMode !== null}
           title={
             uploadLetter.status === "revision" ? "답장 다시 촬영" : "답장 촬영"
           }
           itemLabel="답장"
           totalSavedCount={pages.length}
           continuousBatch={false}
+          existingPhotos={cameraMode?.kind === "append" ? pages : undefined}
+          retakePageNumber={
+            cameraMode?.kind === "retake" ? cameraMode.pageNumber : undefined
+          }
           guideTooltip="답장 전체가 잘리지 않게 맞춰 주세요"
           maxCaptureDimension={apiMode() ? 1600 : 1200}
           onSave={(photos) => {
-            savePages([...pages, ...photos]);
-            setCameraOpen(false);
+            if (cameraMode?.kind === "retake" && photos[0]) {
+              savePages(
+                pages.map((p) => (p.id === cameraMode.pageId ? photos[0] : p)),
+              );
+            } else {
+              savePages([...pages, ...photos]);
+            }
+            setCameraMode(null);
           }}
           onClose={() => {
-            setCameraOpen(false);
+            setCameraMode(null);
             if (pages.length === 0) {
               setUpload("");
             }
           }}
           onFallbackToFile={() => {
-            setCameraOpen(false);
+            setCameraMode(null);
             setFileEditorOpen(true);
           }}
         />
@@ -489,8 +561,8 @@ export function PostmanPage({ account }: { account: string }) {
         {sendFailed && (
           <Modal title="전송하지 못했어요" onClose={() => setSendFailed(false)}>
             <p className="muted">
-              촬영한 답장 {pages.length}장은 그대로 남아 있어요. 네트워크 상태를
-              확인하고 다시 보내 주세요.
+              네트워크 상태를 확인한 뒤 다시 보내 주세요. 촬영한 {pages.length}
+              장은 기기에 임시 보관되어 있어요.
             </p>
             <TaskFeedback {...task} message="" />
             <div className="row">

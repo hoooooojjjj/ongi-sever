@@ -51,13 +51,13 @@ export function useCameraCaptureFlow({
       setConsecutiveFailures(0);
       setPhotos((prev) => {
         const next = [...prev, photo];
-        if (askNextPage && next.length < maxPhotos) {
+        if (askNextPage) {
           setStep("confirm-next");
         }
         return next;
       });
     },
-    [askNextPage, maxPhotos],
+    [askNextPage],
   );
 
   const rejectPhoto = useCallback(
@@ -82,8 +82,9 @@ export function useCameraCaptureFlow({
   }, [acceptPhoto, pendingIssue]);
 
   const continueNext = useCallback(() => {
+    if (photos.length >= maxPhotos) return;
     setStep("capturing");
-  }, []);
+  }, [maxPhotos, photos.length]);
 
   const retakeLast = useCallback(() => {
     setPhotos((prev) => prev.slice(0, -1));

@@ -33,6 +33,10 @@ export interface CameraCaptureFlowProps {
   askNextPage?: boolean;
   /** Keep flow open after saving an item so user can pick "다른 편지도 찍기" or "편지 보내기". */
   continuousBatch?: boolean;
+  /** Already-captured photos for this item when opening in append mode (e.g. P-06-2 "+ 더 찍기"). */
+  existingPhotos?: CapturedPhoto[];
+  /** 1-based page number when opening in single-page retake mode (replaces that page). */
+  retakePageNumber?: number;
   /** Server-tunable quality thresholds (sharpness, brightness, shadow, quad). */
   qualityConfig?: CameraQualityConfig;
   /** File upload fallback label when camera is unavailable. */
@@ -75,6 +79,8 @@ function CameraCaptureSession({
   maxPhotos = 12,
   askNextPage = true,
   continuousBatch = false,
+  existingPhotos = [],
+  retakePageNumber,
   qualityConfig,
   fallbackLabel = "파일로 등록하기",
   onSave,
@@ -86,10 +92,13 @@ function CameraCaptureSession({
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
+  const isRetakeSingle = retakePageNumber !== undefined;
   const flow = useCameraCaptureFlow({
-    askNextPage,
-    continuousBatch,
-    maxPhotos,
+    askNextPage: isRetakeSingle ? true : askNextPage,
+    continuousBatch: isRetakeSingle ? false : continuousBatch,
+    maxPhotos: isRetakeSingle
+      ? 1
+      : Math.max(1, maxPhotos - existingPhotos.length),
     onSave,
   });
 
@@ -152,16 +161,23 @@ function CameraCaptureSession({
   );
 
   const count = flow.photos.length;
-  const isContinuation = count > 0;
-  const currentPageNumber = count + 1;
+  const allPhotos = isRetakeSingle
+    ? flow.photos
+    : [...existingPhotos, ...flow.photos];
+  const totalPageCount = allPhotos.length;
+  const isContinuation = !isRetakeSingle && totalPageCount > 0;
+  const currentPageNumber = totalPageCount + 1;
   const itemPrefix =
     itemIndex !== undefined ? `${itemIndex}번째 ${itemLabel}` : itemLabel;
-  const viewfinderTitle = isContinuation
-    ? `${itemPrefix} · ${currentPageNumber}장째`
-    : title;
+  const viewfinderTitle = isRetakeSingle
+    ? `${itemPrefix} · ${retakePageNumber}장 다시 찍기`
+    : isContinuation
+      ? `${itemPrefix} · ${currentPageNumber}장째`
+      : title;
+  const canAddMorePages = !isRetakeSingle && totalPageCount < maxPhotos;
 
   function requestClose() {
-    if (count > 0) {
+    if (!isRetakeSingle && count > 0) {
       setCancelConfirmOpen(true);
       return;
     }
@@ -218,8 +234,12 @@ function CameraCaptureSession({
         maxCaptureDimension={maxCaptureDimension}
         fallbackLabel={fallbackLabel}
         qualityConfig={qualityConfig}
-        capturedPhotos={flow.photos}
-        badgeCount={totalSavedCount + count}
+        capturedPhotos={allPhotos}
+        badgeCount={
+          existingPhotos.length > 0 && !isRetakeSingle
+            ? totalPageCount
+            : totalSavedCount + count
+        }
         canComplete={count > 0 || (continuousBatch && totalSavedCount > 0)}
         topBanner={
           isContinuation ? (
@@ -236,7 +256,7 @@ function CameraCaptureSession({
                 {currentPageNumber}번째 장 촬영
               </p>
               <div className="camera-page-strip-list">
-                {flow.photos.map((p, idx) => (
+                {allPhotos.map((p, idx) => (
                   <div className="camera-strip-item" key={p.id}>
                     <img src={p.src} alt={`${idx + 1}장`} />
                     <span>{idx + 1}장</span>
@@ -329,13 +349,13 @@ function CameraCaptureSession({
         </div>
       )}
 
-      {/* V-02-1 (1 page) & V-02-3 (multi-page) */}
+      {/* V-02-1 (1 page), V-02-3 (multi-page), and single-page retake confirm */}
       {flow.step === "confirm-next" && count > 0 && (
         <div
           className="camera-preview-screen"
           role="dialog"
           aria-modal="true"
-          aria-label="다음 장 확인"
+          aria-label={isRetakeSingle ? "다시 찍은 사진 확인" : "다음 장 확인"}
         >
           <header className="camera-topbar">
             <button
@@ -347,23 +367,27 @@ function CameraCaptureSession({
               ✕
             </button>
             <h2 className="camera-title">
-              {itemPrefix} · {count}장 촬영됨
+              {isRetakeSingle
+                ? `${itemPrefix} · ${retakePageNumber}장 다시 찍기`
+                : `${itemPrefix} · ${totalPageCount}장 촬영됨`}
             </h2>
             <span className="camera-topbar-spacer" aria-hidden="true" />
           </header>
 
           <div className="camera-preview-stage">
-            {count === 1 ? (
+            {isRetakeSingle || totalPageCount === 1 ? (
               <div className="camera-single-card">
                 <img
-                  src={flow.photos[0].src}
-                  alt={`촬영한 ${itemLabel} 1장 미리보기`}
+                  src={allPhotos[0].src}
+                  alt={`촬영한 ${itemLabel} ${isRetakeSingle ? retakePageNumber : 1}장 미리보기`}
                 />
-                <span className="camera-page-pill">1장</span>
+                <span className="camera-page-pill">
+                  {isRetakeSingle ? `${retakePageNumber}장` : "1장"}
+                </span>
               </div>
             ) : (
               <div className="camera-multi-grid">
-                {flow.photos.map((p, idx) => (
+                {allPhotos.map((p, idx) => (
                   <div className="camera-multi-card" key={p.id}>
                     <img
                       src={p.src}
@@ -377,48 +401,80 @@ function CameraCaptureSession({
           </div>
 
           <div className="camera-bottom-sheet">
-            <h3 className="camera-sheet-title">
-              {count === 1
-                ? `이 ${itemLabel}에 다음 장이 있나요?`
-                : "다음 장이 더 있나요?"}
-            </h3>
-            <p className="camera-sheet-desc">
-              {count === 1
-                ? `${itemLabel}가 여러 장이면 이어 찍어서 한 통으로 묶어 저장해요.`
-                : `지금까지 찍은 장을 한 ${itemLabel}로 묶어 저장해요.`}
-            </p>
+            {isRetakeSingle ? (
+              <>
+                <h3 className="camera-sheet-title">
+                  {retakePageNumber}장 사진을 이 사진으로 바꿀까요?
+                </h3>
+                <p className="camera-sheet-desc">
+                  확인하면 기존 {retakePageNumber}장 사진이 새로 찍은 사진으로
+                  교체돼요.
+                </p>
+                <div className="camera-sheet-actions">
+                  <button
+                    type="button"
+                    className="button primary camera-sheet-btn"
+                    onClick={flow.complete}
+                  >
+                    이 사진으로 바꾸기
+                  </button>
+                  <button
+                    type="button"
+                    className="button camera-sheet-btn camera-sheet-secondary"
+                    onClick={flow.retakeLast}
+                  >
+                    다시 찍기
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="camera-sheet-title">
+                  {totalPageCount === 1
+                    ? `이 ${itemLabel}에 다음 장이 있나요?`
+                    : "다음 장이 더 있나요?"}
+                </h3>
+                <p className="camera-sheet-desc">
+                  {totalPageCount === 1
+                    ? `${itemLabel}가 여러 장이면 이어 찍어서 한 통으로 묶어 저장해요.`
+                    : `지금까지 찍은 장을 한 ${itemLabel}로 묶어 저장해요.`}
+                </p>
 
-            <div className="camera-sheet-actions">
-              <button
-                type="button"
-                className="button primary camera-sheet-btn"
-                onClick={flow.complete}
-              >
-                {itemIndex !== undefined
-                  ? count === 1
-                    ? `없어요 · ${itemLabel} 1통 저장`
-                    : `없어요 · ${itemLabel} 1통 저장 (${count}장 분량)`
-                  : count === 1
-                    ? `없어요 · ${itemLabel} 저장 (1장)`
-                    : `없어요 · ${count}장 묶어서 저장`}
-              </button>
-              <button
-                type="button"
-                className="button camera-sheet-btn camera-sheet-secondary"
-                onClick={flow.continueNext}
-              >
-                {count === 1
-                  ? "있어요 · 다음 장 이어 찍기"
-                  : `있어요 · ${count + 1}장째 이어 찍기`}
-              </button>
-              <button
-                type="button"
-                className="camera-sheet-link"
-                onClick={flow.retakeLast}
-              >
-                {count === 1 ? "다시 찍기" : "마지막 장 다시 찍기"}
-              </button>
-            </div>
+                <div className="camera-sheet-actions">
+                  <button
+                    type="button"
+                    className="button primary camera-sheet-btn"
+                    onClick={flow.complete}
+                  >
+                    {itemIndex !== undefined
+                      ? totalPageCount === 1
+                        ? `없어요 · ${itemLabel} 1통 저장`
+                        : `없어요 · ${itemLabel} 1통 저장 (${totalPageCount}장 분량)`
+                      : totalPageCount === 1
+                        ? `없어요 · ${itemLabel} 저장 (1장)`
+                        : `없어요 · ${totalPageCount}장 묶어서 저장`}
+                  </button>
+                  {canAddMorePages && (
+                    <button
+                      type="button"
+                      className="button camera-sheet-btn camera-sheet-secondary"
+                      onClick={flow.continueNext}
+                    >
+                      {totalPageCount === 1
+                        ? "있어요 · 다음 장 이어 찍기"
+                        : `있어요 · ${totalPageCount + 1}장째 이어 찍기`}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="camera-sheet-link"
+                    onClick={flow.retakeLast}
+                  >
+                    {totalPageCount === 1 ? "다시 찍기" : "마지막 장 다시 찍기"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -476,8 +532,9 @@ function CameraCaptureSession({
           <div className="camera-dialog-card">
             <h3 className="camera-sheet-title">이어 찍기를 취소할까요?</h3>
             <p className="camera-sheet-desc">
-              지금까지 찍은 {count}장만으로 {itemLabel} 1통을 저장하거나, 촬영을
-              취소할 수 있어요.
+              {existingPhotos.length > 0
+                ? `방금 추가로 찍은 ${count}장을 포함해 총 ${totalPageCount}장으로 저장하거나, 추가 촬영을 취소할 수 있어요.`
+                : `지금까지 찍은 ${count}장만으로 ${itemLabel} 1통을 저장하거나, 촬영을 취소할 수 있어요.`}
             </p>
             <div className="camera-sheet-actions">
               <button
@@ -485,7 +542,9 @@ function CameraCaptureSession({
                 className="button primary camera-sheet-btn"
                 onClick={savePartialAndContinue}
               >
-                지금까지 찍은 {count}장 저장
+                {existingPhotos.length > 0
+                  ? `추가한 ${count}장 포함해 저장 (총 ${totalPageCount}장)`
+                  : `지금까지 찍은 ${count}장 저장`}
               </button>
               <button
                 type="button"

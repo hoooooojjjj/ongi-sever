@@ -1,6 +1,25 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../shared/ui/Primitives";
 
+function MailEnvelopeIcon() {
+  return (
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4.5 7 7.5 6 7.5-6" />
+    </svg>
+  );
+}
+
 /** Full-screen reply upload loading view with back/unload protection. */
 export function PostmanSendingView({ pageCount }: { pageCount: number }) {
   const [backWarning, setBackWarning] = useState(false);
@@ -46,50 +65,66 @@ export function PostmanSendingView({ pageCount }: { pageCount: number }) {
 }
 
 interface PostmanCompleteViewProps {
-  letterDate: string;
-  category: string;
+  collectedDate: string;
+  submittedDate: string;
   pageCount: number;
   onGoHome: () => void;
+  onChooseAnother: () => void;
 }
 
-/** P-08: Full-screen reply submission complete view (hides internal letter/reply IDs). */
+/** P-08: Full-screen reply submission complete view with subtle celebration animation. */
 export function PostmanCompleteView({
-  letterDate,
-  category,
+  collectedDate,
+  submittedDate,
   pageCount,
   onGoHome,
+  onChooseAnother,
 }: PostmanCompleteViewProps) {
   return (
-    <div className="mobile-frame volunteer-page volunteer-v07">
-      <div className="v07-center">
-        <div className="v07-check-circle" aria-hidden="true">
-          ✓
+    <div className="mobile-frame volunteer-page postman-p08">
+      <div className="p08-center">
+        <div className="p08-icon-stage" aria-hidden="true">
+          <span className="p08-ring" />
+          <span className="p08-sparkle p08-sparkle-1" />
+          <span className="p08-sparkle p08-sparkle-2" />
+          <span className="p08-sparkle p08-sparkle-3" />
+          <span className="p08-sparkle p08-sparkle-4" />
+          <span className="p08-sparkle p08-sparkle-5" />
+          <span className="p08-sparkle p08-sparkle-6" />
+          <div className="p08-icon-circle">
+            <MailEnvelopeIcon />
+          </div>
         </div>
-        <h1 className="v07-title">답장 전송 완료</h1>
-        <p className="v07-desc">
-          온기에 잘 도착했어요.
+
+        <h1 className="p08-title">답장 전송 완료</h1>
+        <p className="p08-desc">
+          수고하셨어요, 우체부님!
           <br />
-          직원이 확인한 뒤 사연자에게 전해져요.
+          당신의 따뜻한 온기가 사연자에게 닿을 거예요.
         </p>
 
-        <div className="v07-summary-card">
-          <div className="v07-summary-row">
-            <span className="v07-summary-label">편지</span>
-            <strong className="v07-summary-value">
-              {letterDate} · {category}
-            </strong>
-          </div>
-          <div className="v07-summary-row">
-            <span className="v07-summary-label">답장</span>
-            <strong className="v07-summary-value">{pageCount}장</strong>
-          </div>
+        <div className="p08-summary-pill">
+          <strong className="p08-summary-strong">
+            {collectedDate} 편지 답장
+          </strong>
+          <span className="p08-summary-meta">
+            {" "}
+            · {pageCount}장 · {submittedDate} 제출
+          </span>
         </div>
       </div>
 
-      <div className="volunteer-bottom-action">
+      <div className="volunteer-bottom-action p08-bottom-actions">
         <Button variant="primary" onClick={onGoHome}>
-          처음으로
+          처음으로 돌아가기
         </Button>
+        <button
+          type="button"
+          className="p08-secondary-link"
+          onClick={onChooseAnother}
+        >
+          다른 고민 편지 고르기
+        </button>
       </div>
     </div>
   );
