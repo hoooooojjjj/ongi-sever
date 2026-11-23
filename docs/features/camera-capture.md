@@ -42,8 +42,9 @@
 - `apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx`: `CameraCaptureFlow`
 - `apps/dashboard/src/features/volunteer/VolunteerPage.tsx`: 봉사자 촬영 진입 연결
 - `apps/dashboard/src/features/postman/PostmanPage.tsx`: 우체부 답장 촬영 직접 진입 및 P-06~P-08 흐름 연결
-- `apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx`: 우체부 P-07 답장 보내기 확인 전체 화면
+- `apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx`: 우체부 P-07 답장 확인·보내기 전체 화면(V-04 3열 그리드·장 탭 크게 보기/다시 찍기·P-06-2 장 추가)
 - `apps/dashboard/src/features/postman/PostmanReplyCompleteView.tsx`: 우체부 답장 전송 중·P-08 전송 완료 전체 화면
+- `apps/dashboard/src/features/postman/draftStorage.ts`: 우체부 미전송 답장 암호화 IndexedDB 임시 저장(봉사자 V-04/V-06 동일 방식)
 
 ## 검증 방법
 

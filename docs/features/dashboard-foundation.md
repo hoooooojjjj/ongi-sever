@@ -61,4 +61,5 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 
 - `App.tsx`와 `styles.css`에 공통 모바일 앱웹 최상위 래퍼(`mobile-app-shell` / `mobile-app-main`)를 적용해 `/dashboard/upload/`와 `/dashboard/postman/` 모두 `100dvh`·`env(safe-area-inset-*)`·스마트폰 풀폭 / PC `440px` 중앙 프레임으로 동작합니다.
 - 모바일 앱웹(`volunteer`, `postman`)에서는 상단 전역 성공 토스트(`TaskFeedback`의 `message`)를 숨겨 각 화면 전용 모달·뷰와 중복되지 않게 정리했습니다.
-- **검증**: `npm run typecheck`, `npm run build`, `npm run format:check` 통과.
+- 우체부 P-07 답장 확인·보내기 전체 화면(`.postman-p07`, `.p07-grid`, `.p07-add-tile`, `.p07-delete-btn`), 장 탭 크게 보기 레이아웃, P-08 보내기 완료 화면(`.postman-p08`, 축하 애니메이션·요약 필) 스타일을 `styles.css`에 추가했습니다.
+- **검증**: `npm run typecheck`, `npm run build`, `npm run docs:coverage:strict`, `npm run format:check` 통과.
