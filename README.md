@@ -11,9 +11,9 @@ npm ci
 npm run dev:dashboard
 ```
 
-[대시보드](http://localhost:5173/dashboard/)를 엽니다. 상단 역할 선택으로 봉사자·직원·우체부 업무 화면을 전환하고 합성 편지와 답장 흐름을 확인합니다. 기본 개발 모드의 상태는 현재 브라우저에 보관되며 초기화할 수 있습니다. 기본 모드는 키 없이 실행되고 외부 DB·유료 AI를 호출하지 않습니다. 종료는 실행한 터미널에서 `Ctrl+C`입니다. PowerShell 실행 정책에 막히면 `npm.cmd`를 사용합니다.
+[직원 대시보드](http://localhost:5173/dashboard/)를 엽니다. 역할별 주소로 [봉사자](http://localhost:5173/dashboard/upload/)·[직원](http://localhost:5173/dashboard/)·[우체부](http://localhost:5173/dashboard/postman/) 업무 화면을 각각 열어 합성 편지와 답장 흐름을 확인합니다(개발 서버의 `/upload`, `/postman` 별칭 지원). 기본 개발 모드의 상태는 현재 브라우저에 보관되며 초기화할 수 있습니다. 기본 모드는 키 없이 실행되고 외부 DB·유료 AI를 호출하지 않습니다. 종료는 실행한 터미널에서 `Ctrl+C`입니다. PowerShell 실행 정책에 막히면 `npm.cmd`를 사용합니다.
 
-역할별로 [봉사자](http://localhost:5173/dashboard/upload/)·[직원](http://localhost:5173/dashboard/)·[우체부](http://localhost:5173/dashboard/postman/)를 별도 탭에서 열 수 있습니다. 개발 서버의 `/upload`, `/postman`도 연결됩니다. 동일 브라우저·출처 탭에서만 개발 데이터를 공유하며 직원의 불러오기 버튼은 이미 제출된 데이터를 조회합니다. 샘플 데이터 생성은 접힌 개발 도구에 있습니다. [역할별 업무 흐름](docs/features/role-data-flow.md)을 참고하세요.
+동일 브라우저·출처 탭에서만 개발 데이터를 공유하며 직원의 불러오기 버튼은 이미 제출된 데이터를 조회합니다. 샘플 데이터 생성은 접힌 개발 도구에 있습니다. 봉사자(`/dashboard/upload/`, V-01~V-07)와 우체부(`/dashboard/postman/`, P-01~P-08)는 모바일 앱웹 레이어와 공통 웹 내장 카메라 촬영을 지원합니다. [역할별 업무 흐름](docs/features/role-data-flow.md), [모바일 웹 내장 카메라 촬영](docs/features/camera-capture.md), [우체부 모바일 앱](docs/features/postman-mobile.md)을 참고하세요.
 
 ## 문서 읽는 순서
 

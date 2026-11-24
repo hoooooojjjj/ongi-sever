@@ -21,14 +21,17 @@ npm run dev:dashboard
 
 ## 2. 어디를 수정하나요?
 
-| 하려는 일                | 위치                                           | 주 담당       |
-| ------------------------ | ---------------------------------------------- | ------------- |
-| 화면 배치·버튼·표·필터   | `apps/dashboard/src`                           | 대시보드 팀원 |
-| 고민 편지 목록·분류 화면 | `apps/dashboard/src/features/incoming-letters` | 대시보드 팀원 |
-| 답장 목록·검수 화면      | `apps/dashboard/src/features/reply-review`     | 대시보드 팀원 |
-| 편지·답장·직원 결정 API  | `apps/api/src/modules/dashboard`               | 대시보드 팀원 |
-| OCR·AI 분석·Worker       | `apps/api/src/modules/ai`                      | AI 담당       |
-| 실행·공유 타입·DB 구조   | 공통 영역                                      | 서로 검토     |
+| 하려는 일                 | 위치                                           | 주 담당       |
+| ------------------------- | ---------------------------------------------- | ------------- |
+| 화면 배치·버튼·표·필터    | `apps/dashboard/src`                           | 대시보드 팀원 |
+| 공통 웹 내장 카메라 촬영  | `apps/dashboard/src/shared/camera`             | 대시보드 팀원 |
+| 봉사자 모바일 앱 (V-01~7) | `apps/dashboard/src/features/volunteer`        | 대시보드 팀원 |
+| 우체부 모바일 앱 (P-01~8) | `apps/dashboard/src/features/postman`          | 대시보드 팀원 |
+| 고민 편지 목록·분류 화면  | `apps/dashboard/src/features/incoming-letters` | 대시보드 팀원 |
+| 답장 목록·검수 화면       | `apps/dashboard/src/features/reply-review`     | 대시보드 팀원 |
+| 편지·답장·직원 결정 API   | `apps/api/src/modules/dashboard`               | 대시보드 팀원 |
+| OCR·AI 분석·Worker        | `apps/api/src/modules/ai`                      | AI 담당       |
+| 실행·공유 타입·DB 구조    | 공통 영역                                      | 서로 검토     |
 
 목록·상세 화면은 관련 업무 기능 폴더 안에서 함께 관리합니다. 모든 코드를 한 App 파일에 쌓지 않습니다. 자세한 규칙은 [구조 안내](ARCHITECTURE.md)에 있습니다.
 
@@ -62,6 +65,7 @@ Codex에게 관련 기능 문서·변경 기록 갱신과 `npm run finish`를 �
 | 문서 검사 실패            | 관련 기능 설명을 수정하고 `npm run docs:sync`, 이후 `npm run finish`               |
 | 전체 서버 설정 오류       | 기본 개발에는 `.env`가 불필요. 전체 연동은 AI 담당과 공유한 루트 `.env` 확인       |
 | 브라우저 안내 문서 404    | `npm run dev:dashboard`로 실행했는지 확인. 운영 빌드에는 개발 안내를 제공하지 않음 |
+| 스마트폰 카메라가 안 열림 | 브라우저는 HTTPS에서만 카메라 허용. `cloudflared tunnel` 등으로 HTTPS 주소로 접속  |
 
 ## 공유 MVP 연결 모드
 

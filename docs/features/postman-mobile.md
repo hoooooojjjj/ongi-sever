@@ -1,0 +1,70 @@
+<!-- feature: {"id":"postman-mobile","title":"우체부 모바일 앱 (P-01~P-08)","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/postman/"]} -->
+
+# 우체부 모바일 앱 (P-01~P-08)
+
+## 목적
+
+우체부가 `/dashboard/postman/` 모바일 앱웹 환경에서 답장을 기다리는 고민 편지를 고르고, 사본·텍스트를 읽은 뒤 손편지 답장을 웹 내장 카메라로 촬영·확인·전송하며, 직원 수정 요청 시 사유를 확인하고 재전송할 수 있는 전체 흐름(P-01~P-08)을 제공합니다.
+
+## 현재 가능한 것
+
+- **공통 모바일 앱웹 셸**: `100dvh`, `env(safe-area-inset-*)`, 스마트폰 풀폭 / PC `440px` 중앙 프레임으로 표시하며 전역 초록색 성공 토스트를 숨겨 전용 화면·모달과 중복되지 않게 합니다.
+- **P-01 고민 편지 고르기 (`PostmanPage.tsx`)**:
+  - 상단 세그먼트 탭(`고민 편지 고르기` / `내 답장함`, 선택=흰색)으로 전환합니다.
+  - 내부 편지 해시 코드를 노출하지 않고 `YY.MM.DD.` 접수 날짜·카테고리·기다린 일수·텍스트 앞 2줄 미리보기로 카드를 표시합니다.
+  - 15px 카테고리 칩 필터(선택=베이지)와 정렬(`오래 기다린 순` / `최근 접수 순`)을 제공합니다.
+- **P-02 고민 편지 상세 · 사본 (`PostmanPage.tsx`)**:
+  - 모달 대신 독립 전체 화면(`✕` 뒤로가기)으로 열리며, `텍스트` / `사본` 세그먼트 탭(텍스트 기본)과 사본 저장·캡처 금지 안내를 제공합니다.
+  - 하단 **`내 답장함에 담기`** 버튼으로 일반 확정 편지(고위험군은 `시연 우체부 라` 전용)를 즉시 자율 선택합니다.
+  - 이미 담은 편지(`claimed`, `revision`)를 열람하면 `openLetter` 명령으로 `lastOpenedAt`을 기록합니다.
+- **P-02-1 담기 안내 모달 (`PostmanPage.tsx`)**:
+  - 담기 직후 편지가 고민 편지 목록에서 `내 답장함`으로 이동함을 명시(다른 우체부 비노출·1통 제한·2주 미열람 자동 포기 안내)하고 **`내 답장함으로 가기`**를 제공합니다.
+- **P-04 내 답장함 (`PostmanPage.tsx`)**:
+  - 카드 우선순위를 **수정 요청(연한 빨강 카드·`수정 요청` 배지·수정 사유 항목/메시지·`고민 다시 보기`) → 작성 중(흰색 카드·베이지 `작성 중` 배지·`포기`·`답장 촬영 · 전송하기`) → 답장 완료** 순으로 정렬합니다.
+  - 하단 문서 아이콘 행으로 **P-05 답장 작성 가이드라인** 페이지에 진입합니다.
+- **P-05 작성 가이드라인 (`PostmanGuidelineView.tsx`)**:
+  - Figma(`node-id=972-851`) 디자인을 반영한 독립 전체 페이지(`<` 뒤로가기, 5개 항목·아이콘 카드·구분선)로 제공합니다.
+- **P-06 / P-06-2 답장 촬영 (`CameraCaptureFlow` 연동)**:
+  - `답장 촬영 · 전송하기` 또는 `다시 촬영 · 재전송하기` 클릭 시 임시 저장 사진이 0장이면 모달 없이 공통 카메라(**P-06**, `continuousBatch={false}`, `itemIndex` 생략 단건 문구)가 바로 열립니다. 이미 촬영해 둔 장이 있으면 P-07로 바로 이동합니다.
+  - P-07의 **`＋ 더 찍기`** 클릭 시 기존 촬영본이 하단 스트립에 유지되는 **P-06-2(이 답장에 장 추가)** 모드로 진입합니다.
+  - 카메라 권한 거부·미지원 환경에서는 `파일로 추가` Fallback 모달(`PrototypePageEditor`)로 전환할 수 있습니다.
+- **P-07 답장 확인 · 보내기 (`PostmanReplyReviewView.tsx`)**:
+  - 상단 `<` 뒤로가기, **`답장 1통({N}장 분량)을 보낼까요?`**, **`{YY.MM.DD.} 고민 편지에 연결돼요`** 헤더(수정 요청 건은 수정 사유 박스 포함), 하단 고정 **`답장 보내기`** 버튼으로 구성합니다.
+  - 봉사자 V-04와 같은 3열 썸네일 그리드를 제공하며, 우측 상단 **`✕`**로 개별 장 삭제, **장 탭 → 크게 보기 · 다시 찍기**(해당 장만 단건 재촬영해 원래 순서에 교체)를 지원합니다.
+- **전송 중 · 실패 재시도 · 기기 암호화 임시 저장 (`PostmanReplyCompleteView.tsx`, `draftStorage.ts`)**:
+  - 미전송 답장 사진은 봉사자 V-04/V-06과 동일하게 **IndexedDB + Web Crypto AES-GCM(256-bit, non-extractable key)**으로 기기 내에 암호화 임시 보관되며(Mock/API 모드 모두 동작), 전송 성공 시 즉시 삭제됩니다.
+  - 전송 중 전체 화면 로딩(`PostmanSendingView`, 뒤로가기·이탈 경고)을 표시하고, 실패 시 촬영본을 유지한 채 **`전송하지 못했어요 · 다시 보내기`** 모달을 띄웁니다.
+- **P-08 보내기 완료 (`PostmanReplyCompleteView.tsx`)**:
+  - 가벼운 축하 애니메이션(편지 봉투 팝인·노란 링·파스텔 반짝임, `prefers-reduced-motion` 존중)과 함께 편지 코드 대신 수거 날짜 기반 요약(`{MM.DD.} 편지 답장 · {N}장 · {MM.DD} 제출`)을 표시하고, **`처음으로 돌아가기`** / **`다른 고민 편지 고르기`**로 **P-01**로 복귀합니다.
+- **14일 미열람 자동 포기**:
+  - `claimed` 편지가 마지막 열람(`lastOpenedAt ?? selectedAt`)으로부터 14일 이상 경과하면 Mock(`transitions.ts`)과 MVP 서버(`domain.ts`) 모두 자동으로 `available`로 반환하고 `자동 포기` 이력을 기록합니다.
+
+## 아직 안 되는 것
+
+- 실제 우체부 계정 인증·세션 관리·푸시 알림(수정 요청 도착 알림 등)
+- 기존 브라우저 E2E 스크립트(`apps/dashboard/test/browser-smoke.mjs`, `browser-role-flow.mjs`, `browser-mvp-flow.mjs`, `browser-processing.mjs`, `browser-quick-review.mjs`, `browser-revision-feedback.mjs`)의 새 P-01~P-08 UI 셀렉터 정렬
+- MVP 서버의 명령 호출과 무관한 백그라운드 주기적(크론) 14일 자동 포기 스케줄러
+- 실물 스마트폰(iOS Safari / Android Chrome) 다양한 조명 환경에서의 촬영 임계값 현장 미세 조정
+
+## 관련 코드·API
+
+- `apps/dashboard/src/features/postman/PostmanPage.tsx`: P-01/P-02/P-02-1/P-04 상태·흐름 제어 및 카메라/전송 연결
+- `apps/dashboard/src/features/postman/PostmanGuidelineView.tsx`: P-05 작성 가이드라인 독립 전체 페이지
+- `apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx`: P-07 답장 확인·보내기 전체 화면(3열 그리드·크게 보기·다시 찍기)
+- `apps/dashboard/src/features/postman/PostmanReplyCompleteView.tsx`: 전송 중 로딩(`PostmanSendingView`) 및 P-08 완료 화면(`PostmanCompleteView`)
+- `apps/dashboard/src/features/postman/draftStorage.ts`: 미전송 답장 암호화 IndexedDB 임시 저장소(`ongi-postman-draft-v1`)
+- 공통 카메라 연동: [모바일 웹 내장 카메라 촬영](camera-capture.md) (`apps/dashboard/src/shared/camera/`)
+- 데이터·API 경계: [역할별 웹 진입·공통 접수 데이터 연결](role-data-flow.md), [공유 MVP 업무 서버](mvp-backend.md) (`openLetter`, `requestLetter`, `releaseLetter`, `submitReply`)
+
+## 검증 방법
+
+- `node --import tsx --test apps/dashboard/test/prototype.test.ts`: `lastOpenedAt` 기록 및 14일 미열람 자동 포기 포함 단위 테스트 통과
+- `node --import tsx --test apps/dashboard/test/*.test.ts test/tooling.test.mjs`: 대시보드·도구 단위 테스트 114건 통과
+- `npm run typecheck && npm run architecture:check && npm run build && npm run docs:check && npm run docs:coverage:strict && npm run format:check`: 전체 정적 검사·빌드·문서 커버리지 통과
+- **미실시 검증**: `apps/api/test/*.test.ts`(샌드박스 로컬 포트 바인딩 제한) 및 실물 스마트폰 HTTPS 카메라 테스트는 별도 환경에서 직접 확인이 필요합니다.
+
+## 다음 작업
+
+- 기존 브라우저 E2E 스크립트들의 우체부 UI 셀렉터를 P-01~P-08 기준으로 정렬
+- 실물 모바일 기기(HTTPS 터널 또는 배포 환경)에서 P-01 → P-02 → P-04 → P-06/P-06-2 → P-07 → P-08 및 수정 요청 재전송 시나리오 E2E 점검
+- 운영 인증 확정 후 시연 우체부 계정 전환을 실제 인증 세션으로 교체

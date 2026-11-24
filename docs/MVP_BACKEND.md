@@ -4,7 +4,7 @@
 
 이 기능은 하나의 공유 테스트 공간입니다. 로그인 없이 역할을 골라 사용하므로 참여자 식별자는 인증이 아닙니다. 기본 Mock 개발과 기존 서버 API 인증은 유지됩니다.
 
-1. 기존 DB 이력 다음에 `supabase/migrations/202611180001_service_mvp.sql`을 검토하고 테스트용 Supabase에 적용합니다. 이 작업은 저장소에서 자동으로 원격 적용하지 않습니다.
+1. 기존 DB 이력 다음에 `supabase/migrations/202611180001_service_mvp.sql`, `202611180002_deployment_readiness.sql`, `202611180003_fourth_postman.sql`을 순서대로 검토하고 테스트용 Supabase에 적용합니다. 이 작업은 저장소에서 자동으로 원격 적용하지 않습니다.
 2. Supabase Storage에 `service-private` **비공개** 버킷을 만듭니다. 기존 `ocr-private`과 반드시 분리합니다. 별도 버킷 이름은 `MVP_STORAGE_BUCKET`으로 설정할 수 있습니다. 공개 버킷으로 만들지 않습니다.
 3. 루트 `.env`에서 기존 Supabase·CLOVA·Gemini 설정을 유지하고 다음을 설정합니다. 키를 화면 환경변수로 복사하지 않습니다.
 
@@ -60,7 +60,9 @@ Swagger의 `MVP 업무 (인증 없음)`을 확인하세요. 기본은 503 차단
 - `GET /v1/dashboard/mvp/runs/:runId`: 결과와 불변 실행 시도 이력
 - `POST /v1/dashboard/mvp/commands/:command`: 업무 명령
 
-명령 본문은 `{actor, requestId, versions, args}`입니다. `requestId`는 재전송에 유지하는 UUID이고 `versions`는 snapshot의 변경 대상 행 버전입니다. 충돌하면 409로 갱신을 요청합니다. 시연 참여자는 `staff`, `volunteer`, `시연 우체부 가/나/다`입니다.
+명령 본문은 `{actor, requestId, versions, args}`입니다. `requestId`는 재전송에 유지하는 UUID이고 `versions`는 snapshot의 변경 대상 행 버전입니다. 충돌하면 409로 갱신을 요청합니다. 시연 참여자는 `staff`, `volunteer`, `시연 우체부 가/나/다/라`(`라`는 고위험군 답장 가능)입니다.
+
+- `POST /v1/dashboard/mvp/commands/openLetter` (`args: { id, postmanId }`): 우체부가 담은 편지(`claimed`, `revision`)를 열람할 때 `lastOpenedAt`을 갱신합니다. `claimed` 상태 편지가 마지막 열람(`lastOpenedAt ?? selectedAt`)으로부터 14일 이상 경과하면 명령 처리 전 `expireUnopenedClaims`가 자동으로 `available` 상태로 반환하고 `자동 포기` 이력을 기록합니다.
 
 접수 args 예시:
 
@@ -98,4 +100,4 @@ npm run mvp:cleanup -- --execute --server-stopped --confirm=출력된토큰
 - `npm run test:mvp:browser`: 격리 합성 API 서버로 실제 화면의 전체 업무와 두 장 사진 multipart/OCR 연결 확인. 원격 DB·유료 AI는 사용하지 않습니다.
 - Chrome을 찾지 못하면 `CHROME_PATH`에 실행 파일을 지정합니다. 기존 사용자 프로필에 접속하지 않습니다.
 
-API 모드의 미제출 사진/텍스트 초안은 화면 메모리에서만 유지합니다. 큰 사진 때문에 localStorage 용량 제한으로 제출이 막히지 않도록 Mock 초안 저장소와 분리했습니다. 새로고침 전 제출해야 하며, 접수 완료된 문서와 업무 상태는 서버에 보존됩니다.
+API 모드의 봉사자·우체부 미제출 사진 초안은 localStorage 용량 제한을 피하기 위해 평문 저장 대신 **기기 내 암호화 IndexedDB**(`ongi-volunteer-draft-v1` / `ongi-postman-draft-v1`, Web Crypto AES-GCM 256-bit, non-extractable key)에 임시 보관되며, 네트워크 실패·새로고침 후에도 유지되고 전송 성공 시 즉시 삭제됩니다. 텍스트 전용 간단 접수 입력은 화면 메모리에서만 유지되며, 접수 완료된 문서와 업무 상태는 서버에 보존됩니다.

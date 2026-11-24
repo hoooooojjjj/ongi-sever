@@ -17,6 +17,7 @@
 | 공유 MVP 업무 서버와 OCR·AI 연결     | 공동     | 구현됨  | [자세히](../features/mvp-backend.md)          |
 | OCR·영속 작업                        | AI       | 구현됨  | [자세히](../features/ocr.md)                  |
 | 실행·문서·협업 기반                  | 공동     | 검증됨  | [자세히](../features/platform.md)             |
+| 우체부 모바일 앱 (P-01~P-08)         | 대시보드 | 개발 중 | [자세히](../features/postman-mobile.md)       |
 | 답장 목록·직원 검수                  | 대시보드 | 개발 중 | [자세히](../features/reply-review.md)         |
 | 직원 빠른 확인·정밀 검토             | 대시보드 | 개발 중 | [자세히](../features/review-efficiency.md)    |
 | 역할별 웹 진입·공통 접수 데이터 연결 | 대시보드 | 개발 중 | [자세히](../features/role-data-flow.md)       |

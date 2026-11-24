@@ -1,4 +1,4 @@
-<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs","apps/dashboard/src/features/volunteer/VolunteerPage.tsx","apps/dashboard/src/features/postman/PostmanPage.tsx","apps/dashboard/src/features/postman/PostmanGuidelineView.tsx","apps/dashboard/src/features/postman/PostmanReplyReviewView.tsx","apps/dashboard/src/features/postman/PostmanReplyCompleteView.tsx","apps/dashboard/src/features/postman/draftStorage.ts","apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx","apps/dashboard/src/shared/camera/CameraViewfinder.tsx","apps/dashboard/src/shared/camera/frameAnalysis.ts","apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts","apps/dashboard/src/shared/camera/useCameraStream.ts","apps/dashboard/test/camera-analysis.test.ts"]} -->
+<!-- feature: {"id":"role-data-flow","title":"역할별 웹 진입·공통 접수 데이터 연결","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/features/prototype/data-service.ts","apps/dashboard/src/features/prototype/useIntake.ts","apps/dashboard/test/role-data-flow.test.ts","apps/dashboard/test/browser-role-flow.mjs","apps/dashboard/src/features/prototype/service.ts","apps/dashboard/src/features/prototype/mock-service.ts","apps/dashboard/test/data-service.test.ts","apps/dashboard/test/browser-service-flow.mjs"]} -->
 
 # 역할별 웹 진입·공통 접수 데이터 연결
 
@@ -12,7 +12,7 @@
 
 우체부 앱에서 답장을 제출한 건의 배지는 검수 중·발송 대기 모두 ‘답장 완료’로 통일한다. 작성 중·수정 요청·반려는 구분하며 직원 검수 화면과 실제 처리 상태는 유지한다.
 
-우체부의 ‘편지 확인·선택’ 모달에서는 해당 계정이 선택 가능한 편지의 원문 텍스트·원본 사진을 선택 전에 확인할 수 있다. 기존 문서 뷰어를 재사용하며 답장 등록은 선택 후에만 제공한다. 다른 계정 전용 편지·선택 제외·다른 우체부가 선택한 편지에는 미리보기를 제공하지 않는다.
+우체부의 **P-02 편지 상세 · 사본** 전체 화면에서는 해당 계정이 선택 가능한 편지의 원문 텍스트·사본 사진을 선택 전에 `텍스트` / `사본` 탭으로 확인할 수 있다. 답장 촬영·전송은 `내 답장함에 담기`로 선택한 뒤에만 제공한다. 다른 계정 전용 편지·선택 제외·다른 우체부가 선택한 편지에는 미리보기를 제공하지 않는다.
 
 회의에서 전문 상담가 답장·외부 기관 연계를 확정하면 고위험 분류를 유지하며 선택 가능한 상태로 넘긴다. 과거 대응 완료로 저장된 건도 최근 종료 회의에서 해당 결정을 확인한 경우 고위험 답장 가능 계정에 표시한다. 진행 중 회의·기존 선택자는 이 호환 처리에서 제외한다.
 
@@ -24,7 +24,7 @@
 
 기존 서버가 SPA를 제공하는 `/dashboard` 범위를 유지해 백엔드 수정 없이 경로를 분리했습니다. 짧은 별칭은 Vite 개발 서버에서만 제공합니다. 운영에서도 `/upload`, `/postman`을 쓰려면 별도 호스팅 경로 설정이 필요하며 이번에 배포하지 않습니다. 이전 `#/volunteer/home`, `#/postman/home`, 직원 업무/상세 해시는 계속 열립니다. 역할 전환·뒤로/앞으로 이동을 처리하고 시연 도구의 새 탭 링크로 세 화면을 함께 열 수 있습니다.
 
-봉사자·우체부는 기존 세로형 모바일 UI, 페이지 묶기·미리보기·초안·파일 선택·합성 이미지·작성 가이드를 사용합니다. 주요 버튼과 모바일 입력은 48px 높이로 표시합니다. 공통 `PageEditor`는 파일 입력을 `EditablePage[]`로 변환하고 `PrototypePageEditor`가 기존 `Page[]`와 호환되게 연결하므로 향후 카메라 입력도 같은 페이지/업로드 서비스에 연결할 수 있습니다. 실제 카메라·앱 패키징·PWA는 추가하지 않습니다.
+봉사자(`/dashboard/upload/`, V-01~V-07)와 우체부(`/dashboard/postman/`, P-01~P-08)는 공통 모바일 앱웹 레이어(`100dvh`, `env(safe-area-inset-*)`, 최대 440px)와 공통 웹 내장 카메라 모듈([모바일 웹 내장 카메라 촬영](camera-capture.md))을 사용하며, 카메라 미지원 환경에서는 공통 `PageEditor` / `PrototypePageEditor` 파일 등록 Fallback을 제공합니다. 네이티브 앱 패키징·PWA는 추가하지 않습니다.
 
 ### 업로드와 불러오기
 
@@ -47,11 +47,11 @@
 
 `ongi.prototype.v1` localStorage와 `storage` 이벤트, `useSyncExternalStore`를 재사용합니다. 같은 출처(프로토콜·호스트·포트)의 동일 브라우저 프로필 탭에서만 공유됩니다. 예를 들어 `localhost`와 `127.0.0.1`은 서로 다릅니다. 서로 다른 기기·브라우저·프로필의 공통 DB가 아닙니다. 브라우저가 Web Locks를 지원하면 탭 간 명령을 직렬화합니다. 저장 한도/실패 안내도 유지합니다.
 
-| 대상                                 | 보관·갱신 방식                                                                   | 보장하지 않는 것                                                                                          |
-| ------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| 제출된 폴더·편지·답장·분석/검수 이력 | 공통 업무 키와 Repository를 서비스로 구독. 같은 출처/프로필의 탭에 반영          | 다른 기기/브라우저/프로필 공유, 실제 서버 동시성·권한                                                     |
-| 미제출 답장 초안                     | `ongi.prototype.reply-drafts`를 `useStoredState`로 읽고 해당 탭의 초안 맵을 저장 | `storage` 이벤트 구독·Web Locks·자동 병합. 두 탭 동시 편집 시 다른 초안을 덮을 수 있으므로 한 탭에서 편집 |
-| 봉사자 미전송 초안                   | `ongi.prototype.volunteer-draft`에 보관                                          | 제출 데이터와 동일한 동기화·읽기 오류 보호. 초안도 한 탭 편집 권장                                        |
+| 대상                                 | 보관·갱신 방식                                                                                           | 보장하지 않는 것                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 제출된 폴더·편지·답장·분석/검수 이력 | 공통 업무 키와 Repository를 서비스로 구독. 같은 출처/프로필의 탭에 반영                                  | 다른 기기/브라우저/프로필 공유, 실제 서버 동시성·권한      |
+| 미제출 답장 초안                     | `ongi-postman-draft-v1` 암호화 IndexedDB(Web Crypto AES-GCM, Mock/API 공통, 제출 시 삭제) + Mock 초안 맵 | 다중 탭 동시 편집 병합·기기 간 동기화. 한 탭에서 편집 권장 |
+| 봉사자 미전송 초안                   | `ongi-volunteer-draft-v1` 암호화 IndexedDB(Web Crypto AES-GCM, Mock/API 공통, 제출 시 삭제) + Mock 초안  | 다중 탭 동시 편집 병합·기기 간 동기화. 한 탭에서 편집 권장 |
 
 Web Locks가 없는 브라우저는 한 탭 시연만 지원합니다. 공통 업무 키의 읽기/JSON/마이그레이션/저장 오류는 [저장소 복구](letter-prototype.md#저장-데이터-보존과-복구)로 차단하지만 별도 초안 키에 같은 보호를 적용한 것은 아닙니다. 다중 기기 공유와 원자적 선택 잠금은 실제 백엔드·공통 DB 연결 후 검증해야 합니다.
 
@@ -61,7 +61,7 @@ Web Locks가 없는 브라우저는 한 탭 시연만 지원합니다. 공통 �
 
 ## 아직 안 되는 것
 
-실제 인증·공통 DB·외부 파일 저장·다른 기기 동기화·OCR·AI·RAG·실제 알림/발송은 없습니다. 모든 분석은 업로드 파일 내용을 읽지 않는 합성 결과입니다. 실제 파일·개인정보를 브라우저 영구 저장소에 넣으면 안 됩니다. 최종 Figma 디자인·카메라 원근 보정/실물 기기 튜닝·앱/PWA·배포는 후속입니다.
+실제 인증·공통 DB·외부 파일 저장·다른 기기 동기화·OCR·AI·RAG·실제 알림/발송은 없습니다. 모든 분석은 업로드 파일 내용을 읽지 않는 합성 결과입니다. 실제 파일·개인정보를 브라우저 영구 저장소에 넣으면 안 됩니다. 최종 직원 PC Figma 디자인 마무리·실물 기기 조명별 카메라 임계값 미세 조정·네이티브 앱/PWA·실운영 배포는 후속입니다.
 
 ## 관련 코드·API
 
@@ -79,15 +79,15 @@ Web Locks가 없는 브라우저는 한 탭 시연만 지원합니다. 공통 �
 
 ### 서비스 경계와 교체 절차
 
-| 영역        | 서비스 계약                                                                        | 현재 구현                                                                                |
-| ----------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 공통 조회   | `getSnapshot`, `subscribe`, `getNewIntake`, 기존 폴더/상세/접수 조회               | 기존 공통 snapshot과 순수 조회 함수를 유지. 조회로 업무 데이터/분석 작업을 생성하지 않음 |
-| 직원 분류   | `classify`, `updateHeld`, `resumeReview`, `requestDetailedReview`                  | 기존 명령 검증·보류 차단·사본 확인·버전 검증 재사용                                      |
-| 회의        | `startMeeting`, `saveMeetingDecision`, `finishMeeting`                             | 기존 안건·담당자·재논의·일반 전환 유지                                                   |
-| 우체부·답장 | `requestLetter`, `releaseLetter`, `submitReply`, `reviewReply`                     | 일반 즉시 선택·잠금, 수정본·피드백, 반려 후 선택 해제 유지                               |
-| 처리        | `processing.getStatus/subscribeStatus/getError/subscribeErrors/start/resume/retry` | 기존 Mock 처리·이벤트 어댑터로 위임. 조회·재연결을 분석 실행으로 해석하지 않음           |
-| 복구        | `recovery.getError/getWarning/refresh`                                             | 이전 오류 보호 유지. 정상 값 재읽기 전 업무 저장 차단                                    |
-| 시연 전용   | `demo.importLetters/importReplies/advanceTime/reset`                               | 명시적 합성 생성·시간·초기화. 운영 서버의 초기화/AI 실행 API로 매핑하면 안 됨            |
+| 영역        | 서비스 계약                                                                        | 현재 구현                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 공통 조회   | `getSnapshot`, `subscribe`, `getNewIntake`, 기존 폴더/상세/접수 조회               | 기존 공통 snapshot과 순수 조회 함수를 유지. 조회로 업무 데이터/분석 작업을 생성하지 않음              |
+| 직원 분류   | `classify`, `updateHeld`, `resumeReview`, `requestDetailedReview`                  | 기존 명령 검증·보류 차단·사본 확인·버전 검증 재사용                                                   |
+| 회의        | `startMeeting`, `saveMeetingDecision`, `finishMeeting`                             | 기존 안건·담당자·재논의·일반 전환 유지                                                                |
+| 우체부·답장 | `requestLetter`, `openLetter`, `releaseLetter`, `submitReply`, `reviewReply`       | 일반 즉시 선택·잠금, `lastOpenedAt` 기록·14일 미열람 자동 포기, 수정본·피드백, 반려 후 선택 해제 유지 |
+| 처리        | `processing.getStatus/subscribeStatus/getError/subscribeErrors/start/resume/retry` | 기존 Mock 처리·이벤트 어댑터로 위임. 조회·재연결을 분석 실행으로 해석하지 않음                        |
+| 복구        | `recovery.getError/getWarning/refresh`                                             | 이전 오류 보호 유지. 정상 값 재읽기 전 업무 저장 차단                                                 |
+| 시연 전용   | `demo.importLetters/importReplies/advanceTime/reset`                               | 명시적 합성 생성·시간·초기화. 운영 서버의 초기화/AI 실행 API로 매핑하면 안 됨                         |
 
 실 API 어댑터는 `getSnapshot`에 안정적인 캐시 객체를 반환하고, 응답·이벤트·충돌 후 캐시를 갱신하여 `subscribe`를 알립니다. 화면에서 부르는 순수 필터·폴더 통계는 이 캐시를 조회합니다. 서버가 전체 `DemoState`를 한 번에 반환해야 한다는 계약이 아닙니다. 초기 조회·페이지 나눔·인증 만료·오프라인·재연결 계약은 통합 전 협의가 필요합니다. 현재 저장소 복구 화면은 Mock 전용이며 운영 네트워크/인증 안내로 확정하지 않습니다. 실 API 어댑터에서 시연 전용 동작은 지원 불가로 거절하고 실제 서버에 전송하지 않아야 합니다.
 
@@ -140,7 +140,7 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - 도메인·API 의존성이 없는 공통 카메라 모듈(`apps/dashboard/src/shared/camera/`: `CameraCaptureFlow`, `useCameraCaptureFlow`, `CameraViewfinder`, `useCameraStream`, `frameAnalysis`)을 분리해 봉사자(`/dashboard/upload/`)의 **고민 편지 촬영하기**와 우체부(`/dashboard/postman/`)의 **답장 촬영하기**에서 동일하게 재사용합니다.
 - 촬영 버튼 클릭 → 풀스크린 웹 뷰파인더(`getUserMedia`) → 실시간 가장자리·선명도·조도·손떨림 검사 → 셔터 촬영 후 **다음 장이 있나요?** 확인 시트(이어 찍기 / 다시 찍기 / 묶어서 저장) → `onSave(photos)` 콜백 저장 순서로 동작합니다.
 - 촬영 사본은 브라우저 메모리 JPEG DataURL로만 다루어 기기 앨범에 저장하지 않으며, 카메라 권한 거부·미지원·HTTP 환경에서는 **파일로 등록하기** Fallback으로 기존 `PrototypePageEditor`를 사용할 수 있습니다.
-- **아직 안 되는 것**: 원근 보정 크롭, 실제 iOS/Android 실물 기기 조명별 임계값 현장 튜닝은 후속 작업입니다.
+- **아직 안 되는 것**: 실제 iOS/Android 실물 기기 조명별 임계값 현장 미세 조정은 후속 작업입니다(`scanic` 원근 보정 크롭은 2026-11-22 반영 완료). 상세 내용은 [모바일 웹 내장 카메라 촬영](camera-capture.md)과 [우체부 모바일 앱 (P-01~P-08)](postman-mobile.md)을 참고하세요.
 - **검증**: `node --import tsx --test apps/dashboard/test/camera-analysis.test.ts`로 합성 프레임 선명도·가장자리·조도·움직임 판별 6개 테스트를 확인했습니다.
 
 # 모바일 업로드 간소화
