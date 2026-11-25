@@ -1,4 +1,4 @@
-<!-- feature: {"id":"staff-workflows","title":"직원 분류·답장 검수 업무 분리","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/app/StaffNavigation.tsx","apps/dashboard/test/workflow-views.test.ts"]} -->
+<!-- feature: {"id":"staff-workflows","title":"직원 분류·답장 검수 업무 분리","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/app/StaffNavigation.tsx","apps/dashboard/src/features/meetings/MeetingsPage.tsx","apps/dashboard/src/features/meetings/agenda.ts","apps/dashboard/test/meeting-agenda.test.ts","apps/dashboard/test/workflow-views.test.ts"]} -->
 
 # 직원 분류·답장 검수 업무 분리
 
@@ -9,6 +9,8 @@
 ## 현재 가능한 것
 
 접수 현황은 봉사자 업로드 묶음별 폴더가 기본이며 폴더 내부 편지 → 상세로 이동합니다. 검토 대기·분류 보류·우체부 전달은 모든 폴더의 상태별 편지를 계속 통합 조회합니다. 답장 업무와 고위험군 회의는 분리된 기존 구조를 유지합니다. [폴더 집계와 이동](incoming-letters.md)을 참고하세요.
+
+회의 안건 목록 W-06(#925:2047)은 Figma의 240px 사이드바, 제목·설명, 다음 안건/결정 완료 탭, 인덱스·고위험 확정·근거/메모·논의 차수 표를 적용했습니다. 재논의 안건은 빨간 배지와 행 강조로 표시하고 목록 조회만 재논의 우선·접수일 오래된 순으로 정렬합니다. 검색·논의 차수 필터는 접어서 제공합니다. 주소 데이터가 없는 현재 계약에서는 실제 편지 ID와 폴더 ID를 사용하고, 확정 날짜·담당자 기록이 없으면 확인 필요로 표시합니다. 행을 열면 편지와 이력을 읽기 전용으로 살펴봅니다. 회의 시작 시의 스냅샷 순서, 편지별 임시 저장, 전체 결과 확정 명령은 그대로입니다. [W-06 변경 기록](../changes/2026-11-26-figma-meeting-list.md)을 참고하세요.
 
 | 업무 영역           | 하위 메뉴                                                                | 대상과 직원 판단                                                     |
 | ------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -36,11 +38,12 @@
 
 ## 아직 안 되는 것
 
-실제 직원 인증·서버 저장/권한·OCR·AI·운영 DB·발송·네트워크 실시간 API는 연결하지 않았습니다. Figma 최종 스타일 적용은 후속입니다. 브라우저의 합성 데이터 상태이며 운영 서비스의 보안을 대신하지 않습니다.
+기본 Mock 모드에는 실제 직원 인증·서버 저장/권한·OCR·AI·운영 DB·발송·네트워크 실시간 API가 연결되지 않았습니다. W-06 목록에는 Figma 스타일을 적용했지만 Figma의 편지별 즉시 회의 결과 저장은 적용하지 않았습니다. 브라우저의 합성 데이터 상태이며 운영 서비스의 보안을 대신하지 않습니다.
 
 ## 관련 코드·API
 
 - `app/StaffNavigation.tsx`: 두 업무 메뉴와 회의, 독립 데이터 집계에 따른 배지.
+- `features/meetings/MeetingsPage.tsx`, `agenda.ts`: W-06 목록·조회와 기존 회의 진행·임시 저장·전체 확정.
 - `features/incoming-letters/mailboxes.ts`: 원 편지 조회·직원 분류/전달 표시·업무 통계. `IncomingLettersPage.tsx`는 기존 상세와 일괄 분류를 유지합니다.
 - `features/reply-review/mailboxes.ts`: 제출된 답장 조회·네 작업함·버전별 피드백·업무 통계. `ReplyReviewPage.tsx`는 기존 사본 비교와 직원 검수 명령을 재사용합니다.
 - `shared/ui/AdvancedFilters.tsx`, `AnalysisOverview.tsx`: 접는 필터·한 개의 분석 요약 표시. 버튼·카드·모달·문서 뷰어·디자인 토큰을 재사용합니다.
@@ -60,4 +63,4 @@
 
 ## 다음 작업
 
-분리된 두 업무 구조에 Figma 컴포넌트/스타일을 적용합니다. 실제 연동은 직원 인증·업무 계약을 확정한 뒤 기존 저장소/처리 상태 어댑터로 연결합니다.
+W-06-1~W-06-3의 편지별 즉시 결과 저장 방식은 기존 회의 스냅샷·전체 확정 정책과 함께 협의해야 합니다. 실제 연동은 직원 인증·업무 계약을 확정한 뒤 기존 저장소/처리 상태 어댑터로 연결합니다.

@@ -83,12 +83,20 @@ export function EvidenceText({
   text,
   evidence = [],
   positions,
+  numberedEvidence = false,
+  analysisNotes = [],
+  evidenceNotes = {},
 }: {
   text: string;
   evidence?: string[];
   positions?: EvidencePosition[];
+  numberedEvidence?: boolean;
+  analysisNotes?: string[];
+  evidenceNotes?: Record<string, string>;
 }) {
   const ranges = evidenceRanges(text, evidence, positions);
+  const firstHighlightedAt =
+    numberedEvidence && analysisNotes.length > 0 ? ranges[0]?.start : undefined;
   let offset = 0;
   return (
     <article className="paper">
@@ -111,14 +119,53 @@ export function EvidenceText({
             to = Math.min(end, range.end);
           parts.push(text.slice(cursor, from));
           parts.push(
-            <mark className="evidence-highlight" key={from}>
+            <mark
+              className="evidence-highlight"
+              key={from}
+              data-evidence-number={
+                numberedEvidence && from === range.start
+                  ? (() => {
+                      const quote = text.slice(range.start, range.end);
+                      const number = evidence.findIndex(
+                        (item) => item === quote,
+                      );
+                      return number >= 0 ? `근거 ${number + 1}` : undefined;
+                    })()
+                  : undefined
+              }
+            >
               {text.slice(from, to)}
             </mark>,
           );
           cursor = to;
         }
         parts.push(text.slice(cursor, end));
-        return <p key={index}>{parts}</p>;
+        const linkedNotes = ranges
+          .filter((range) => range.start >= start && range.start < end)
+          .map((range) => evidenceNotes[text.slice(range.start, range.end)])
+          .filter((note): note is string => !!note);
+        return (
+          <div className="paper-line" key={index}>
+            <p>{parts}</p>
+            {firstHighlightedAt !== undefined &&
+              firstHighlightedAt >= start &&
+              firstHighlightedAt < end && (
+                <div className="document-analysis-note">
+                  <strong>AI 분석</strong>
+                  <span>{analysisNotes.join(" · ")}</span>
+                </div>
+              )}
+            {linkedNotes.map((note, noteIndex) => (
+              <div
+                className="document-analysis-note"
+                key={`${index}:${noteIndex}`}
+              >
+                <strong>AI 분석</strong>
+                <span>{note}</span>
+              </div>
+            ))}
+          </div>
+        );
       })}
     </article>
   );

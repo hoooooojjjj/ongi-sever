@@ -24,7 +24,7 @@ const renderer = new Renderer();
 renderer.html = (token) => escape(token.text);
 for (const file of files) {
   let body = readFileSync(resolve(root, "docs", file), "utf8").replace(
-    /^<!-- feature: [^\n]+ -->\n/,
+    /^<!-- feature: [^\r\n]+ -->\r?\n/,
     "",
   );
   let html = await marked.parse(body, { renderer });

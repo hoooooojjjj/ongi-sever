@@ -5,8 +5,10 @@ import { isLetterUrgent, isLetterDiscarded, summarizeFolder } from "./folders";
 import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { Modal, Button, TaskFeedback } from "../../shared/ui/Primitives";
-import chevronDownIcon from "../../assets/icons/chevron-down.svg";
+import chevronDownIcon from "../../assets/icons/figma-down.svg";
 import checkIcon from "../../assets/icons/check-icon.svg";
+import figmaTrashIcon from "../../assets/icons/figma-w03-trash.svg";
+import figmaCheckIcon from "../../assets/icons/figma-w03-check.svg";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
@@ -28,14 +30,14 @@ function formatDeadlineChip(
   daysLeft: number | null,
   reviewDueAt: number | null,
 ): string {
-  if (daysLeft === null || !reviewDueAt) return "일반 편지 검수 안내";
+  if (daysLeft === null || !reviewDueAt) return "검토 기한 미정";
   const d = new Date(reviewDueAt);
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
   const day = WEEKDAYS[d.getDay()];
   const hh = String(d.getHours()).padStart(2, "0");
   const min = String(d.getMinutes()).padStart(2, "0");
-  return `일반 편지 자동 등록 D-${daysLeft} · ${mm}.${dd}(${day}) ${hh}:${min}`;
+  return `일반 편지 검토 기한 D-${daysLeft} · ${mm}.${dd}(${day}) ${hh}:${min}`;
 }
 
 export function FolderLettersList({
@@ -85,9 +87,9 @@ export function FolderLettersList({
     discard: discardLetters.length,
   };
 
-  const [tab, setTab] = useState<"all" | "urgent" | "normal" | "discard">(
-    "all",
-  );
+  const [tab, setTab] = useState<
+    "all" | "urgent" | "normal" | "discard" | "complete"
+  >("all");
   const [sort, setSort] = useState<"urgent" | "recent" | "code">("urgent");
   const [selected, setSelected] = useState<string[]>([]);
 
@@ -109,6 +111,8 @@ export function FolderLettersList({
     if (tab === "urgent") result = urgentLetters;
     else if (tab === "normal") result = normalLetters;
     else if (tab === "discard") result = discardLetters;
+    else if (tab === "complete")
+      result = letters.filter((l) => !!l.decision && l.status !== "held");
 
     return [...result].sort((a, b) => {
       if (sort === "urgent") {
@@ -277,7 +281,10 @@ export function FolderLettersList({
             {formatReceivedAt(folder.receivedAt)}
           </span>
           <div className="folder-header-spacer" />
-          <span className="chip-yellow-deadline">
+          <span
+            className="chip-yellow-deadline"
+            title="검토 기한 안내이며 자동 공개를 의미하지 않습니다"
+          >
             {formatDeadlineChip(
               folderSummary.daysLeft,
               folderSummary.reviewDueAt,
@@ -337,7 +344,20 @@ export function FolderLettersList({
               setSelected([]);
             }}
           >
-            AI 자동 폐기 {counts.discard}
+            <img src={figmaTrashIcon} alt="" /> 폐기·미충족 {counts.discard}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "complete"}
+            className={`folder-pill-tab ${tab === "complete" ? "active" : ""}`}
+            onClick={() => {
+              setTab("complete");
+              setSelected([]);
+            }}
+          >
+            <img src={figmaCheckIcon} alt="" /> 처리 완료{" "}
+            {folderSummary.classified}
           </button>
         </div>
 
@@ -418,10 +438,9 @@ export function FolderLettersList({
                   </button>
                 )}
               </th>
-              <th className="th-code">코드</th>
+              <th className="th-code">인덱스</th>
               <th className="th-category">카테고리</th>
-              <th className="th-ai">AI 판단 · 신뢰도</th>
-              <th className="th-evidence">근거 요약</th>
+              <th className="th-ai">AI 판단</th>
               <th className="th-status">상태</th>
               <th className="th-classify">분류</th>
             </tr>
@@ -447,28 +466,6 @@ export function FolderLettersList({
               ]
                 .filter(Boolean)
                 .join(" ");
-
-              // AI 판단 · 신뢰도 수치
-              const confidenceVal = l.analysis.confidence;
-
-              // 근거 요약 텍스트
-              let evidenceSummary = "—";
-              if (isUnreadable) {
-                evidenceSummary = "OCR 인식 실패 (흐린 필체)";
-              } else if (
-                l.analysis.evidence &&
-                l.analysis.evidence.length > 0
-              ) {
-                const first = l.analysis.evidence[0];
-                evidenceSummary =
-                  l.analysis.evidence.length > 1
-                    ? `“${first}” 외 ${l.analysis.evidence.length - 1}`
-                    : `“${first}”`;
-              } else if (l.riskSignal && l.riskSignal !== "-") {
-                evidenceSummary = l.riskSignal;
-              } else if (l.text) {
-                evidenceSummary = l.text.split("\n")[0] || "—";
-              }
 
               return (
                 <tr
@@ -503,9 +500,10 @@ export function FolderLettersList({
                     )}
                   </td>
 
-                  {/* 2. 코드 */}
+                  {/* 주소가 제공되지 않는 현재 계약에서는 실제 편지 코드를 인덱스로 사용한다. */}
                   <td className="td-code">
-                    <strong>#{shortCode(l.id)}</strong>
+                    <strong>편지 #{shortCode(l.id)}</strong>
+                    <small>{l.id}</small>
                   </td>
 
                   {/* 3. 카테고리 */}
@@ -523,13 +521,10 @@ export function FolderLettersList({
                     )}
                   </td>
 
-                  {/* 4. AI 판단 · 신뢰도 */}
+                  {/* AI 판단 */}
                   <td className="td-ai">
                     {isRisk ? (
-                      <span className="chip-ai-risk">
-                        ● 고위험 의심
-                        {confidenceVal != null ? ` ${confidenceVal}%` : ""}
-                      </span>
+                      <span className="chip-ai-risk">● 고위험 의심</span>
                     ) : isUnreadable ? (
                       <span className="chip-ai-dashed">
                         판독 불가 · 직접 확인
@@ -549,12 +544,7 @@ export function FolderLettersList({
                     )}
                   </td>
 
-                  {/* 5. 근거 요약 */}
-                  <td className="td-evidence" title={evidenceSummary}>
-                    <span className="evidence-text">{evidenceSummary}</span>
-                  </td>
-
-                  {/* 6. 상태 */}
+                  {/* 상태 */}
                   <td className="td-status">
                     {l.decision === "normal" ? (
                       <span className="chip-status-confirmed">
@@ -564,11 +554,20 @@ export function FolderLettersList({
                       <span className="chip-status-meeting">고위험군</span>
                     ) : l.decision === "discard" || l.status === "discarded" ? (
                       <span className="chip-status-discarded">폐기됨</span>
+                    ) : ["pending", "processing"].includes(
+                        l.processing.aiStatus,
+                      ) ||
+                      ["pending", "processing"].includes(
+                        l.processing.ocrStatus,
+                      ) ? (
+                      <span className="text-status-deadline">AI 분석 중</span>
                     ) : isUrgent ? (
                       <span className="chip-status-need-review">검토 필요</span>
                     ) : (
                       <span className="text-status-deadline">
-                        자동 등록 D-{folderSummary.daysLeft ?? 6}
+                        {folderSummary.daysLeft === null
+                          ? "검토 필요"
+                          : `검토 기한 D-${folderSummary.daysLeft}`}
                       </span>
                     )}
                   </td>

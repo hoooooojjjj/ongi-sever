@@ -59,6 +59,11 @@ import {
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
 import { FolderLettersList } from "./FolderLettersList";
 import { LetterReviewDetail } from "./LetterReviewDetail";
+import alertIcon from "../../assets/icons/figma-alert.svg";
+import mailIcon from "../../assets/icons/figma-mail.svg";
+import trashIcon from "../../assets/icons/figma-trash.svg";
+import clipIcon from "../../assets/icons/figma-clip.svg";
+import checkIcon from "../../assets/icons/figma-tab-check.svg";
 export function IncomingLettersPage({
   folderId,
   letterId,
@@ -92,6 +97,7 @@ export function IncomingLettersPage({
   const [bulkIds, setBulkIds] = useState<string[]>([]);
   const [folderNavigation, setFolderNavigation] = useState<string[]>([]);
   const [showDiscardLog, setShowDiscardLog] = useState(false);
+  const [folderTab, setFolderTab] = useState<"needs" | "complete">("needs");
   const [bulkProofs, setBulkProofs] = useState<
     Record<string, ReviewConfirmation>
   >({});
@@ -148,6 +154,10 @@ export function IncomingLettersPage({
     tab,
     sort,
   });
+  const needsFolders = folders.filter((item) => item.classified < item.total);
+  const completedFolders = folders.filter(
+    (item) => item.total > 0 && item.classified === item.total,
+  );
   const kpi = calculateIntakeKPIs(state.letters);
   const regions = Array.from(
     new Set(state.folders.map((f) => f.region)),
@@ -238,6 +248,15 @@ export function IncomingLettersPage({
       <LetterReviewDetail
         key={l.id}
         letter={l}
+        scopeFolderId={folderId}
+        reviewOnly={mailbox === "review"}
+        onNextProcessed={(nextId) => {
+          const target = data
+            .getSnapshot()
+            .letters.find((item) => item.id === nextId);
+          if (target)
+            navigate(mailboxPath(mailbox, target.folderId, target.id));
+        }}
         next={(offset) => {
           const index = navigation.findIndex((x) => x.id === l.id);
           const next = navigation[index + offset];
@@ -248,6 +267,8 @@ export function IncomingLettersPage({
           navigation.findIndex((x) => x.id === l.id) >= 0 &&
           navigation.findIndex((x) => x.id === l.id) < navigation.length - 1
         }
+        position={navigation.findIndex((x) => x.id === l.id) + 1}
+        total={navigation.length}
         onBack={() => {
           if (mailbox === "review")
             setReviewMode(canQuickLetter(l) ? "quick" : "detailed");
@@ -333,7 +354,7 @@ export function IncomingLettersPage({
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
-              <option value="deadline">자동 등록 임박 순</option>
+              <option value="deadline">검토 기한 임박 순</option>
               <option value="urgent">우선 검토 많은 순</option>
               <option value="recent">최신 접수 순</option>
             </select>
@@ -431,9 +452,11 @@ export function IncomingLettersPage({
       )}
       {!folder && mailbox === "all" ? (
         <div className="intake-kpi-grid" aria-label="고민 편지 현황 요약">
-          {/* 1. 우선 검토 카드 (노란색 강조) */}
+          {/* 미분류 우선 검토 현황 */}
           <div className="intake-kpi-card intake-kpi-card-urgent">
-            <div className="kpi-label">우선 검토</div>
+            <div className="kpi-label">
+              <img src={alertIcon} alt="" /> 우선 검토
+            </div>
             <div className="kpi-value">{kpi.urgent.total}통</div>
             <div className="kpi-desc">
               고위험 의심 {kpi.urgent.riskCount} · 판독 불가{" "}
@@ -443,27 +466,21 @@ export function IncomingLettersPage({
 
           {/* 2. 일반 편지 카드 */}
           <div className="intake-kpi-card">
-            <div className="kpi-label">일반 편지</div>
+            <div className="kpi-label">
+              <img src={mailIcon} alt="" /> 일반 추천 · 검토 대기
+            </div>
             <div className="kpi-value">{kpi.normal.total}통</div>
-            <div className="kpi-desc">7일 미검수 시 자동 등록</div>
           </div>
-
-          {/* 3. 회의 안건 카드 */}
           <div className="intake-kpi-card">
-            <div className="kpi-label">회의 안건</div>
-            <div className="kpi-value">{kpi.meeting.total}통</div>
-            <div className="kpi-desc">논의 전</div>
-          </div>
-
-          {/* 4. AI 자동 폐기 카드 */}
-          <div className="intake-kpi-card">
-            <div className="kpi-label">AI 자동 폐기</div>
+            <div className="kpi-label">
+              <img src={trashIcon} alt="" /> 폐기·미충족 판정
+            </div>
             <div className="kpi-value">{kpi.discard.total}통</div>
             <button
               type="button"
               className="kpi-link-btn"
               onClick={() => setShowDiscardLog(true)}
-              aria-label="AI 자동 폐기 기록 보기"
+              aria-label="폐기·미충족 판정 기록 보기"
             >
               기록 보기
             </button>
@@ -494,6 +511,40 @@ export function IncomingLettersPage({
             { id: "letters", label: "편지 목록" },
           ]}
         />
+      )}
+      {!folder && mailbox === "all" && (
+        <div className="intake-list-heading">
+          <div
+            className="design-list-tabs"
+            role="tablist"
+            aria-label="폴더 분류 상태"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={folderTab === "needs"}
+              className={folderTab === "needs" ? "active" : ""}
+              onClick={() => setFolderTab("needs")}
+            >
+              <img src={clipIcon} alt="" /> 분류 필요 폴더 {needsFolders.length}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={folderTab === "complete"}
+              className={folderTab === "complete" ? "active" : ""}
+              onClick={() => setFolderTab("complete")}
+            >
+              <img src={checkIcon} alt="" /> 분류 완료 폴더{" "}
+              {completedFolders.length}
+            </button>
+          </div>
+          <h2>
+            {folderTab === "needs"
+              ? `분류가 필요한 폴더 ${needsFolders.length}개`
+              : `분류가 완료된 폴더 ${completedFolders.length}개`}
+          </h2>
+        </div>
       )}
       {(showLetters || folder || mailbox !== "all") && (
         <div className="toolbar">
@@ -798,21 +849,19 @@ export function IncomingLettersPage({
         </>
       ) : (
         <IntakeFoldersTable
-          folders={folders}
-          now={state.now}
+          folders={folderTab === "needs" ? needsFolders : completedFolders}
           onOpen={(id) => navigate(mailboxPath(mailbox, id))}
         />
       )}
       {showDiscardLog && (
         <Modal
-          title="AI 답장 미충족 자동 폐기 기록 (읽기 전용)"
+          title="폐기·미충족 판정 기록 (읽기 전용)"
           onClose={() => setShowDiscardLog(false)}
         >
           <div className="discard-log-wrap">
             <p className="notice">
-              AI 사전 분석 결과 고민 내용 부재 또는 답장 작성 기준에 미충족하여
-              자동 폐기된 편지 기록입니다. 직원의 복원 기능은 제공되지 않으며
-              읽기 전용 로그로 보존됩니다.
+              직원 폐기 결정과 AI의 답장 미충족 판정을 함께 보여줍니다. AI
+              판정만으로 폐기가 확정되지는 않습니다.
             </p>
             <div className="table-wrap">
               <table className="workflow-table">

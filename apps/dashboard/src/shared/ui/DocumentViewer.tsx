@@ -15,6 +15,11 @@ export function DocumentViewer({
   initialTab,
   showEvidenceList = true,
   evidencePositions,
+  numberedEvidence = false,
+  analysisNotes = [],
+  evidenceNotes = {},
+  textFirst = false,
+  originalAsAction = false,
 }: {
   pages: Page[];
   text: string;
@@ -30,6 +35,11 @@ export function DocumentViewer({
   initialTab?: "image" | "text";
   showEvidenceList?: boolean;
   evidencePositions?: EvidencePosition[];
+  numberedEvidence?: boolean;
+  analysisNotes?: string[];
+  evidenceNotes?: Record<string, string>;
+  textFirst?: boolean;
+  originalAsAction?: boolean;
 }) {
   const [tab, setTab] = useState<ViewerTab>(
     initialTab ?? (pages.some((p) => p.src) ? "image" : "text"),
@@ -46,39 +56,76 @@ export function DocumentViewer({
   }, [documentKey]);
   const active = tab === "original" && original ? original.pages : pages;
   const index = Math.min(page, active.length - 1);
+  const showingOriginal = tab === "original" || tab === "original-text";
   return (
     <div className="document-viewer">
-      <Tabs
-        value={tab}
-        onChange={(v) => {
-          setTab(v as ViewerTab);
-          setPage(0);
-        }}
-        items={[
-          { id: "image", label: title },
-          ...(original
-            ? [
-                { id: "original", label: "원 고민 편지" },
-                { id: "original-text", label: "원 고민 텍스트" },
-              ]
-            : []),
-          ...(!unreadable ? [{ id: "text", label: "텍스트" }] : []),
-        ]}
-      />
+      <div className="document-viewer-header">
+        <Tabs
+          value={tab}
+          onChange={(v) => {
+            setTab(v as ViewerTab);
+            setPage(0);
+          }}
+          items={
+            originalAsAction && original && showingOriginal
+              ? [
+                  { id: "original", label: "원 고민 편지" },
+                  { id: "original-text", label: "원 고민 텍스트" },
+                ]
+              : [
+                  ...(textFirst && !unreadable
+                    ? [{ id: "text", label: "텍스트" }]
+                    : []),
+                  { id: "image", label: title },
+                  ...(original && !originalAsAction
+                    ? [
+                        { id: "original", label: "원 고민 편지" },
+                        { id: "original-text", label: "원 고민 텍스트" },
+                      ]
+                    : []),
+                  ...(!textFirst && !unreadable
+                    ? [{ id: "text", label: "텍스트" }]
+                    : []),
+                ]
+          }
+        />
+        {originalAsAction && original && (
+          <Button
+            className="viewer-original-action"
+            onClick={() => {
+              setTab(
+                showingOriginal ? (unreadable ? "image" : "text") : "original",
+              );
+              setPage(0);
+            }}
+          >
+            {showingOriginal ? "답장으로 돌아가기" : "원 고민 편지 보기"}
+          </Button>
+        )}
+      </div>
       {unreadable && (
+        <span className="document-ocr-disabled">텍스트 (OCR) · 인식 실패</span>
+      )}
+      {unreadable && !text && (
         <p className="notice">
-          판독 불가 · 가상 OCR 텍스트를 사용할 수 없어요. 사본을 직접 확인해
-          주세요.
+          판독 불가 · OCR 텍스트를 사용할 수 없어요. 사본을 직접 확인해 주세요.
         </p>
       )}
       {tab === "text" || tab === "original-text" ? (
-        <EvidenceText
-          positions={
-            tab === "original-text" ? original?.positions : evidencePositions
-          }
-          text={tab === "original-text" ? (original?.text ?? "") : text}
-          evidence={tab === "original-text" ? original?.evidence : evidence}
-        />
+        <div className="document-text-content">
+          <EvidenceText
+            positions={
+              tab === "original-text" ? original?.positions : evidencePositions
+            }
+            text={tab === "original-text" ? (original?.text ?? "") : text}
+            evidence={tab === "original-text" ? original?.evidence : evidence}
+            numberedEvidence={
+              numberedEvidence && (tab === "text" || tab === "original-text")
+            }
+            analysisNotes={tab === "text" ? analysisNotes : []}
+            evidenceNotes={tab === "text" ? evidenceNotes : {}}
+          />
+        </div>
       ) : (
         <>
           <div className="row wrap viewer-tools">

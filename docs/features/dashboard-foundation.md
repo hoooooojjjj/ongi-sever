@@ -63,3 +63,7 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - 모바일 앱웹(`volunteer`, `postman`)에서는 상단 전역 성공 토스트(`TaskFeedback`의 `message`)를 숨겨 각 화면 전용 모달·뷰와 중복되지 않게 정리했습니다.
 - 우체부 P-07 답장 확인·보내기 전체 화면(`.postman-p07`, `.p07-grid`, `.p07-add-tile`, `.p07-delete-btn`), 장 탭 크게 보기 레이아웃, P-08 보내기 완료 화면(`.postman-p08`, 축하 애니메이션·요약 필) 스타일을 `styles.css`에 추가했습니다.
 - **검증**: `npm run typecheck`, `npm run build`, `npm run docs:coverage:strict`, `npm run format:check` 통과.
+
+## 2026-11-26 직원 목록 화면 1단계
+
+기존 240px 사이드바와 공통 색상·글꼴을 재사용해 W-02/03/07 목록에 Figma 개선안의 카드·탭·표 스타일을 적용했습니다. 브라우저 1440×900 및 390px 화면, 목록·상세 이동과 필터를 Mock 모드에서 확인했습니다. 상세·회의·실제 인증은 이 검증 범위에 포함하지 않습니다. Windows에서 로컬 개발 안내 생성기의 CRLF 기능 메타데이터 처리를 바로잡아 안내 링크 테스트가 통과합니다. 다음 작업은 나머지 직원 화면의 디자인 적용입니다.

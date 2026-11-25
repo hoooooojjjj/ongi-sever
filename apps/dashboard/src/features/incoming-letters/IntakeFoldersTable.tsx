@@ -1,5 +1,9 @@
 import { Empty } from "../../shared/ui/Primitives";
 import type { FolderSummary } from "./folders";
+const rightIcon = new URL(
+  "../../assets/icons/figma-w02-right.svg",
+  import.meta.url,
+).href;
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
@@ -22,21 +26,11 @@ export function formatFolderDisplayTitle(
   }
 }
 
-function formatMonthDay(ts: number | null): string {
-  if (!ts) return "";
-  const d = new Date(ts);
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  return `${month}.${day < 10 ? "0" + day : day}`;
-}
-
 export function IntakeFoldersTable({
   folders,
-  now: _now,
   onOpen,
 }: {
   folders: FolderSummary[];
-  now: string;
   onOpen: (id: string) => void;
 }) {
   return (
@@ -51,8 +45,7 @@ export function IntakeFoldersTable({
             <th className="col-letters">편지</th>
             <th className="col-urgent">우선 검토</th>
             <th className="col-normal">일반</th>
-            <th className="col-discard">자동 폐기</th>
-            <th className="col-deadline">자동 등록까지</th>
+            <th className="col-discard">폐기·미충족</th>
             <th className="col-status">상태</th>
             <th className="col-action" aria-label="이동"></th>
           </tr>
@@ -67,17 +60,12 @@ export function IntakeFoldersTable({
               discardCount,
               isNew,
               isAnalyzing,
-              isCompleted,
-              daysLeft,
-              reviewDueAt,
             } = summary;
 
             // 검수할 우선 검토 항목이 있는 미완료 폴더는 좌측 노란색 바 & 연노랑 배경 하이라이트
+            const isClassified = total > 0 && summary.classified === total;
             const isHighlightRow =
-              !isCompleted && !isAnalyzing && urgentCount > 0;
-            const isUrgentDeadline =
-              !isCompleted && daysLeft !== null && daysLeft <= 3;
-            const dueDateFormatted = formatMonthDay(reviewDueAt);
+              !isClassified && !isAnalyzing && urgentCount > 0;
             const displayTitle = formatFolderDisplayTitle(
               folder.collectedAt,
               folder.region,
@@ -88,9 +76,7 @@ export function IntakeFoldersTable({
                 key={folder.id}
                 className={`folder-row ${
                   isHighlightRow ? "folder-row-highlight" : ""
-                } ${isUrgentDeadline ? "folder-row-urgent" : ""} ${
-                  isCompleted ? "folder-row-completed" : ""
-                }`}
+                } ${isClassified ? "folder-row-completed" : ""}`}
                 onClick={() => onOpen(folder.id)}
                 role="button"
                 tabIndex={0}
@@ -154,45 +140,24 @@ export function IntakeFoldersTable({
                 {/* 4. 일반 (피그마: 분석 중이거나 등록 완료면 '—', 그 외 숫자) */}
                 <td className="col-normal">
                   <span className="cell-count">
-                    {isAnalyzing || (isCompleted && normalCount === 0)
+                    {isAnalyzing || (isClassified && normalCount === 0)
                       ? "—"
                       : normalCount}
                   </span>
                 </td>
 
-                {/* 5. 자동 폐기 (피그마: 분석 중이면 '—', 그 외 숫자) */}
+                {/* 기존 판정 집계에는 직원 폐기와 AI 미충족 추천이 함께 포함된다. */}
                 <td className="col-discard">
                   <span className="cell-count">
                     {isAnalyzing ? "—" : discardCount}
                   </span>
                 </td>
 
-                {/* 6. 자동 등록까지 */}
-                <td className="col-deadline">
-                  {isCompleted ? (
-                    <span className="dday-text dday-none">—</span>
-                  ) : daysLeft === 0 ? (
-                    <span className="dday-text dday-today">
-                      D-0 · 오늘 자동 등록
-                    </span>
-                  ) : daysLeft !== null && daysLeft <= 3 ? (
-                    <span className="dday-text dday-urgent">
-                      D-{daysLeft} · {dueDateFormatted}
-                    </span>
-                  ) : daysLeft !== null ? (
-                    <span className="dday-text dday-normal">
-                      D-{daysLeft} · {dueDateFormatted}
-                    </span>
-                  ) : (
-                    <span className="dday-text dday-none">—</span>
-                  )}
-                </td>
-
-                {/* 7. 상태 */}
+                {/* 상태 */}
                 <td className="col-status">
-                  {isCompleted ? (
+                  {isClassified ? (
                     <span className="status-chip status-completed">
-                      등록 완료
+                      분류 완료
                     </span>
                   ) : isAnalyzing ? (
                     <span className="status-chip status-analyzing">
@@ -200,33 +165,17 @@ export function IntakeFoldersTable({
                     </span>
                   ) : urgentCount > 0 ? (
                     <span className="status-chip status-reviewing">
-                      검수 중
+                      분류 필요
                     </span>
                   ) : (
-                    <span className="status-chip status-done">
-                      우선 검토 완료
-                    </span>
+                    <span className="status-chip status-done">분류 필요</span>
                   )}
                 </td>
 
                 {/* 8. 이동 화살표 */}
                 <td className="col-action">
                   <span className="action-arrow" aria-hidden="true">
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M6 3.3335L10.6667 8.00016L6 12.6668"
-                        stroke="#A8A49A"
-                        strokeWidth="1.33333"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    <img src={rightIcon} alt="" />
                   </span>
                 </td>
               </tr>

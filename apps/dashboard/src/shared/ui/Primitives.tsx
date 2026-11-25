@@ -121,10 +121,16 @@ export function Modal({
   title,
   children,
   onClose,
+  className,
+  closeIcon,
+  showHeader = true,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  className?: string;
+  closeIcon?: string;
+  showHeader?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -138,7 +144,9 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      aria-labelledby={id}
+      className={className}
+      aria-labelledby={showHeader ? id : undefined}
+      aria-label={showHeader ? undefined : title}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -148,12 +156,14 @@ export function Modal({
       }}
     >
       <div className="modal">
-        <header className="row between">
-          <h2 id={id}>{title}</h2>
-          <Button aria-label="닫기" onClick={onClose}>
-            ×
-          </Button>
-        </header>
+        {showHeader && (
+          <header className="row between">
+            <h2 id={id}>{title}</h2>
+            <Button aria-label="닫기" onClick={onClose}>
+              {closeIcon ? <img src={closeIcon} alt="" /> : "×"}
+            </Button>
+          </header>
+        )}
         {children}
       </div>
     </dialog>
