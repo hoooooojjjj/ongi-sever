@@ -916,3 +916,80 @@ test("MVP image intents resume safely, reject changed bytes and preserve immutab
     await f.db?.close();
   }
 });
+
+test("MVP classify accepts omitted or undefined category and preserves default values", async () => {
+  const f = await fixture();
+  const receipt = await f.intake();
+  const id = receipt.letterIds[0];
+  await f.worker.tick();
+  await f.worker.tick();
+  await assert.rejects(
+    f.command("classify", {
+      ids: [id],
+      decision: "normal",
+      category: "잘못된카테고리",
+      manualReview: true,
+    }),
+    /INVALID_MVP_REQUEST/,
+  );
+  await f.command("classify", {
+    ids: [id],
+    decision: "normal",
+    manualReview: true,
+  });
+  const afterServerOnly = (await f.service.snapshot()).state.letters[0];
+  assert.equal(afterServerOnly.status, "available");
+  assert.equal(afterServerOnly.category, "기타");
+
+  const receipt2 = await f.intake();
+  const id2 = receipt2.letterIds[0];
+  await f.worker.tick();
+  await f.worker.tick();
+  const sentBodies: any[] = [];
+  const previous = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
+    const target = String(url);
+    try {
+      if (target.endsWith("/snapshot?actor=staff"))
+        return new Response(JSON.stringify(await f.service.snapshot("staff")), {
+          status: 200,
+        });
+      if (target.includes("/commands/")) {
+        const name = target.split("/commands/")[1];
+        const parsedBody = JSON.parse(String(init?.body ?? "{}"));
+        sentBodies.push({ name, body: parsedBody });
+        return new Response(
+          JSON.stringify(await f.service.command(name, parsedBody)),
+          { status: 200 },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    } catch (e) {
+      return new Response(
+        JSON.stringify({ error: e instanceof Error ? e.message : "ERROR" }),
+        { status: 400 },
+      );
+    }
+  }) as typeof fetch;
+  try {
+    const data = createApiPrototypeService();
+    await data.recovery.refresh();
+    await data.classify({
+      ids: [id2],
+      decision: "normal",
+      category: undefined,
+      memo: undefined,
+      riskSignal: undefined,
+      manualReview: true,
+    });
+    const classifyCall = sentBodies.find((c) => c.name === "classify");
+    assert.ok(classifyCall);
+    assert.equal(classifyCall.body.args.category, "기타");
+    assert.equal(classifyCall.body.args.memo, "");
+    assert.equal(classifyCall.body.args.riskSignal, "");
+    const updated = data.getSnapshot().letters.find((l) => l.id === id2);
+    assert.equal(updated?.status, "available");
+  } finally {
+    globalThis.fetch = previous;
+  }
+});

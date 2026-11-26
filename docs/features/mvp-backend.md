@@ -39,3 +39,8 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - `domain.ts`와 `api-service.ts`에 `openLetter` 명령과 `lastOpenedAt` 기록을 추가했습니다.
 - `claimed` 상태 편지가 마지막 열람(`lastOpenedAt ?? selectedAt`)으로부터 14일 이상 경과하면 명령 실행 전 `expireUnopenedClaims`가 자동으로 `available` 상태로 반환하고 `자동 포기` 이력을 기록합니다.
 - **미완료**: 주기적 백그라운드 크론 만료(명령이 없을 때도 실시간 만료)는 후속입니다.
+
+## 2026-11-26 편지 분류 확정 시 레거시 `category` 누락 오류 수정
+
+- `api-service.ts`의 `classify` 호출에서 `category`, `memo`, `riskSignal`이 `undefined`로 전달될 때 기본값(`"기타"`, `""`, `""`)이 덮어씌워져 JSON 직렬화 시 누락되던 문제를 수정했습니다.
+- `domain.ts`의 `commands.classify` 스키마에서 레거시 `category` 필드에 `.default("기타")`를 적용해 캐시된 구버전 클라이언트 요청에서도 `INVALID_MVP_REQUEST`가 발생하지 않도록 호환성을 보강했습니다.

@@ -229,10 +229,10 @@ export function createApiPrototypeService(): PrototypeDataService {
     classify: (input) => {
       const args = input;
       return command("classify", {
-        category: "기타",
-        memo: "",
-        riskSignal: "",
         ...args,
+        category: args.category ?? "기타",
+        memo: args.memo ?? "",
+        riskSignal: args.riskSignal ?? "",
       });
     },
     updateHeld: (input) => command("updateHeld", input),

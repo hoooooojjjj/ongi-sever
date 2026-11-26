@@ -640,6 +640,7 @@
                             "enum": ["normal", "risk", "discard", "hold"]
                           },
                           "category": {
+                            "default": "기타",
                             "type": "string",
                             "enum": [
                               "학교",
