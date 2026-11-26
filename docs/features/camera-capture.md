@@ -13,9 +13,9 @@
   - **역할별 모드 지원**:
     - 봉사자 연속 묶음(`continuousBatch={true}`, `itemIndex` 전달): 저장 후 토스트(`N번째 편지 저장`) + `다른 편지도 찍기`(V-02) / `편지 보내기`(V-04) 분기 제공.
     - 우체부 단건 답장(`continuousBatch={false}`, `itemIndex` 생략): `답장 · 1장 촬영됨` 등 단건 문구 표시, `existingPhotos`로 **P-06-2(이 답장에 장 추가)** 이어 찍기 지원, `retakePageNumber`로 **특정 1장 다시 찍기** 교체 확인 지원.
-  - `CameraViewfinder`, `useCameraStream`: `getUserMedia` 후면 카메라(`facingMode: { ideal: "environment" }`)와 `continuous` 오토포커스 안전 적용, 노란 4코너 가이드 프레임, `자동`/`수동` 토글(`AUTO_SHUTTER_STREAK = 3`, 실패 시 1씩 완화 감소), 셔터 플래시, 좌측 하단 썸네일 카운트 배지, 종료 시 하드웨어 트랙 즉시 해제를 처리합니다.
-  - `documentDetector.ts`, `quadValidation.ts`: `scanic@1.8.0`(Rust/WASM)으로 실제 편지지 4꼭짓점 사각형(Quad)을 검출하고 `Scanner.extract`로 원근 보정 크롭을 수행합니다. 화면 경계 여백(`1.5%` 이상, 잘림 방지)·적정 면적(`14%~90%`)·볼록성·내각(`45°~135°`)을 검증하며, `object-fit: cover` 실제 표시 영역과 1:1로 좌표를 일치시켜 EMA 스무딩된 실시간 `<svg>` 노란 폴리곤 오버레이를 그립니다.
-  - `frameAnalysis.ts`: 감지된 편지 사각형 내부를 10% 안쪽으로 축소한 ROI(빈 종이 테두리 오인식 방지)에서 4-이웃 라플라시안 분산(선명도: 라이브 `30` / 정지 `22`), 프레임 간 MAD(손떨림: 라이브 `15` / 정지 `20`), 평균 휘도(조도), 3×3 격자 휘도 편차(그림자: `95`)를 평가하며 `CameraQualityConfig`로 외부 임계값 오버라이드를 지원합니다.
+  - `CameraViewfinder`, `useCameraStream`: `getUserMedia` 후면 카메라(`facingMode: { ideal: "environment" }`)와 `continuous` 오토포커스 안전 적용, 전체 화면 인식 기반 **동적 노란 4모서리 L-브래킷 오버레이**(미감지 시 화면 외곽 반투명 대기 → 감지 시 60fps `requestAnimationFrame` 보간으로 편지 네 모서리·기울기에 밀착, 유실 프레임 3틱 히스테리시스 + 적응형 스무딩·데드밴드), `자동`/`수동` 토글(`AUTO_SHUTTER_STREAK = 3`, 실패 시 1씩 완화 감소), 셔터 플래시, 좌측 하단 썸네일 카운트 배지, 종료 시 하드웨어 트랙 즉시 해제를 처리합니다.
+  - `documentDetector.ts`, `quadValidation.ts`: `scanic@1.8.0`(Rust/WASM, `minDetectionConfidence` 라이브 `0.42` / 정지 `0.45`)으로 실제 편지지 4꼭짓점 사각형(Quad)을 검출하고 `Scanner.extract`로 원근 보정 크롭을 수행합니다. 전체 화면 촬영이 가능하도록 경계 여백(`0.8%` 이상)·적정 면적(`12%~96%`)·볼록성·내각(`45°~135°`)을 검증하며, `object-fit: cover` 실제 표시 영역과 1:1로 좌표를 일치시킵니다.
+  - `frameAnalysis.ts`: 감지된 편지 사각형 내부 ROI(단일 8% 축소, 이중 축소 제거)를 **6×6 타일로 분할해 상위 25% 블록의 4-이웃 라플라시안 분산**(여백 희석 방지)으로 선명도를 측정합니다(라이브 `320px` 기준 `18` / 정지 `480px` 기준 `14`). 프레임 간 MAD(손떨림: 라이브 `18` / 정지 `24`), 평균 휘도(조도), 3×3 격자 휘도 편차(그림자: `95`)를 평가하며 `CameraQualityConfig`(`live`, `capture`, `quad`)로 외부 임계값 오버라이드를 지원합니다.
 - **개인정보 보호 및 Fallback**:
   - 촬영 이미지는 브라우저 메모리 JPEG DataURL로만 다루어 기기 앨범에 저장하지 않습니다.
   - 카메라 권한 거부·미지원·HTTP 환경에서는 안내와 함께 **파일로 등록하기** Fallback(`PrototypePageEditor`)으로 전환할 수 있습니다.

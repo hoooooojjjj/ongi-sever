@@ -191,3 +191,68 @@ test("assessCapturedPhoto는 흔들림·어두움·그림자·잘림 이슈를 �
   assert.equal(clippedReport.passed, false);
   assert.ok(clippedReport.issues.includes("clipped"));
 });
+
+test("여백이 많은 짧은 손편지도 타일 상위 25% 선명도 계산으로 선명하게 통과한다", () => {
+  const width = 320;
+  const height = 420;
+  const quad = {
+    topLeft: { x: 0.08, y: 0.08 },
+    topRight: { x: 0.92, y: 0.08 },
+    bottomRight: { x: 0.92, y: 0.92 },
+    bottomLeft: { x: 0.08, y: 0.92 },
+  };
+
+  // 전체가 빈 크림색 종이이고, 상단 20% 영역에만 옅은 볼펜 글씨 획이 있는 짧은 손편지
+  const sparseLetter = new Uint8Array(width * height).fill(228);
+  for (let y = 70; y < 140; y += 8) {
+    for (let x = 60; x < 260; x += 4) {
+      sparseLetter[y * width + x] = 175;
+    }
+  }
+
+  const live = evaluateFrameQuality(
+    sparseLetter,
+    width,
+    height,
+    sparseLetter,
+    undefined,
+    undefined,
+    quad,
+  );
+  assert.equal(live.sharpnessOk, true);
+  assert.equal(live.ready, true);
+
+  const capture = assessCapturedPhoto(sparseLetter, width, height, quad, 2);
+  assert.equal(capture.passed, true);
+  assert.deepEqual(capture.issues, []);
+
+  // 반면 실제로 초점이 나간 부드러운 그라데이션(블러) 편지는 여전히 거절된다
+  const blurryLetter = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      blurryLetter[y * width + x] =
+        210 + Math.round(6 * Math.sin(y / 14) * Math.cos(x / 14));
+    }
+  }
+  const blurryLive = evaluateFrameQuality(
+    blurryLetter,
+    width,
+    height,
+    blurryLetter,
+    undefined,
+    undefined,
+    quad,
+  );
+  assert.equal(blurryLive.sharpnessOk, false);
+  assert.equal(blurryLive.ready, false);
+
+  const blurryCapture = assessCapturedPhoto(
+    blurryLetter,
+    width,
+    height,
+    quad,
+    2,
+  );
+  assert.equal(blurryCapture.passed, false);
+  assert.ok(blurryCapture.issues.includes("blur"));
+});

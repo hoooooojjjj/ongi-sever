@@ -4,6 +4,7 @@ import {
   evaluateQuadPlacement,
   type DocumentQuad,
   type QuadPlacementStatus,
+  type QuadValidationOptions,
 } from "./quadValidation";
 
 export interface NormalizedRect {
@@ -55,13 +56,13 @@ export const DEFAULT_GUIDE_RECT: NormalizedRect = {
 };
 
 const DEFAULT_THRESHOLDS: Required<FrameAnalysisThresholds> = {
-  minSharpness: 30,
+  minSharpness: 18,
   minEdgeContrast: 16,
   minEdgeGradientRatio: 0.35,
   minMatchedSides: 3,
   minBrightness: 38,
   maxBrightness: 245,
-  maxMotion: 15,
+  maxMotion: 18,
 };
 
 /** Converts RGBA pixel buffer to Rec.601 grayscale luminance in-place. */
@@ -97,56 +98,128 @@ function toPixelBounds(
   return { left, top, right, bottom };
 }
 
+const SHARPNESS_GRID = 6;
+const SHARPNESS_TOP_PERCENTILE = 0.25;
+
 /**
- * Computes 4-neighbor Laplacian variance and mean luminance inside an inset ROI.
- * Restricting to the inner ROI prevents paper-edge step transitions or textured
- * backgrounds from inflating sharpness when the handwriting itself is blurry.
+ * Computes tiled top-percentile 4-neighbor Laplacian variance and mean luminance inside ROI.
+ * Dividing into a 6x6 tile grid and averaging the sharpest top 25% blocks prevents blank paper
+ * margins on handwritten letters from diluting real ink stroke sharpness, while still rejecting
+ * globally blurry or out-of-focus photos.
  */
 export function analyzeSharpness(
   gray: Uint8Array,
   width: number,
   height: number,
   guideRect: NormalizedRect = DEFAULT_GUIDE_RECT,
+  insetRatio = 0.1,
 ): { variance: number; meanBrightness: number } {
   if (width < 8 || height < 8 || gray.length < width * height) {
     return { variance: 0, meanBrightness: 0 };
   }
 
-  const insetX = guideRect.width * 0.1;
-  const insetY = guideRect.height * 0.1;
-  const innerRect: NormalizedRect = {
-    x: guideRect.x + insetX,
-    y: guideRect.y + insetY,
-    width: Math.max(0.1, guideRect.width - insetX * 2),
-    height: Math.max(0.1, guideRect.height - insetY * 2),
-  };
+  const insetX = guideRect.width * insetRatio;
+  const insetY = guideRect.height * insetRatio;
+  const innerRect: NormalizedRect =
+    insetRatio > 0
+      ? {
+          x: guideRect.x + insetX,
+          y: guideRect.y + insetY,
+          width: Math.max(0.1, guideRect.width - insetX * 2),
+          height: Math.max(0.1, guideRect.height - insetY * 2),
+        }
+      : guideRect;
   const { left, top, right, bottom } = toPixelBounds(width, height, innerRect);
-  let lapSum = 0;
-  let lapSqSum = 0;
-  let lumSum = 0;
-  let count = 0;
+  const roiW = right - left;
+  const roiH = bottom - top;
+  if (roiW <= 0 || roiH <= 0) return { variance: 0, meanBrightness: 0 };
 
-  for (let y = top; y < bottom; y++) {
-    const row = y * width;
-    for (let x = left; x < right; x++) {
-      const idx = row + x;
-      const center = gray[idx];
-      const lap =
-        4 * center -
-        (gray[idx - 1] + gray[idx + 1] + gray[idx - width] + gray[idx + width]);
-      lapSum += lap;
-      lapSqSum += lap * lap;
-      lumSum += center;
-      count++;
+  let totalLumSum = 0;
+  let totalCount = 0;
+
+  // For tiny ROIs where tiling is impractical, fall back to single-region Laplacian variance.
+  if (roiW < SHARPNESS_GRID * 3 || roiH < SHARPNESS_GRID * 3) {
+    let lapSum = 0;
+    let lapSqSum = 0;
+    for (let y = top; y < bottom; y++) {
+      const row = y * width;
+      for (let x = left; x < right; x++) {
+        const idx = row + x;
+        const center = gray[idx];
+        const lap =
+          4 * center -
+          (gray[idx - 1] +
+            gray[idx + 1] +
+            gray[idx - width] +
+            gray[idx + width]);
+        lapSum += lap;
+        lapSqSum += lap * lap;
+        totalLumSum += center;
+        totalCount++;
+      }
+    }
+    if (totalCount === 0) return { variance: 0, meanBrightness: 0 };
+    const meanLap = lapSum / totalCount;
+    return {
+      variance: Math.max(0, lapSqSum / totalCount - meanLap * meanLap),
+      meanBrightness: totalLumSum / totalCount,
+    };
+  }
+
+  const tileVariances: number[] = [];
+  for (let ty = 0; ty < SHARPNESS_GRID; ty++) {
+    const y0 = top + Math.floor((ty * roiH) / SHARPNESS_GRID);
+    const y1 = top + Math.floor(((ty + 1) * roiH) / SHARPNESS_GRID);
+    for (let tx = 0; tx < SHARPNESS_GRID; tx++) {
+      const x0 = left + Math.floor((tx * roiW) / SHARPNESS_GRID);
+      const x1 = left + Math.floor(((tx + 1) * roiW) / SHARPNESS_GRID);
+      let lapSum = 0;
+      let lapSqSum = 0;
+      let tileCount = 0;
+      for (let y = y0; y < y1; y++) {
+        const row = y * width;
+        for (let x = x0; x < x1; x++) {
+          const idx = row + x;
+          const center = gray[idx];
+          const lap =
+            4 * center -
+            (gray[idx - 1] +
+              gray[idx + 1] +
+              gray[idx - width] +
+              gray[idx + width]);
+          lapSum += lap;
+          lapSqSum += lap * lap;
+          totalLumSum += center;
+          tileCount++;
+          totalCount++;
+        }
+      }
+      if (tileCount > 0) {
+        const meanLap = lapSum / tileCount;
+        tileVariances.push(
+          Math.max(0, lapSqSum / tileCount - meanLap * meanLap),
+        );
+      }
     }
   }
 
-  if (count === 0) return { variance: 0, meanBrightness: 0 };
-  const meanLap = lapSum / count;
-  const variance = Math.max(0, lapSqSum / count - meanLap * meanLap);
+  if (totalCount === 0 || tileVariances.length === 0) {
+    return { variance: 0, meanBrightness: 0 };
+  }
+
+  tileVariances.sort((a, b) => b - a);
+  const topCount = Math.min(
+    tileVariances.length,
+    Math.max(4, Math.ceil(tileVariances.length * SHARPNESS_TOP_PERCENTILE)),
+  );
+  let topSum = 0;
+  for (let i = 0; i < topCount; i++) {
+    topSum += tileVariances[i];
+  }
+
   return {
-    variance,
-    meanBrightness: lumSum / count,
+    variance: topSum / topCount,
+    meanBrightness: totalLumSum / totalCount,
   };
 }
 
@@ -286,6 +359,7 @@ export function evaluateFrameQuality(
   guideRect: NormalizedRect = DEFAULT_GUIDE_RECT,
   thresholds: FrameAnalysisThresholds = {},
   detectedQuad?: DocumentQuad | null,
+  quadOptions?: QuadValidationOptions,
 ): FrameQualityResult {
   const cfg = { ...DEFAULT_THRESHOLDS, ...thresholds };
 
@@ -293,7 +367,7 @@ export function evaluateFrameQuality(
   // evaluate placement (no clipping, reasonable size) and measure sharpness inside the paper ROI.
   const useQuadDetector = detectedQuad !== undefined;
   const placement = useQuadDetector
-    ? evaluateQuadPlacement(detectedQuad)
+    ? evaluateQuadPlacement(detectedQuad, quadOptions)
     : null;
   const activeRoi = placement ? placement.boundingRoi : guideRect;
 
@@ -302,6 +376,7 @@ export function evaluateFrameQuality(
     width,
     height,
     activeRoi,
+    placement ? 0 : 0.1,
   );
 
   let matchedSides = 4;
@@ -433,8 +508,8 @@ export interface CaptureQualityThresholds {
 }
 
 const DEFAULT_CAPTURE_THRESHOLDS: Required<CaptureQualityThresholds> = {
-  minSharpness: 22,
-  maxPreShotMotion: 20,
+  minSharpness: 14,
+  maxPreShotMotion: 24,
   minBrightness: 38,
   maxShadowSpread: 95,
 };
@@ -450,10 +525,13 @@ export function assessCapturedPhoto(
   detectedQuad?: DocumentQuad | null,
   preShotMotion = 0,
   thresholds: CaptureQualityThresholds = {},
+  quadOptions?: QuadValidationOptions,
 ): CaptureQualityReport {
   const cfg = { ...DEFAULT_CAPTURE_THRESHOLDS, ...thresholds };
   const placement =
-    detectedQuad !== undefined ? evaluateQuadPlacement(detectedQuad) : null;
+    detectedQuad !== undefined
+      ? evaluateQuadPlacement(detectedQuad, quadOptions)
+      : null;
   const roi = placement ? placement.boundingRoi : DEFAULT_GUIDE_RECT;
 
   const { variance, meanBrightness } = analyzeSharpness(
@@ -461,6 +539,7 @@ export function assessCapturedPhoto(
     width,
     height,
     roi,
+    placement ? 0 : 0.1,
   );
   const shadowSpread = computeShadowSpread(gray, width, height, roi);
 
