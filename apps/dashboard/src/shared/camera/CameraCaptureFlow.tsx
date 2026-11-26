@@ -113,9 +113,9 @@ function CameraCaptureSession({
       setProcessingShot(true);
       try {
         const sampleCanvas = document.createElement("canvas");
-        const sampleW = 280;
+        const sampleW = 480;
         const sampleH = Math.max(
-          120,
+          160,
           Math.round((sampleW * canvas.height) / canvas.width),
         );
         sampleCanvas.width = sampleW;
@@ -124,7 +124,11 @@ function CameraCaptureSession({
           willReadFrequently: true,
         });
 
-        const { quad, croppedSrc } = await detectAndExtractDocument(canvas);
+        const { quad, croppedSrc } = await detectAndExtractDocument(
+          canvas,
+          0.84,
+          qualityConfig?.quad,
+        );
         const evalQuad = quad ?? liveQuad;
 
         if (sctx) {
@@ -138,6 +142,7 @@ function CameraCaptureSession({
             evalQuad,
             preShotMotion,
             qualityConfig?.capture,
+            qualityConfig?.quad,
           );
 
           const finalPhoto: CapturedPhoto = croppedSrc

@@ -13,17 +13,23 @@ import {
   type FrameQualityResult,
 } from "./frameAnalysis";
 import {
+  buildCornerBracketPaths,
   computeCoverCropRect,
+  IDLE_FRAME_QUAD,
+  quadPoints,
   smoothQuad,
+  smoothQuadAdaptive,
   type DocumentQuad,
 } from "./quadValidation";
 import type { CameraQualityConfig, CapturedPhoto } from "./types";
 import { useCameraStream } from "./useCameraStream";
 
 const ANALYSIS_INTERVAL_MS = 180;
-const SAMPLE_WIDTH = 280;
+const SAMPLE_WIDTH = 320;
 const AUTO_SHUTTER_STREAK = 3;
 const AUTO_SHUTTER_COOLDOWN_MS = 1400;
+const LOST_QUAD_GRACE_TICKS = 3;
+const RENDER_LERP_ALPHA = 0.24;
 
 export interface CapturedFramePayload {
   photo: CapturedPhoto;
@@ -92,6 +98,16 @@ export function CameraViewfinder({
   const prevGrayRef = useRef<Uint8Array | null>(null);
   const currGrayRef = useRef<Uint8Array | null>(null);
   const smoothedQuadRef = useRef<DocumentQuad | null>(null);
+  const targetQuadRef = useRef<DocumentQuad>(IDLE_FRAME_QUAD);
+  const renderedQuadRef = useRef<DocumentQuad>(IDLE_FRAME_QUAD);
+  const missedQuadTicksRef = useRef(0);
+  const polygonRef = useRef<SVGPolygonElement | null>(null);
+  const bracketPathRefs = useRef<(SVGPathElement | null)[]>([
+    null,
+    null,
+    null,
+    null,
+  ]);
   const lastMotionRef = useRef(0);
   const inFlightRef = useRef(false);
   const readyStreakRef = useRef(0);
@@ -101,7 +117,8 @@ export function CameraViewfinder({
   const [autoMode, setAutoMode] = useState(true);
   const [flash, setFlash] = useState(false);
   const [capturing, setCapturing] = useState(false);
-  const [detectedQuad, setDetectedQuad] = useState<DocumentQuad | null>(null);
+  const [hasDetectedQuad, setHasDetectedQuad] = useState(false);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [quality, setQuality] = useState<FrameQualityResult>({
     sharpnessScore: 0,
     sharpnessOk: false,
@@ -114,11 +131,81 @@ export function CameraViewfinder({
     motionScore: 0,
     steady: true,
     ready: false,
-    message: "편지 전체가 화면 안에 들어오게 맞춰 주세요",
+    message: "화면 안에 편지가 보이게 맞춰 주세요",
   });
   const [stableReady, setStableReady] = useState(false);
 
   const stream = useCameraStream(videoRef, active);
+
+  // Measure viewfinder stage dimensions for crisp, undistorted pixel-space SVG corner brackets
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const syncSize = () => {
+      const w = stage.clientWidth;
+      const h = stage.clientHeight;
+      if (w > 0 && h > 0) {
+        setStageSize((prev) =>
+          prev.width === w && prev.height === h
+            ? prev
+            : { width: w, height: h },
+        );
+      }
+    };
+    syncSize();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncSize);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [active, stream.status]);
+
+  // 60fps SVG interpolation between renderedQuadRef and targetQuadRef (zero React re-renders)
+  useEffect(() => {
+    if (
+      !active ||
+      stream.status !== "ready" ||
+      stageSize.width <= 0 ||
+      stageSize.height <= 0
+    ) {
+      return;
+    }
+
+    let rafId = 0;
+    const applyQuadToSvg = (quad: DocumentQuad) => {
+      const paths = buildCornerBracketPaths(
+        quad,
+        stageSize.width,
+        stageSize.height,
+      );
+      for (let i = 0; i < 4; i++) {
+        const el = bracketPathRefs.current[i];
+        if (el) el.setAttribute("d", paths[i]);
+      }
+      if (polygonRef.current) {
+        const pts = quadPoints(quad)
+          .map(
+            (p) =>
+              `${(p.x * stageSize.width).toFixed(1)},${(p.y * stageSize.height).toFixed(1)}`,
+          )
+          .join(" ");
+        polygonRef.current.setAttribute("points", pts);
+      }
+    };
+
+    applyQuadToSvg(renderedQuadRef.current);
+
+    const step = () => {
+      const target = targetQuadRef.current;
+      const curr = renderedQuadRef.current;
+      const next = smoothQuad(curr, target, RENDER_LERP_ALPHA) ?? target;
+      renderedQuadRef.current = next;
+      applyQuadToSvg(next);
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, stageSize.height, stageSize.width, stream.status]);
 
   const captureFrame = useCallback(() => {
     const video = videoRef.current;
@@ -198,7 +285,10 @@ export function CameraViewfinder({
   useEffect(() => {
     if (!active || stream.status !== "ready") {
       smoothedQuadRef.current = null;
-      setDetectedQuad(null);
+      missedQuadTicksRef.current = 0;
+      targetQuadRef.current = IDLE_FRAME_QUAD;
+      renderedQuadRef.current = IDLE_FRAME_QUAD;
+      setHasDetectedQuad(false);
       return;
     }
 
@@ -260,11 +350,28 @@ export function CameraViewfinder({
         const { quad } = await detectDocumentQuad(canvas);
         if (cancelled) return;
 
-        const nextSmoothed = quad
-          ? smoothQuad(smoothedQuadRef.current, quad, 0.35)
-          : null;
-        smoothedQuadRef.current = nextSmoothed;
-        setDetectedQuad(nextSmoothed);
+        let evalQuad: DocumentQuad | null = null;
+        if (quad) {
+          missedQuadTicksRef.current = 0;
+          const nextSmoothed = smoothQuadAdaptive(
+            smoothedQuadRef.current,
+            quad,
+          );
+          smoothedQuadRef.current = nextSmoothed;
+          targetQuadRef.current = nextSmoothed ?? IDLE_FRAME_QUAD;
+          evalQuad = nextSmoothed;
+          setHasDetectedQuad(Boolean(nextSmoothed));
+        } else {
+          missedQuadTicksRef.current += 1;
+          if (missedQuadTicksRef.current >= LOST_QUAD_GRACE_TICKS) {
+            smoothedQuadRef.current = null;
+            targetQuadRef.current = IDLE_FRAME_QUAD;
+            setHasDetectedQuad(false);
+          }
+          // Hold 1 missed frame for stability, but require fresh detection before auto-shutter
+          evalQuad =
+            missedQuadTicksRef.current < 2 ? smoothedQuadRef.current : null;
+        }
 
         const result = evaluateFrameQuality(
           curr,
@@ -273,7 +380,8 @@ export function CameraViewfinder({
           prevGrayRef.current,
           DEFAULT_GUIDE_RECT,
           qualityConfig?.live,
-          nextSmoothed,
+          evalQuad,
+          qualityConfig?.quad,
         );
 
         lastMotionRef.current = result.motionScore;
@@ -328,16 +436,13 @@ export function CameraViewfinder({
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
   const displayCount = badgeCount ?? capturedPhotos.length;
-  const quadPointsAttr = detectedQuad
-    ? [
-        detectedQuad.topLeft,
-        detectedQuad.topRight,
-        detectedQuad.bottomRight,
-        detectedQuad.bottomLeft,
-      ]
-        .map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`)
-        .join(" ")
-    : "";
+  const overlayState = !hasDetectedQuad
+    ? "idle"
+    : stableReady
+      ? "ok"
+      : quality.edgeOk
+        ? "focus"
+        : "adjust";
 
   return (
     <div
@@ -377,37 +482,35 @@ export function CameraViewfinder({
           muted
         />
 
-        {stream.status === "ready" && detectedQuad && (
-          <svg
-            className="camera-quad-overlay"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <polygon
-              className={`camera-quad-polygon ${
-                stableReady ? "ok" : quality.edgeOk ? "focus" : "adjust"
-              }`}
-              points={quadPointsAttr}
-            />
-          </svg>
-        )}
+        {stream.status === "ready" &&
+          stageSize.width > 0 &&
+          stageSize.height > 0 && (
+            <svg
+              className="camera-quad-overlay"
+              viewBox={`0 0 ${stageSize.width} ${stageSize.height}`}
+              aria-hidden="true"
+            >
+              <polygon
+                ref={polygonRef}
+                className={`camera-quad-polygon ${overlayState}`}
+              />
+              {[0, 1, 2, 3].map((idx) => (
+                <path
+                  key={idx}
+                  ref={(el) => {
+                    bracketPathRefs.current[idx] = el;
+                  }}
+                  className={`camera-bracket-path ${overlayState}`}
+                />
+              ))}
+            </svg>
+          )}
 
         {flash && <div className="camera-flash" aria-hidden="true" />}
 
         {stream.status === "ready" && (
           <div className="camera-overlay">
             <p className="camera-tooltip">{guideTooltip}</p>
-
-            <div
-              className={`camera-guide-frame ${stableReady ? "ready" : ""}`}
-              aria-hidden="true"
-            >
-              <span className="corner tl" />
-              <span className="corner tr" />
-              <span className="corner bl" />
-              <span className="corner br" />
-            </div>
 
             <div
               className={`camera-status-chip ${stableReady ? "ok" : ""}`}

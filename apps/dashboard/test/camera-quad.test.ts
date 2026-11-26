@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateFrameQuality } from "../src/shared/camera/frameAnalysis";
 import {
+  buildCornerBracketPaths,
   computeCoverCropRect,
   computeQuadAreaRatio,
   evaluateQuadPlacement,
+  IDLE_FRAME_QUAD,
   smoothQuad,
+  smoothQuadAdaptive,
   type DocumentQuad,
 } from "../src/shared/camera/quadValidation";
 
@@ -37,22 +40,29 @@ test("화면 안에 잘리지 않고 적당한 크기의 편지 사각형은 ok�
   assert.ok(result.areaRatio > 0.4 && result.areaRatio < 0.7);
 });
 
-test("한 모서리라도 화면 경계(2% 미만)에 닿으면 clipped를 반환한다", () => {
-  const quad = makeRectQuad(0.01, 0.15, 0.85, 0.85);
+test("화면 경계에 실제로 잘린(0.8% 미만) 모서리가 있으면 clipped를 반환한다", () => {
+  const quad = makeRectQuad(0.004, 0.15, 0.85, 0.85);
   const result = evaluateQuadPlacement(quad);
   assert.equal(result.status, "clipped");
   assert.match(result.message, /잘리지 않게/);
 });
 
-test("면적이 16% 미만으로 너무 작으면 too-small을 반환한다", () => {
+test("화면의 94%까지 가까이 채운 편지도 잘리지 않았으면 ok를 반환한다", () => {
+  const quad = makeRectQuad(0.015, 0.015, 0.985, 0.985); // 0.97 * 0.97 = 0.9409
+  const result = evaluateQuadPlacement(quad);
+  assert.equal(result.status, "ok");
+  assert.ok(result.areaRatio > 0.93 && result.areaRatio < 0.96);
+});
+
+test("면적이 12% 미만으로 너무 작으면 too-small을 반환한다", () => {
   const quad = makeRectQuad(0.35, 0.35, 0.65, 0.65); // 0.3 * 0.3 = 0.09
   const result = evaluateQuadPlacement(quad);
   assert.equal(result.status, "too-small");
   assert.match(result.message, /가까이/);
 });
 
-test("면적이 90%를 넘겨 너무 크면 too-large를 반환한다", () => {
-  const quad = makeRectQuad(0.02, 0.02, 0.98, 0.98); // 0.96 * 0.96 = 0.9216
+test("면적이 96%를 넘겨 너무 크면 too-large를 반환한다", () => {
+  const quad = makeRectQuad(0.009, 0.009, 0.991, 0.991); // 0.982 * 0.982 = 0.9643
   const result = evaluateQuadPlacement(quad);
   assert.equal(result.status, "too-large");
   assert.match(result.message, /멀리/);
@@ -123,4 +133,36 @@ test("evaluateFrameQuality는 감지된 편지 사각형 내부의 선명도를 
   assert.equal(clipped.edgeOk, false);
   assert.equal(clipped.placementStatus, "clipped");
   assert.equal(clipped.ready, false);
+});
+
+test("smoothQuadAdaptive는 미세 떨림을 무시하고 큰 이동에는 빠르게 수렴한다", () => {
+  const base = makeRectQuad(0.1, 0.1, 0.9, 0.9);
+  const jitter = makeRectQuad(0.101, 0.101, 0.901, 0.901);
+  assert.equal(smoothQuadAdaptive(base, jitter), base);
+
+  const moved = makeRectQuad(0.25, 0.25, 0.85, 0.85);
+  const snapped = smoothQuadAdaptive(base, moved);
+  assert.ok(snapped);
+  // Large move uses fastAlpha (0.58) -> moves more than halfway toward target
+  assert.ok(snapped.topLeft.x > 0.18);
+});
+
+test("buildCornerBracketPaths는 4개 모서리에 L-브래킷 SVG 경로를 생성한다", () => {
+  const paths = buildCornerBracketPaths(IDLE_FRAME_QUAD, 360, 640);
+  assert.equal(paths.length, 4);
+  for (const d of paths) {
+    assert.match(d, /^M [\d.]+ [\d.]+ L [\d.]+ [\d.]+ L [\d.]+ [\d.]+$/);
+  }
+  // Tilted/perspective quad also produces 4 valid corner bracket paths
+  const tilted: DocumentQuad = {
+    topLeft: { x: 0.12, y: 0.08 },
+    topRight: { x: 0.92, y: 0.14 },
+    bottomRight: { x: 0.86, y: 0.9 },
+    bottomLeft: { x: 0.08, y: 0.86 },
+  };
+  const tiltedPaths = buildCornerBracketPaths(tilted, 360, 640);
+  assert.equal(tiltedPaths.length, 4);
+  for (const d of tiltedPaths) {
+    assert.match(d, /^M [\d.]+ [\d.]+ L [\d.]+ [\d.]+ L [\d.]+ [\d.]+$/);
+  }
 });

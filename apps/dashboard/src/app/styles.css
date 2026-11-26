@@ -5589,31 +5589,65 @@ dialog:has(.compact-upload) {
 }
 
 .camera-quad-polygon {
-  stroke-width: 0.7;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
   transition:
     stroke 0.18s ease,
     fill 0.18s ease;
 }
 
+.camera-quad-polygon.idle {
+  stroke: none;
+  fill: transparent;
+}
+
 .camera-quad-polygon.ok {
-  stroke: #fdd509;
-  stroke-width: 2.5px;
-  fill: rgba(253, 213, 9, 0.16);
+  stroke: rgba(253, 213, 9, 0.35);
+  stroke-width: 1.5px;
+  fill: rgba(253, 213, 9, 0.08);
 }
 
 .camera-quad-polygon.focus {
-  stroke: #fde68a;
-  stroke-width: 2px;
-  fill: rgba(253, 213, 9, 0.09);
+  stroke: rgba(253, 230, 138, 0.28);
+  stroke-width: 1.5px;
+  fill: rgba(253, 213, 9, 0.05);
 }
 
 .camera-quad-polygon.adjust {
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 2px;
+  stroke: rgba(255, 255, 255, 0.65);
+  stroke-width: 1.5px;
   stroke-dasharray: 6 4;
-  fill: rgba(255, 255, 255, 0.06);
+  fill: rgba(255, 255, 255, 0.04);
+}
+
+.camera-bracket-path {
+  fill: none;
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke 0.16s ease,
+    opacity 0.16s ease,
+    filter 0.16s ease;
+}
+
+.camera-bracket-path.idle {
+  stroke: rgba(253, 213, 9, 0.52);
+}
+
+.camera-bracket-path.focus {
+  stroke: #fde68a;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.35));
+}
+
+.camera-bracket-path.ok {
+  stroke: #fdd509;
+  stroke-width: 5.5px;
+  filter: drop-shadow(0 1px 6px rgba(253, 213, 9, 0.45));
+}
+
+.camera-bracket-path.adjust {
+  stroke: rgba(255, 255, 255, 0.9);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.4));
 }
 
 .camera-flash {
@@ -5645,62 +5679,6 @@ dialog:has(.compact-upload) {
   font-size: 13px;
   font-weight: 500;
   text-align: center;
-}
-
-.camera-guide-frame {
-  position: relative;
-  width: 76%;
-  height: 72%;
-  max-width: 340px;
-  border-radius: 6px;
-  transition: box-shadow 0.2s ease;
-}
-
-.camera-guide-frame.ready {
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.16);
-}
-
-.camera-guide-frame .corner {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border-color: rgba(253, 213, 9, 0.78);
-  border-style: solid;
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.camera-guide-frame.ready .corner {
-  border-color: var(--color-primary);
-}
-
-.camera-guide-frame .corner.tl {
-  top: 0;
-  left: 0;
-  border-width: 4px 0 0 4px;
-  border-top-left-radius: 4px;
-}
-
-.camera-guide-frame .corner.tr {
-  top: 0;
-  right: 0;
-  border-width: 4px 4px 0 0;
-  border-top-right-radius: 4px;
-}
-
-.camera-guide-frame .corner.bl {
-  bottom: 0;
-  left: 0;
-  border-width: 0 0 4px 4px;
-  border-bottom-left-radius: 4px;
-}
-
-.camera-guide-frame .corner.br {
-  bottom: 0;
-  right: 0;
-  border-width: 0 4px 4px 0;
-  border-bottom-right-radius: 4px;
 }
 
 .camera-status-chip {

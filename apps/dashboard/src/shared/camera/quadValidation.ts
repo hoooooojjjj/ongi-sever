@@ -38,11 +38,19 @@ export interface QuadValidationOptions {
 }
 
 const DEFAULT_OPTIONS: Required<QuadValidationOptions> = {
-  minEdgeMargin: 0.015,
-  minAreaRatio: 0.14,
-  maxAreaRatio: 0.9,
+  minEdgeMargin: 0.008,
+  minAreaRatio: 0.12,
+  maxAreaRatio: 0.96,
   minAngleDeg: 45,
   maxAngleDeg: 135,
+};
+
+/** Spacious outer viewfinder quad used while waiting to lock onto a letter. */
+export const IDLE_FRAME_QUAD: DocumentQuad = {
+  topLeft: { x: 0.05, y: 0.09 },
+  topRight: { x: 0.95, y: 0.09 },
+  bottomRight: { x: 0.95, y: 0.89 },
+  bottomLeft: { x: 0.05, y: 0.89 },
 };
 
 export function quadPoints(
@@ -111,14 +119,14 @@ export function checkQuadAngles(
 /** Computes an inset bounding box inside the quad for sharpness/brightness sampling. */
 export function computeQuadInnerRoi(quad: DocumentQuad): NormalizedRect {
   const pts = quadPoints(quad);
-  const minX = Math.max(0.02, Math.min(...pts.map((p) => p.x)));
-  const maxX = Math.min(0.98, Math.max(...pts.map((p) => p.x)));
-  const minY = Math.max(0.02, Math.min(...pts.map((p) => p.y)));
-  const maxY = Math.min(0.98, Math.max(...pts.map((p) => p.y)));
+  const minX = Math.max(0.01, Math.min(...pts.map((p) => p.x)));
+  const maxX = Math.min(0.99, Math.max(...pts.map((p) => p.x)));
+  const minY = Math.max(0.01, Math.min(...pts.map((p) => p.y)));
+  const maxY = Math.min(0.99, Math.max(...pts.map((p) => p.y)));
   const w = Math.max(0.1, maxX - minX);
   const h = Math.max(0.1, maxY - minY);
-  const insetX = w * 0.1;
-  const insetY = h * 0.1;
+  const insetX = w * 0.08;
+  const insetY = h * 0.08;
   return {
     x: minX + insetX,
     y: minY + insetY,
@@ -226,6 +234,120 @@ export function smoothQuad(
     bottomRight: blend(prev.bottomRight, next.bottomRight),
     bottomLeft: blend(prev.bottomLeft, next.bottomLeft),
   };
+}
+
+export interface AdaptiveSmoothOptions {
+  /** Normalized displacement below which micro-jitter is ignored. */
+  deadband?: number;
+  /** Displacement threshold above which fast snapping alpha is used. */
+  fastThreshold?: number;
+  /** Smoothing factor for steady hand movements. */
+  slowAlpha?: number;
+  /** Smoothing factor for rapid panning or initial lock-on. */
+  fastAlpha?: number;
+}
+
+/**
+ * Adaptive EMA with spatial deadband: eliminates sub-pixel vibration while held steady
+ * yet snaps quickly when the user moves the camera or locks onto a letter.
+ */
+export function smoothQuadAdaptive(
+  prev: DocumentQuad | null,
+  next: DocumentQuad | null,
+  options: AdaptiveSmoothOptions = {},
+): DocumentQuad | null {
+  if (!next) return null;
+  if (!prev) return next;
+  const deadband = options.deadband ?? 0.004;
+  const fastThreshold = options.fastThreshold ?? 0.04;
+  const slowAlpha = options.slowAlpha ?? 0.26;
+  const fastAlpha = options.fastAlpha ?? 0.58;
+
+  const pPrev = quadPoints(prev);
+  const pNext = quadPoints(next);
+  let maxDelta = 0;
+  for (let i = 0; i < 4; i++) {
+    const d = Math.hypot(pNext[i].x - pPrev[i].x, pNext[i].y - pPrev[i].y);
+    if (d > maxDelta) maxDelta = d;
+  }
+
+  if (maxDelta < deadband) return prev;
+  const alpha = maxDelta >= fastThreshold ? fastAlpha : slowAlpha;
+  return smoothQuad(prev, next, alpha);
+}
+
+export interface CornerBracketOptions {
+  /** Maximum arm length in CSS pixels. */
+  armPx?: number;
+  /** Maximum arm length as a fraction of the shortest adjacent side. */
+  maxSideRatio?: number;
+  /** Outward visual padding in CSS pixels so brackets hug outside paper corners. */
+  outsetPx?: number;
+}
+
+/**
+ * Builds 4 pixel-space SVG path strings (`M ... L ... L ...`) for L-shaped corner brackets
+ * aligned along the actual edge directions of a detected (or idle) document quad.
+ */
+export function buildCornerBracketPaths(
+  quad: DocumentQuad,
+  stageW: number,
+  stageH: number,
+  options: CornerBracketOptions = {},
+): [string, string, string, string] {
+  if (stageW <= 0 || stageH <= 0) return ["", "", "", ""];
+  const armPx = options.armPx ?? 30;
+  const maxSideRatio = options.maxSideRatio ?? 0.22;
+  const outsetPx = options.outsetPx ?? 3;
+  const clampX = (v: number) => Math.max(3, Math.min(stageW - 3, v));
+  const clampY = (v: number) => Math.max(3, Math.min(stageH - 3, v));
+
+  const px = quadPoints(quad).map((p) => ({
+    x: p.x * stageW,
+    y: p.y * stageH,
+  }));
+
+  const paths = px.map((curr, i) => {
+    const prev = px[(i + 3) % 4];
+    const next = px[(i + 1) % 4];
+    const dPrevX = prev.x - curr.x;
+    const dPrevY = prev.y - curr.y;
+    const dNextX = next.x - curr.x;
+    const dNextY = next.y - curr.y;
+    const lenPrev = Math.hypot(dPrevX, dPrevY);
+    const lenNext = Math.hypot(dNextX, dNextY);
+    if (lenPrev < 1 || lenNext < 1) return "";
+
+    const uPrevX = dPrevX / lenPrev;
+    const uPrevY = dPrevY / lenPrev;
+    const uNextX = dNextX / lenNext;
+    const uNextY = dNextY / lenNext;
+
+    let cornerX = curr.x;
+    let cornerY = curr.y;
+    if (outsetPx > 0) {
+      const outX = -(uPrevX + uNextX);
+      const outY = -(uPrevY + uNextY);
+      const outLen = Math.hypot(outX, outY);
+      if (outLen > 1e-3) {
+        cornerX = clampX(curr.x + (outX / outLen) * outsetPx);
+        cornerY = clampY(curr.y + (outY / outLen) * outsetPx);
+      }
+    }
+
+    const arm = Math.max(
+      8,
+      Math.min(armPx, Math.min(lenPrev, lenNext) * maxSideRatio),
+    );
+    const p1x = clampX(cornerX + uPrevX * arm);
+    const p1y = clampY(cornerY + uPrevY * arm);
+    const p2x = clampX(cornerX + uNextX * arm);
+    const p2y = clampY(cornerY + uNextY * arm);
+
+    return `M ${p1x.toFixed(1)} ${p1y.toFixed(1)} L ${cornerX.toFixed(1)} ${cornerY.toFixed(1)} L ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+  });
+
+  return paths as [string, string, string, string];
 }
 
 /**

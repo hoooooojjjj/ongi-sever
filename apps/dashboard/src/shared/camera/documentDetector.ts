@@ -1,5 +1,9 @@
 import { Scanner } from "scanic";
-import { evaluateQuadPlacement, type DocumentQuad } from "./quadValidation";
+import {
+  evaluateQuadPlacement,
+  type DocumentQuad,
+  type QuadValidationOptions,
+} from "./quadValidation";
 
 let scannerPromise: Promise<Scanner> | null = null;
 
@@ -10,7 +14,7 @@ async function getScanner(): Promise<Scanner> {
         detector: "classical",
         mode: "detect",
         maxProcessingDimension: 320,
-        minDetectionConfidence: 0.48,
+        minDetectionConfidence: 0.42,
       });
       await scanner.initialize();
       return scanner;
@@ -42,7 +46,7 @@ export async function detectDocumentQuad(
       mode: "detect",
       detector: "classical",
       maxProcessingDimension: 320,
-      minDetectionConfidence: 0.48,
+      minDetectionConfidence: 0.42,
     });
 
     if (!result.success || !result.corners || result.isValid === false) {
@@ -80,6 +84,7 @@ export interface ExtractedDocumentOutcome {
 export async function detectAndExtractDocument(
   sourceCanvas: HTMLCanvasElement,
   quality = 0.84,
+  quadOptions?: QuadValidationOptions,
 ): Promise<ExtractedDocumentOutcome> {
   if (sourceCanvas.width <= 0 || sourceCanvas.height <= 0) {
     return { quad: null, croppedSrc: null };
@@ -91,7 +96,7 @@ export async function detectAndExtractDocument(
       mode: "detect",
       detector: "classical",
       maxProcessingDimension: 384,
-      minDetectionConfidence: 0.5,
+      minDetectionConfidence: 0.45,
     });
 
     if (!result.success || !result.corners || result.isValid === false) {
@@ -108,7 +113,7 @@ export async function detectAndExtractDocument(
       bottomLeft: { x: bottomLeft.x / w, y: bottomLeft.y / h },
     };
 
-    const placement = evaluateQuadPlacement(quad);
+    const placement = evaluateQuadPlacement(quad, quadOptions);
     if (placement.status !== "ok") {
       return { quad, croppedSrc: null };
     }
