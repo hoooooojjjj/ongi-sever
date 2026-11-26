@@ -19,6 +19,10 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setTimeout>;
   private running?: Promise<void>;
   private stopping = false;
+  private idleStreak = 0;
+  private wokeDuringRun = false;
+  private unsubWork?: () => void;
+  private readonly lastChecked = new Map<string, number>();
   private log = new Logger("MvpWorker");
   constructor(
     @Inject(CONFIG) private c: Config,
@@ -26,23 +30,71 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(AiGateway) private ai: AiGateway,
   ) {}
   onModuleInit() {
-    if (this.c.MVP_ENABLED && this.c.WORKER_ENABLED) this.schedule();
+    if (this.c.MVP_ENABLED && this.c.WORKER_ENABLED) {
+      this.unsubWork = this.service.onWorkQueued(() => this.wake());
+      this.schedule(this.c.POLL_MS);
+    }
   }
-  private schedule() {
+  private backoffMs() {
+    this.idleStreak = Math.min(this.idleStreak + 1, 4);
+    return Math.min(
+      30000,
+      this.c.POLL_MS * 15,
+      this.c.POLL_MS * 2 ** this.idleStreak,
+    );
+  }
+  wake() {
+    if (this.stopping) return;
+    this.idleStreak = 0;
+    if (this.running) {
+      this.wokeDuringRun = true;
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+      this.schedule(0);
+    }
+  }
+  private schedule(ms = this.c.POLL_MS) {
+    if (this.stopping) return;
     this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.wokeDuringRun = false;
+      let nextMs = this.c.POLL_MS;
       this.running = this.tick()
-        .catch(() => this.log.warn("MVP_PROCESSING_UNAVAILABLE"))
+        .then((worked) => {
+          if (worked || this.wokeDuringRun) {
+            this.idleStreak = 0;
+            nextMs = this.wokeDuringRun ? 0 : this.c.POLL_MS;
+          } else {
+            nextMs = this.backoffMs();
+          }
+        })
+        .catch(() => {
+          this.log.warn("MVP_PROCESSING_UNAVAILABLE");
+          nextMs = this.backoffMs();
+        })
         .finally(() => {
-          if (!this.stopping) this.schedule();
+          this.running = undefined;
+          if (!this.stopping) this.schedule(nextMs);
         });
-    }, this.c.POLL_MS);
+    }, ms);
   }
   async onModuleDestroy() {
     this.stopping = true;
+    this.unsubWork?.();
     if (this.timer) clearTimeout(this.timer);
     await this.running;
   }
-  async tick() {
+  async tick(): Promise<boolean> {
+    if (
+      this.service.store.hasPendingWork &&
+      !(await this.service.store.hasPendingWork())
+    ) {
+      this.lastChecked.clear();
+      return false;
+    }
     const rows = await this.service.store.load();
     // An interrupted AI call is ambiguous: require explicit retry rather than charge again.
     const expired = rows.runs.find(
@@ -71,14 +123,38 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
       } catch (e) {
         if (!(e instanceof ConflictException)) throw e;
       }
-      return;
+      return true;
     }
     const pending = rows.runs
       .filter((r) => r.data.status === "queued")
       .sort(
-        (a, b) => (a.data.lastPolledAt ?? 0) - (b.data.lastPolledAt ?? 0),
+        (a, b) =>
+          Math.max(a.data.lastPolledAt ?? 0, this.lastChecked.get(a.id) ?? 0) -
+          Math.max(b.data.lastPolledAt ?? 0, this.lastChecked.get(b.id) ?? 0),
       )[0];
-    if (!pending) return;
+    if (!pending) return false;
+    let prefetchedOcr:
+      Awaited<ReturnType<AiGateway["getOcrResult"]>> | undefined;
+    if (pending.data.kind === "ocr") {
+      const pendingDoc = rows.documents.find(
+        (x) => x.id === pending.data.documentId,
+      )?.data as MvpDocument | undefined;
+      if (pendingDoc?.ocrJobId) {
+        try {
+          const result = await this.ai.getOcrResult(
+            "mvp-workspace",
+            pendingDoc.ocrJobId,
+          );
+          if (["queued", "processing"].includes(result.status)) {
+            this.lastChecked.set(pending.id, Date.now());
+            return true;
+          }
+          prefetchedOcr = result;
+        } catch {
+          // Fall through to claim so permanent OCR lookup errors are recorded cleanly.
+        }
+      }
+    }
     let claimed: MvpRun | undefined;
     try {
       claimed = await this.service.transaction((u) => {
@@ -94,10 +170,10 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         return run;
       });
     } catch (e) {
-      if (e instanceof ConflictException) return;
+      if (e instanceof ConflictException) return true;
       throw e;
     }
-    if (!claimed) return;
+    if (!claimed) return true;
     const run = claimed;
     try {
       const current = await this.service.store.load();
@@ -140,12 +216,14 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             },
             "queued",
           );
-          return;
+          return true;
         }
-        const result = await this.ai.getOcrResult("mvp-workspace", jobId);
+        const result =
+          prefetchedOcr ?? (await this.ai.getOcrResult("mvp-workspace", jobId));
         if (["queued", "processing"].includes(result.status)) {
+          this.lastChecked.set(run.id, Date.now());
           await this.finish(run, () => {}, "queued");
-          return;
+          return true;
         }
         if (result.status !== "completed") {
           const errorCode = result.pages.find(
@@ -195,6 +273,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
           },
           "completed",
         );
+        this.lastChecked.delete(run.id);
       } else {
         const docs = [
           ...(run.originalDocumentId
@@ -267,7 +346,9 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             ? "blocked"
             : "failed",
       );
+      if (code !== "ANALYSIS_BUSY") this.lastChecked.delete(run.id);
     }
+    return true;
   }
   private async finish(
     run: MvpRun,

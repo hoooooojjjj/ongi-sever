@@ -22,6 +22,9 @@ export class AnalysisWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setTimeout>;
   private running?: Promise<void>;
   private stopping = false;
+  private idleStreak = 0;
+  private wokeDuringRun = false;
+  private unsubJob?: () => void;
   private readonly log = new Logger("AnalysisWorker");
   constructor(
     @Inject(CONFIG) private readonly config: Config,
@@ -30,35 +33,77 @@ export class AnalysisWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(AnalysisService) private readonly service: AnalysisService,
   ) {}
   onModuleInit() {
-    if (this.config.WORKER_ENABLED && this.config.ANALYSIS_WORKER_ENABLED)
+    if (this.config.WORKER_ENABLED && this.config.ANALYSIS_WORKER_ENABLED) {
+      this.unsubJob = this.service.onJobCreated(() => this.wake());
       this.schedule(0);
+    }
+  }
+  private backoffMs() {
+    this.idleStreak = Math.min(this.idleStreak + 1, 4);
+    return Math.min(
+      30000,
+      this.config.POLL_MS * 15,
+      this.config.POLL_MS * 2 ** this.idleStreak,
+    );
+  }
+  wake() {
+    if (this.stopping) return;
+    this.idleStreak = 0;
+    if (this.running) {
+      this.wokeDuringRun = true;
+      return;
+    }
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = undefined;
+      this.schedule(0);
+    }
   }
   private schedule(ms: number) {
+    if (this.stopping) return;
     this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.wokeDuringRun = false;
+      let nextMs = this.config.POLL_MS;
       this.running = this.tick()
-        .catch(() => this.log.warn("ANALYSIS_INFRASTRUCTURE_ERROR"))
+        .then((worked) => {
+          if (worked || this.wokeDuringRun) {
+            this.idleStreak = 0;
+            nextMs = this.wokeDuringRun ? 0 : this.config.POLL_MS;
+          } else {
+            nextMs = this.backoffMs();
+          }
+        })
+        .catch(() => {
+          this.log.warn("ANALYSIS_INFRASTRUCTURE_ERROR");
+          nextMs = this.backoffMs();
+        })
         .finally(() => {
-          if (!this.stopping) this.schedule(this.config.POLL_MS);
+          this.running = undefined;
+          if (!this.stopping) this.schedule(nextMs);
         });
     }, ms);
   }
   async onModuleDestroy() {
     this.stopping = true;
+    this.unsubJob?.();
     if (this.timer) clearTimeout(this.timer);
     await this.running;
   }
-  async tick() {
+  async tick(): Promise<boolean> {
     const tasks = await this.repo.claim(
       2,
       this.config.LEASE_SECONDS,
       this.config.ANALYSIS_MAX_ATTEMPTS,
     );
+    if (!tasks.length) return false;
     // Each task persists its own result even if its sibling fails.
     const settled = await Promise.allSettled(
       tasks.map((task) => this.run(task)),
     );
     if (settled.some((r) => r.status === "rejected"))
       throw new ServiceError("ANALYSIS_INFRASTRUCTURE_ERROR", true);
+    return true;
   }
   private async run(task: AnalysisTask) {
     const job = await this.repo.get(task.job_id);

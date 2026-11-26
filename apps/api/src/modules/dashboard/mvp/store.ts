@@ -26,6 +26,7 @@ export const emptyRows = (): Rows =>
   Object.fromEntries(tables.map((t) => [t, []])) as unknown as Rows;
 export interface Store {
   ready?(): Promise<void>;
+  hasPendingWork?(): Promise<boolean>;
   load(): Promise<Rows>;
   commit(reads: unknown[], writes: unknown[]): Promise<void>;
 }
@@ -88,6 +89,16 @@ export class SupabaseMvpStore implements Store {
     if (error || data !== true)
       throw new ServiceUnavailableException("MVP_SCHEMA_NOT_READY");
   }
+  async hasPendingWork(): Promise<boolean> {
+    const { data, error } = await this.db
+      .from("service_runs")
+      .select("id")
+      .in("status", ["queued", "running"])
+      .limit(1);
+    if (error)
+      throw new ServiceUnavailableException("MVP_DATABASE_UNAVAILABLE");
+    return (data?.length ?? 0) > 0;
+  }
   async load(): Promise<Rows> {
     const { data, error } = await this.db.rpc("service_snapshot");
     if (error)
@@ -109,6 +120,11 @@ export class SupabaseMvpStore implements Store {
 /** Test implementation, never used as a runtime fallback. */
 export class MemoryMvpStore implements Store {
   rows = emptyRows();
+  async hasPendingWork(): Promise<boolean> {
+    return this.rows.runs.some((r) =>
+      ["queued", "running"].includes(r.data.status),
+    );
+  }
   async load() {
     return structuredClone(this.rows);
   }

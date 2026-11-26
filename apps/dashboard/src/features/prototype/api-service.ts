@@ -6,6 +6,19 @@ import { availableLetters } from "./model";
 import { newIntake } from "./model";
 export let latestMvp: MvpEnvelope | undefined;
 const base = "/v1/dashboard/mvp";
+const ACTIVE_POLL_MS = 3000;
+const IDLE_POLL_MS = 15000;
+export function nextPollMs(state: DemoState): number {
+  const busy = (p?: { ocrStatus?: string; aiStatus?: string }) =>
+    p?.ocrStatus === "pending" ||
+    p?.ocrStatus === "processing" ||
+    p?.aiStatus === "pending" ||
+    p?.aiStatus === "processing";
+  return state.letters.some((l) => busy(l.processing)) ||
+    state.replies.some((r) => busy(r.processing))
+    ? ACTIVE_POLL_MS
+    : IDLE_POLL_MS;
+}
 const empty = (): DemoState => ({
   version: 3,
   now: new Date().toISOString(),
@@ -60,14 +73,16 @@ export function createApiPrototypeService(): PrototypeDataService {
   }
   const schedule = () => {
     if (!users) return;
+    if (timer) clearTimeout(timer);
     timer = setTimeout(async () => {
+      timer = undefined;
       try {
         if (document.visibilityState !== "hidden") await refresh();
       } catch {
         /* error is observed */
       }
       schedule();
-    }, 2000);
+    }, nextPollMs(state));
   };
   async function command(
     name: string,
@@ -82,6 +97,7 @@ export function createApiPrototypeService(): PrototypeDataService {
         body: JSON.stringify({ actor, requestId, versions, args }),
       });
       await refresh();
+      schedule();
       return value;
     } catch (e) {
       if (e instanceof Error && e.message.includes("CONFLICT"))

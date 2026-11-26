@@ -44,3 +44,9 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 
 - `api-service.ts`의 `classify` 호출에서 `category`, `memo`, `riskSignal`이 `undefined`로 전달될 때 기본값(`"기타"`, `""`, `""`)이 덮어씌워져 JSON 직렬화 시 누락되던 문제를 수정했습니다.
 - `domain.ts`의 `commands.classify` 스키마에서 레거시 `category` 필드에 `.default("기타")`를 적용해 캐시된 구버전 클라이언트 요청에서도 `INVALID_MVP_REQUEST`가 발생하지 않도록 호환성을 보강했습니다.
+
+## 2026-11-26 워커·스냅샷 DB 폴링 1단계 최적화
+
+- `SupabaseMvpStore.hasPendingWork()`를 추가해 `service_runs` 기존 인덱스(`service_run_queue`)로 대기/실행 작업 여부를 먼저 확인하고, 유휴 시 전체 `service_snapshot()` 호출을 생략합니다.
+- `MvpWorker`는 이미 `ocrJobId`가 발급된 OCR 작업이 `queued`/`processing` 상태일 때 `service_commit()` 없이 읽기 전용 상태만 확인해 불필요한 버전 증가(`MVP_VERSION_CONFLICT`)와 DB 쓰기를 방지합니다.
+- `MvpWorker` 유휴 백오프(최대 30초)와 `intake`/`submitReply`/`retry` 시 즉시 깨우기(`wake`), `MvpService.snapshot()` 동시 읽기 합치기(in-flight coalescing), 프론트엔드 동적 폴링 주기(처리 중 3초 / 유휴 15초)를 적용했습니다.

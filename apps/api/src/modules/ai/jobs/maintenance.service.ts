@@ -35,7 +35,7 @@ export class Maintenance implements OnModuleInit, OnModuleDestroy {
         .finally(() => {
           if (!this.stopping) this.schedule();
         });
-    }, 60000);
+    }, 300000);
   }
   async onModuleDestroy() {
     this.stopping = true;

@@ -1,4 +1,7 @@
-import { createApiPrototypeService } from "../../dashboard/src/features/prototype/api-service";
+import {
+  createApiPrototypeService,
+  nextPollMs,
+} from "../../dashboard/src/features/prototype/api-service";
 import "reflect-metadata";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -992,4 +995,115 @@ test("MVP classify accepts omitted or undefined category and preserves default v
   } finally {
     globalThis.fetch = previous;
   }
+});
+
+test("MVP worker skips full snapshot when idle, avoids commits while OCR is processing, wakes on new work and coalesces snapshot reads", async () => {
+  const f = await fixture();
+  let loads = 0;
+  let commits = 0;
+  const origLoad = f.store.load.bind(f.store);
+  const origCommit = f.store.commit.bind(f.store);
+  f.store.load = async () => {
+    loads++;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    return origLoad();
+  };
+  f.store.commit = async (reads, writes) => {
+    commits++;
+    return origCommit(reads, writes);
+  };
+
+  // 1. Idle worker tick checks hasPendingWork and never calls full load()
+  const idleWorked = await f.worker.tick();
+  assert.equal(idleWorked, false);
+  assert.equal(loads, 0);
+
+  // 2. Concurrent snapshot() calls coalesce into a single store.load()
+  loads = 0;
+  await Promise.all([
+    f.service.snapshot("staff"),
+    f.service.snapshot("volunteer"),
+    f.service.snapshot("staff"),
+  ]);
+  assert.equal(loads, 1);
+
+  // 3. Work listener fires on intake
+  let woke = 0;
+  const unsub = f.service.onWorkQueued(() => woke++);
+  const asset = await f.service.upload(
+    Buffer.from("img"),
+    "image/png",
+    "letter.png",
+  );
+  await f.command(
+    "intake",
+    {
+      region: "서울",
+      collectedAt: new Date().toISOString(),
+      volunteer: "봉사자",
+      letters: [{ content: { pages: [asset] } }],
+    },
+    "volunteer",
+  );
+  unsub();
+  assert.equal(woke, 1);
+
+  // 4. OCR polling while status === 'processing' performs zero DB commits and preserves revision
+  let ocrStatus: "processing" | "completed" = "processing";
+  let getOcrCalls = 0;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, {
+    requestOcr: async () => ({ jobId: randomUUID() }),
+    getOcrResult: async () => {
+      getOcrCalls++;
+      return ocrStatus === "processing"
+        ? { status: "processing", pages: [] }
+        : {
+            status: "completed",
+            pages: [
+              {
+                result: {
+                  text: "OCR 완료 본문",
+                  keywords: ["학교"],
+                  quality: "good",
+                  warnings: [],
+                  uncertain: [],
+                },
+              },
+            ],
+          };
+    },
+  } as unknown as AiGateway);
+
+  // Tick 1: submit OCR job
+  assert.equal(await worker.tick(), true);
+  const letterId = (await f.service.snapshot()).state.letters[0].id;
+  const revBeforePoll = (await f.service.snapshot()).versions[letterId];
+
+  // Tick 2 & 3: OCR still processing -> 0 commits, letter revision unchanged
+  commits = 0;
+  assert.equal(await worker.tick(), true);
+  assert.equal(await worker.tick(), true);
+  assert.equal(getOcrCalls, 2);
+  assert.equal(commits, 0);
+  assert.equal((await f.service.snapshot()).versions[letterId], revBeforePoll);
+
+  // Tick 4: OCR completed -> completes in one cycle and queues AI runs
+  ocrStatus = "completed";
+  assert.equal(await worker.tick(), true);
+  assert.equal(getOcrCalls, 3);
+  assert.ok(commits > 0);
+  const doneView = await f.service.snapshot();
+  assert.equal(doneView.state.letters[0].text, "OCR 완료 본문");
+  assert.equal(
+    doneView.runs.filter((r) => r.kind !== "ocr" && r.status === "queued")
+      .length,
+    2,
+  );
+
+  // 5. Frontend smart polling uses active interval only while processing
+  assert.equal(nextPollMs(doneView.state as any), 3000);
+  const idleState = structuredClone(doneView.state) as any;
+  idleState.letters[0].processing.ocrStatus = "completed";
+  idleState.letters[0].processing.aiStatus = "completed";
+  assert.equal(nextPollMs(idleState), 15000);
 });
