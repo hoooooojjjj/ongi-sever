@@ -18,7 +18,7 @@
     "openapi": "node --import tsx scripts/openapi.ts",
     "cleanup": "node --import tsx scripts/cleanup.ts",
     "format": "prettier --write . --ignore-path .prettierignore",
-    "format:check": "prettier --check . --ignore-path .prettierignore",
+    "format:check": "prettier --check . --ignore-path .prettierignore --end-of-line auto",
     "eval:init": "node --import tsx scripts/evaluation/cli.ts init",
     "eval:plan": "node --import tsx scripts/evaluation/cli.ts plan",
     "eval:run": "node --import tsx scripts/evaluation/cli.ts run",

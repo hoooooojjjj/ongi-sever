@@ -97,6 +97,7 @@ export function ReplyReviewPage({
       ? selectReplies(state.replies, "intake", { sort })
           .filter((r) => r.status === "review" || r.status === "shipping")
           .sort((a, b) => {
+            if (sort !== "priority") return 0;
             const rank = (r: Reply) =>
               r.status === "shipping"
                 ? 4
@@ -155,19 +156,7 @@ export function ReplyReviewPage({
         key={reply.id + "/" + reply.version}
         reply={reply}
         letter={state.letters.find((l) => l.id === reply.letterId)!}
-        onProcessed={() => {
-          const candidates = selectReplies(state.replies, "review", {
-            sort: "priority",
-          }).filter((r) => r.id !== reply.id);
-          const nextReply =
-            candidates.find((r) => r.recommendation !== "pass") ??
-            candidates[0];
-          navigate(
-            nextReply
-              ? replyMailboxPath(mailbox, nextReply.id)
-              : replyMailboxPath(mailbox),
-          );
-        }}
+        onProcessed={(nextId) => navigate(replyMailboxPath("review", nextId))}
         onBack={() => {
           if (mailbox === "review")
             setReviewMode(canQuickReply(reply) ? "quick" : "detailed");
@@ -183,20 +172,25 @@ export function ReplyReviewPage({
           navigation.findIndex((r) => r.id === reply.id) >= 0 &&
           navigation.findIndex((r) => r.id === reply.id) < navigation.length - 1
         }
+        position={navigation.findIndex((r) => r.id === reply.id) + 1}
+        total={navigation.length}
       />
     );
   return (
     <>
       {mailbox === "review" && (
-        <ReplyReviewList
-          replies={replies}
-          selected={ids}
-          onSelect={setSelected}
-          onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
-          onBulk={openBulk}
-          sort={sort}
-          onSort={setSort}
-        />
+        <>
+          <TaskFeedback {...task} />
+          <ReplyReviewList
+            replies={replies}
+            selected={ids}
+            onSelect={setSelected}
+            onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
+            onBulk={openBulk}
+            sort={sort}
+            onSort={setSort}
+          />
+        </>
       )}
       {Boolean(mailbox !== "review") && (
         <>

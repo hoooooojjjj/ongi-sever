@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { shortCode } from "../../shared/code";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { meetingActions } from "../prototype/model";
-import type { MeetingAction, MeetingDecision } from "../prototype/model";
+import type {
+  Letter,
+  MeetingAction,
+  MeetingDecision,
+} from "../prototype/model";
+import { completedMeetingLetterCount, selectMeetingAgenda } from "./agenda";
+import type { MeetingAgendaFilter } from "./agenda";
 import {
   Badge,
   Button,
@@ -16,6 +21,7 @@ import {
   dateLabel,
 } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
+import rightIcon from "../../assets/icons/figma-w02-right.svg";
 const emptyDecision: MeetingDecision = {
   action: "전문 상담가 답장",
   assignee: "",
@@ -23,16 +29,52 @@ const emptyDecision: MeetingDecision = {
   reason: "",
   todo: "",
 };
+function confirmationLabel(letter: Letter) {
+  const record = [...letter.history]
+    .reverse()
+    .find(
+      (entry) =>
+        entry.action.includes("분류") &&
+        (entry.action.includes("risk") || entry.action.includes("고위험")),
+    );
+  if (!record) return "확정 기록 확인 필요";
+  const date = new Date(record.at);
+  if (Number.isNaN(date.getTime())) return record.actor;
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Seoul",
+  }).formatToParts(date);
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  if (!month || !day) return record.actor;
+  return `${month}.${day} · ${record.actor}`;
+}
+function agendaReason(letter: Letter) {
+  if (letter.memo.trim()) return letter.memo.trim();
+  if (letter.analysis.kind === "unreadable")
+    return letter.riskSignal && letter.riskSignal !== "-"
+      ? `판독 불가 · 직원: 고위험 신호 ${letter.riskSignal}`
+      : "판독 불가 · 직원 직접 확인";
+  return (
+    letter.analysis.evidence[0] ||
+    (letter.riskSignal && letter.riskSignal !== "-"
+      ? `위험 신호: ${letter.riskSignal}`
+      : "근거·메모 없음")
+  );
+}
 export function MeetingsPage() {
   const { state, data } = usePrototype();
   const task = useTask();
   const [tab, setTab] = useState("pending");
   const [selected, setSelected] = useState("");
   const [summary, setSummary] = useState(false);
+  const [search, setSearch] = useState("");
+  const [roundFilter, setRoundFilter] = useState<MeetingAgendaFilter>("all");
+  const [previewId, setPreviewId] = useState("");
   const meeting = state.meetings.find((m) => !m.finishedAt);
-  const agenda = state.letters
-    .filter((l) => l.status === "meeting")
-    .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
+  const agenda = selectMeetingAgenda(state.letters);
+  const visibleAgenda = selectMeetingAgenda(state.letters, search, roundFilter);
   const id = meeting?.letterIds.includes(selected)
     ? selected
     : meeting?.letterIds[0];
@@ -43,14 +85,20 @@ export function MeetingsPage() {
     setForm(meeting?.decisions[id] ?? emptyDecision);
   }
   const completed = state.meetings.filter((m) => m.finishedAt);
+  const completedCount = completedMeetingLetterCount(state.meetings);
+  const previewLetter = state.letters.find((item) => item.id === previewId);
   return (
-    <>
-      <header className="page-heading">
+    <div
+      className={meeting ? "meetings-page" : "meetings-page meeting-list-page"}
+    >
+      <header className={meeting ? "page-heading" : "meeting-list-header"}>
         <div>
-          <p className="eyebrow">W-06 · 고위험군 회의</p>
+          {meeting && <p className="eyebrow">W-06 · 고위험군 회의</p>}
           <h1>{meeting ? "회의 진행 중" : "회의 안건"}</h1>
-          <p className="muted">
-            먼저 접수된 순서 · 회의에서 편지별 대응 방법을 확정합니다.
+          <p className={meeting ? "muted" : "meeting-list-subtitle"}>
+            {meeting
+              ? "먼저 접수된 순서 · 회의에서 편지별 대응 방법을 확정합니다."
+              : "고위험군 회의 필요로 분류된 고민 편지예요"}
           </p>
         </div>
         {meeting ? (
@@ -78,14 +126,46 @@ export function MeetingsPage() {
       </header>
       <TaskFeedback {...task} />
       {!meeting && (
-        <Tabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: "pending", label: `다음 회의 안건 ${agenda.length}` },
-            { id: "completed", label: `결정 완료 기록 ${completed.length}` },
-          ]}
-        />
+        <div className="meeting-list-toolbar">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: "pending", label: `다음 회의 안건 ${agenda.length}` },
+              { id: "completed", label: `결정 완료 ${completedCount}` },
+            ]}
+          />
+          <span className="meeting-list-sort">재논의 우선 · 먼저 온 순</span>
+          <details className="meeting-filter-details">
+            <summary>
+              검색·필터{search || roundFilter !== "all" ? " · 적용 중" : ""}
+            </summary>
+            <div className="meeting-filter-panel">
+              <label>
+                안건 검색
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="편지 코드·지역·근거"
+                />
+              </label>
+              <label>
+                논의 차수
+                <select
+                  value={roundFilter}
+                  onChange={(event) =>
+                    setRoundFilter(event.target.value as MeetingAgendaFilter)
+                  }
+                >
+                  <option value="all">전체</option>
+                  <option value="repeat">재논의</option>
+                  <option value="first">1차</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        </div>
       )}
       {meeting && letter ? (
         <div className="meeting-grid">
@@ -234,47 +314,66 @@ export function MeetingsPage() {
           </Card>
         </div>
       ) : tab === "pending" ? (
-        <Card>
+        <section className="meeting-agenda-panel" aria-label="다음 회의 안건">
           {!agenda.length ? (
             <Empty>
               다음 회의 안건이 없습니다. 직원 분류에서 고위험군을 확정해 주세요.
             </Empty>
+          ) : !visibleAgenda.length ? (
+            <Empty>검색·필터에 맞는 회의 안건이 없습니다.</Empty>
           ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>순서</th>
-                    <th>코드</th>
-                    <th>접수</th>
-                    <th>근거 · 메모</th>
-                    <th>논의 차수</th>
+            <table className="meeting-agenda-table">
+              <thead>
+                <tr>
+                  <th>인덱스</th>
+                  <th>고위험 확정</th>
+                  <th>근거 · 메모</th>
+                  <th>논의 차수</th>
+                  <th aria-label="안건 보기" />
+                </tr>
+              </thead>
+              <tbody>
+                {visibleAgenda.map((item) => (
+                  <tr
+                    key={item.id}
+                    className={item.round > 1 ? "meeting-agenda-repeat" : ""}
+                    tabIndex={0}
+                    aria-label={`${item.id} 안건 살펴보기`}
+                    onClick={() => setPreviewId(item.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setPreviewId(item.id);
+                      }
+                    }}
+                  >
+                    <td>
+                      <strong>{item.id}</strong>
+                      <small>{item.folderId}</small>
+                    </td>
+                    <td>{confirmationLabel(item)}</td>
+                    <td
+                      className="meeting-agenda-reason"
+                      title={agendaReason(item)}
+                    >
+                      {agendaReason(item)}
+                    </td>
+                    <td>
+                      <span
+                        className={`meeting-round-chip ${item.round > 1 ? "repeat" : ""}`}
+                      >
+                        {item.round > 1 ? `재논의 · ${item.round}차` : "1차"}
+                      </span>
+                    </td>
+                    <td>
+                      <img src={rightIcon} alt="" />
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {agenda.map((l, i) => (
-                    <tr key={l.id}>
-                      <td>{i + 1}</td>
-                      <td>{shortCode(l.id)}</td>
-                      <td>
-                        {l.region}
-                        <small>{dateLabel(l.receivedAt)}</small>
-                      </td>
-                      <td>
-                        {l.memo || l.analysis.evidence[0] || "직원 직접 확인"}
-                      </td>
-                      <td>
-                        <Badge tone={l.round >= 3 ? "danger" : "warning"}>
-                          {l.round}차{l.round >= 3 ? " · 반복 재논의 확인" : ""}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           )}
-        </Card>
+        </section>
       ) : (
         <>
           {!completed.length && <Empty>확정된 회의가 없습니다.</Empty>}
@@ -304,6 +403,48 @@ export function MeetingsPage() {
               </Card>
             ))}
         </>
+      )}
+      {previewLetter && !meeting && (
+        <Modal
+          title={`${previewLetter.id} · 회의 안건 미리 보기`}
+          className="meeting-preview-dialog"
+          onClose={() => setPreviewId("")}
+        >
+          <p className="meeting-preview-note">
+            편지와 기존 판단을 확인할 수 있습니다. 회의 결정은 기존 회의 시작 후
+            임시 저장·전체 확정 흐름에서 기록합니다.
+          </p>
+          <div className="meeting-preview-content">
+            <DocumentViewer
+              pages={previewLetter.pages}
+              text={previewLetter.text}
+              evidence={previewLetter.analysis.evidence}
+              unreadable={previewLetter.analysis.kind === "unreadable"}
+            />
+            <div className="meeting-preview-context">
+              <p>
+                <strong>고위험 확정</strong> {confirmationLabel(previewLetter)}
+              </p>
+              <p>
+                <strong>근거 · 메모</strong> {agendaReason(previewLetter)}
+              </p>
+              <p>
+                <strong>논의 차수</strong> {previewLetter.round}차
+              </p>
+              <details>
+                <summary>
+                  기존 판단·회의 이력 {previewLetter.history.length}건
+                </summary>
+                {previewLetter.history.map((entry, index) => (
+                  <p key={index}>
+                    {dateLabel(entry.at)} · {entry.action}
+                    {entry.note && <small>{entry.note}</small>}
+                  </p>
+                ))}
+              </details>
+            </div>
+          </div>
+        </Modal>
       )}
       {summary && meeting && (
         <Modal
@@ -352,6 +493,6 @@ export function MeetingsPage() {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
