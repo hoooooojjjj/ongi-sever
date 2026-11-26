@@ -42,3 +42,7 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 ## 2026-11-18 공유 MVP 연결
 
 명시적 MVP 모드의 실제 서버 연결을 추가했습니다. 기존 Mock/AI 테스트 계약과 구분하며 [업무 서버 기능](mvp-backend.md)과 [설정·보관·제한](../MVP_BACKEND.md)을 참고하세요. 원격 DB 적용과 외부 호출은 별도 검증입니다.
+
+## 2026-11-26 분석 워커 유휴 백오프 적용
+
+- `AnalysisWorker`에 유휴 백오프(`POLL_MS` → 최대 30초)와 `AnalysisService.create()` 시 즉시 깨우기(`wake`)를 적용해 유휴 DB 폴링 호출을 줄였습니다.

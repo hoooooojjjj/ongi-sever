@@ -10,7 +10,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID, createHash } from "node:crypto";
 import type { MvpEnvelope, MvpDocument } from "@ongi/contracts";
-import { Store, UnitOfWork, tables, Table } from "./store";
+import { Store, UnitOfWork, tables, Table, Rows } from "./store";
 import {
   commands,
   commandEnvelope,
@@ -30,6 +30,8 @@ export interface Bucket {
 }
 @Injectable()
 export class MvpService {
+  private inflightSnapshotLoad?: Promise<Rows>;
+  private readonly workListeners = new Set<() => void>();
   constructor(
     @Inject(MVP_STORE) readonly store: Store,
     @Inject(MVP_BUCKET) readonly bucket: Bucket,
@@ -40,6 +42,22 @@ export class MvpService {
       MAX_TOTAL_PIXELS: 50000000,
     },
   ) {}
+  onWorkQueued(listener: () => void) {
+    this.workListeners.add(listener);
+    return () => {
+      this.workListeners.delete(listener);
+    };
+  }
+  private notifyWorkQueued() {
+    for (const listener of this.workListeners) listener();
+  }
+  private loadSnapshotRows() {
+    if (!this.inflightSnapshotLoad)
+      this.inflightSnapshotLoad = this.store.load().finally(() => {
+        this.inflightSnapshotLoad = undefined;
+      });
+    return this.inflightSnapshotLoad;
+  }
   async ready() {
     await Promise.all([
       this.store.ready ? this.store.ready() : this.store.load().then(() => {}),
@@ -63,7 +81,7 @@ export class MvpService {
       throw new BadRequestException("INVALID_MVP_REQUEST");
     const { actor, requestId, versions, args } = p.data;
     const fingerprint = hash({ actor, name, args });
-    return this.transaction((u) => {
+    const result = await this.transaction((u) => {
       const prior = u.get("requests", requestId);
       if (prior) {
         if (prior.hash !== fingerprint)
@@ -98,13 +116,16 @@ export class MvpService {
       u.put("requests", { id: requestId, hash: fingerprint, result });
       return result;
     });
+    if (["intake", "submitReply", "retry"].includes(name))
+      this.notifyWorkQueued();
+    return result;
   }
   async snapshot(actor = "staff"): Promise<MvpEnvelope> {
     fail(
       actors.some((a) => a.id === actor),
       "MVP_UNKNOWN_ACTOR",
     );
-    const rows = await this.store.load();
+    const rows = await this.loadSnapshotRows();
     const data = (t: Table) => rows[t].map((r) => structuredClone(r.data));
     const documents = data("documents") as MvpDocument[];
     const urls = new Map<string, string>();

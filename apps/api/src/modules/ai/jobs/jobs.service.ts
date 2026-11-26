@@ -23,12 +23,22 @@ const metadataSchema = z
   .strict();
 @Injectable()
 export class JobsService {
+  private readonly jobListeners = new Set<() => void>();
   constructor(
     @Inject(CONFIG) private c: Config,
     @Inject(REPOSITORY) private repo: Repository,
     @Inject(STORAGE) private storage: Storage,
     @Inject(ImageProcessor) private images: ImageProcessor,
   ) {}
+  onJobCreated(listener: () => void) {
+    this.jobListeners.add(listener);
+    return () => {
+      this.jobListeners.delete(listener);
+    };
+  }
+  private notifyJobCreated() {
+    for (const listener of this.jobListeners) listener();
+  }
   async create(
     principal: string,
     key: string,
@@ -128,6 +138,7 @@ export class JobsService {
     }
     if (!(await this.repo.uploaded(id, token)))
       throw new ConflictException("UPLOAD_EXPIRED");
+    this.notifyJobCreated();
     return { jobId: id, reused: false };
   }
   async read(id: string, principal: string, includeResult: boolean) {

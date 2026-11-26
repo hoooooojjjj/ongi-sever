@@ -32,11 +32,21 @@ export const postReplySchema = z
   .strict();
 @Injectable()
 export class AnalysisService {
+  private readonly jobListeners = new Set<() => void>();
   constructor(
     @Inject(REPOSITORY) private readonly ocr: Repository,
     @Inject(ANALYSIS_REPOSITORY) private readonly repo: AnalysisRepository,
     @Inject(ANALYZERS) private readonly analyzers: AnalyzerRegistry,
   ) {}
+  onJobCreated(listener: () => void) {
+    this.jobListeners.add(listener);
+    return () => {
+      this.jobListeners.delete(listener);
+    };
+  }
+  private notifyJobCreated() {
+    for (const listener of this.jobListeners) listener();
+  }
   async transcript(
     principal: string,
     ref: Omit<InputRef, "contentHash">,
@@ -134,6 +144,7 @@ export class AnalysisService {
       tasks,
     );
     if (reserved.errorCode) throw new ConflictException(reserved.errorCode);
+    if (!reserved.reused) this.notifyJobCreated();
     return {
       ...(await this.read(reserved.id, principal)),
       reused: reserved.reused,
