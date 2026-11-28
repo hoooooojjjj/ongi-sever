@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../shared/ui/Primitives";
 
 function MailEnvelopeIcon() {
   return (
     <svg
-      width="32"
-      height="32"
+      width="40"
+      height="40"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.1"
+      strokeWidth="1.9"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -114,10 +113,10 @@ export function PostmanCompleteView({
         </div>
       </div>
 
-      <div className="volunteer-bottom-action p08-bottom-actions">
-        <Button variant="primary" onClick={onGoHome}>
+      <footer className="p08-bottom-actions">
+        <button type="button" className="p08-primary-btn" onClick={onGoHome}>
           처음으로 돌아가기
-        </Button>
+        </button>
         <button
           type="button"
           className="p08-secondary-link"
@@ -125,7 +124,7 @@ export function PostmanCompleteView({
         >
           다른 고민 편지 고르기
         </button>
-      </div>
+      </footer>
     </div>
   );
 }

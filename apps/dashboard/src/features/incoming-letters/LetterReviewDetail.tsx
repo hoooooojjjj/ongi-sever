@@ -80,10 +80,21 @@ export function LetterReviewDetail({
   const [input, setInput] = useState("");
   const [editing, setEditing] = useState(false);
   const [signal, setSignal] = useState(l.riskSignal);
+  const [signalEdited, setSignalEdited] = useState(false);
+  useEffect(() => {
+    if (!signalEdited) setSignal(l.riskSignal);
+  }, [l.riskSignal, signalEdited]);
   const [memo, setMemo] = useState(l.memo);
+  const [memoEdited, setMemoEdited] = useState(false);
+  useEffect(() => {
+    if (!memoEdited) setMemo(l.memo);
+  }, [l.memo, memoEdited]);
   const [decision, setDecision] = useState<Decision | "">("");
   const [confirm, setConfirm] = useState<Decision | "hold">();
   const [holdReason, setHoldReason] = useState(l.holdReason ?? "");
+  useEffect(() => {
+    setHoldReason((prev) => (prev ? prev : (l.holdReason ?? "")));
+  }, [l.holdReason]);
   const folder = state.folders.find((f) => f.id === l.folderId);
   const folderTitle = folder
     ? formatFolderDisplayTitle(folder.collectedAt, folder.region)
@@ -403,7 +414,10 @@ export function LetterReviewDetail({
                         type="radio"
                         name="signal"
                         checked={signal === v}
-                        onChange={() => setSignal(v)}
+                        onChange={() => {
+                          setSignalEdited(true);
+                          setSignal(v);
+                        }}
                       />
                       {v === "모르겠음" ? "모르겠음 → 고위험군" : v}
                     </label>
@@ -419,7 +433,10 @@ export function LetterReviewDetail({
                 className="review-reading-memo"
                 aria-label="읽은 내용 메모"
                 value={memo}
-                onChange={(e) => setMemo(e.target.value)}
+                onChange={(e) => {
+                  setMemoEdited(true);
+                  setMemo(e.target.value);
+                }}
               />
             )}
             <div className="review-classification">

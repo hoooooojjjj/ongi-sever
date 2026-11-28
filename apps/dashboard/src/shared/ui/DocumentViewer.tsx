@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Page } from "../../features/prototype/model";
 import { Button, Tabs } from "./Primitives";
 import { EvidenceText } from "./EvidenceText";
@@ -47,13 +47,20 @@ export function DocumentViewer({
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
+  const userSelectedTab = useRef(false);
   const documentKey = pages.map((p) => p.id).join("|");
   useEffect(() => {
+    userSelectedTab.current = false;
     setPage(0);
     setTab(initialTab ?? (pages.some((p) => p.src) ? "image" : "text"));
     setZoom(100);
     setRotation(0);
   }, [documentKey]);
+  useEffect(() => {
+    if (!userSelectedTab.current && initialTab) {
+      setTab(initialTab);
+    }
+  }, [initialTab, unreadable]);
   const active = tab === "original" && original ? original.pages : pages;
   const index = Math.min(page, active.length - 1);
   const showingOriginal = tab === "original" || tab === "original-text";
@@ -63,6 +70,7 @@ export function DocumentViewer({
         <Tabs
           value={tab}
           onChange={(v) => {
+            userSelectedTab.current = true;
             setTab(v as ViewerTab);
             setPage(0);
           }}

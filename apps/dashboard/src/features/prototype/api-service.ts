@@ -45,6 +45,7 @@ export function createApiPrototypeService(): PrototypeDataService {
     versions: Record<string, number> = {},
     error = "",
     timer: ReturnType<typeof setTimeout> | undefined,
+    scheduledMs: number | undefined,
     users = 0,
     inflight: Promise<void> | undefined;
   const listeners = new Set<() => void>();
@@ -61,6 +62,10 @@ export function createApiPrototypeService(): PrototypeDataService {
         versions = envelope.versions;
         error = "";
         emit();
+        const desiredMs = nextPollMs(state);
+        if (users > 0 && scheduledMs !== undefined && desiredMs < scheduledMs) {
+          schedule();
+        }
       } catch (e) {
         error = e instanceof Error ? e.message : "MVP_SERVER_UNAVAILABLE";
         emit();
@@ -74,15 +79,18 @@ export function createApiPrototypeService(): PrototypeDataService {
   const schedule = () => {
     if (!users) return;
     if (timer) clearTimeout(timer);
+    const delayMs = nextPollMs(state);
+    scheduledMs = delayMs;
     timer = setTimeout(async () => {
       timer = undefined;
+      scheduledMs = undefined;
       try {
         if (document.visibilityState !== "hidden") await refresh();
       } catch {
         /* error is observed */
       }
       schedule();
-    }, nextPollMs(state));
+    }, delayMs);
   };
   async function command(
     name: string,
@@ -187,6 +195,8 @@ export function createApiPrototypeService(): PrototypeDataService {
           users--;
           if (!users) {
             if (timer) clearTimeout(timer);
+            timer = undefined;
+            scheduledMs = undefined;
             document.removeEventListener("visibilitychange", observe);
           }
         };

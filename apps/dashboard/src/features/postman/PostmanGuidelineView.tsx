@@ -119,18 +119,32 @@ const P05_GUIDELINES: GuidelineRow[] = [
   },
 ];
 
-/** P-05: Full-screen reply writing guidelines page matching Figma node 972:851. */
+/** P-05: Full-screen reply writing guidelines page matching Figma node 972:844. */
 export function PostmanGuidelineView({ onBack }: { onBack: () => void }) {
   return (
     <div className="mobile-frame postman-page postman-p05">
       <div className="p02-topbar p05-topbar">
         <button
           type="button"
-          className="p05-back-btn"
+          className="p02-close-btn"
           aria-label="뒤로가기"
           onClick={onBack}
         >
-          ‹
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M15 6L9 12L15 18"
+              stroke="#1A1A1A"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
         <strong className="p02-date">작성 가이드라인</strong>
         <span className="p02-topbar-spacer" aria-hidden="true" />
