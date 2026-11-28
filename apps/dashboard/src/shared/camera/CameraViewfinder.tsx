@@ -43,6 +43,8 @@ export interface CameraViewfinderProps {
   active?: boolean;
   /** Header title shown at the top of the viewfinder. */
   title?: string;
+  /** Persistent top background guidance pill shown above the guide tooltip. */
+  backgroundHint?: string;
   /** Instructional pill text shown above the guide frame. */
   guideTooltip?: string;
   /** Optional banner right below the top bar (e.g. V-02-2 continuation notice). */
@@ -59,6 +61,8 @@ export interface CameraViewfinderProps {
   fallbackLabel?: string;
   /** Photos captured so far in the current session. */
   capturedPhotos: CapturedPhoto[];
+  /** Optional fallback thumbnail src when current session has 0 photos but previous items are saved. */
+  fallbackThumbSrc?: string;
   /** Optional total badge count override (defaults to capturedPhotos.length). */
   badgeCount?: number;
   /** Optional server-tunable quality thresholds. */
@@ -75,7 +79,8 @@ export interface CameraViewfinderProps {
 export function CameraViewfinder({
   active = true,
   title = "문서 촬영",
-  guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
+  backgroundHint = "깔끔한 배경에서 찍어 주세요",
+  guideTooltip = "사각 프레임에 편지가 들어오게 찍어 주세요",
   topBanner,
   bottomStrip,
   maxCaptureDimension = 1400,
@@ -83,6 +88,7 @@ export function CameraViewfinder({
   fileNamePrefix = "camera",
   fallbackLabel = "파일로 등록하기",
   capturedPhotos,
+  fallbackThumbSrc,
   badgeCount,
   qualityConfig,
   canComplete,
@@ -436,6 +442,8 @@ export function CameraViewfinder({
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
   const displayCount = badgeCount ?? capturedPhotos.length;
+  const thumbSrc =
+    latestPhoto?.src ?? (displayCount > 0 ? fallbackThumbSrc : undefined);
   const overlayState = !hasDetectedQuad
     ? "idle"
     : stableReady
@@ -458,7 +466,20 @@ export function CameraViewfinder({
           aria-label="촬영 닫기"
           onClick={onClose}
         >
-          ✕
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 22 22"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M5.5 5.5L16.5 16.5M16.5 5.5L5.5 16.5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
         <h2 className="camera-title">{title}</h2>
         <button
@@ -510,14 +531,40 @@ export function CameraViewfinder({
 
         {stream.status === "ready" && (
           <div className="camera-overlay">
-            <p className="camera-tooltip">{guideTooltip}</p>
+            <div className="camera-tooltip-stack">
+              {backgroundHint && (
+                <p className="camera-tooltip">{backgroundHint}</p>
+              )}
+              {guideTooltip && <p className="camera-tooltip">{guideTooltip}</p>}
+            </div>
 
             <div
               className={`camera-status-chip ${stableReady ? "ok" : ""}`}
               role="status"
               aria-live="polite"
             >
-              {stableReady ? "✓ 편지 인식 · 선명도 OK" : quality.message}
+              {stableReady ? (
+                <>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2.5 7.2L5.6 10.3L11.5 4.2"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>가장자리 인식 · 선명도 OK</span>
+                </>
+              ) : (
+                quality.message
+              )}
             </div>
           </div>
         )}
@@ -554,11 +601,11 @@ export function CameraViewfinder({
 
       <footer className="camera-bottom-bar">
         <div className="camera-thumb-slot">
-          {latestPhoto ? (
+          {thumbSrc ? (
             <div className="camera-thumb-wrap">
               <img
-                src={latestPhoto.src}
-                alt={`방금 촬영한 ${capturedPhotos.length}번째 사진`}
+                src={thumbSrc}
+                alt={`촬영한 ${displayCount}번째 사진 미리보기`}
               />
               <span className="camera-thumb-badge">{displayCount}</span>
             </div>

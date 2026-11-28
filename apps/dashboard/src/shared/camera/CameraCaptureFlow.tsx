@@ -23,6 +23,8 @@ export interface CameraCaptureFlowProps {
   itemIndex?: number;
   /** Total items already saved in the current batch (used for badge & V-04 CTA). */
   totalSavedCount?: number;
+  /** Optional thumbnail src of the latest already-saved item (shown in bottom-left slot). */
+  latestSavedThumbSrc?: string;
   /** Instructional tooltip shown inside the camera viewfinder. */
   guideTooltip?: string;
   /** Maximum long-edge dimension for captured JPEG output. */
@@ -74,7 +76,8 @@ function CameraCaptureSession({
   itemLabel = "편지",
   itemIndex,
   totalSavedCount = 0,
-  guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
+  latestSavedThumbSrc,
+  guideTooltip = "사각 프레임에 편지가 들어오게 찍어 주세요",
   maxCaptureDimension = 1400,
   maxPhotos = 12,
   askNextPage = true,
@@ -172,12 +175,14 @@ function CameraCaptureSession({
   const totalPageCount = allPhotos.length;
   const isContinuation = !isRetakeSingle && totalPageCount > 0;
   const currentPageNumber = totalPageCount + 1;
+  const isLetterItem = itemLabel === "편지";
+  const subjectTitle = isLetterItem ? "이 사연자의 편지" : `이 ${itemLabel}`;
   const itemPrefix =
     itemIndex !== undefined ? `${itemIndex}번째 ${itemLabel}` : itemLabel;
   const viewfinderTitle = isRetakeSingle
     ? `${itemPrefix} · ${retakePageNumber}장 다시 찍기`
     : isContinuation
-      ? `${itemPrefix} · ${currentPageNumber}장째`
+      ? `${subjectTitle} · ${currentPageNumber}번째 장`
       : title;
   const canAddMorePages = !isRetakeSingle && totalPageCount < maxPhotos;
 
@@ -235,22 +240,51 @@ function CameraCaptureSession({
           !helpOpen
         }
         title={viewfinderTitle}
-        guideTooltip={guideTooltip}
+        backgroundHint={isContinuation ? "" : "깔끔한 배경에서 찍어 주세요"}
+        guideTooltip={isContinuation ? "" : guideTooltip}
         maxCaptureDimension={maxCaptureDimension}
         fallbackLabel={fallbackLabel}
         qualityConfig={qualityConfig}
         capturedPhotos={allPhotos}
+        fallbackThumbSrc={latestSavedThumbSrc}
         badgeCount={
           existingPhotos.length > 0 && !isRetakeSingle
             ? totalPageCount
             : totalSavedCount + count
         }
-        canComplete={count > 0 || (continuousBatch && totalSavedCount > 0)}
+        canComplete={
+          count > 0 || (onGoToSubmit !== undefined && totalSavedCount > 0)
+        }
         topBanner={
           isContinuation ? (
             <div className="camera-continue-banner" role="status">
-              <span aria-hidden="true">🔗</span>
-              <span>같은 {itemLabel}에 이어서 찍는 중이에요</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M6.6 9.4a3 3 0 0 0 4.24 0l2-2a3 3 0 0 0-4.24-4.24l-1.15 1.15"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M9.4 6.6a3 3 0 0 0-4.24 0l-2 2a3 3 0 0 0 4.24 4.24l1.14-1.14"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>
+                {isLetterItem
+                  ? "같은 사연자의 편지에 이어서 찍는 중이에요"
+                  : `같은 ${itemLabel}에 이어서 찍는 중이에요`}
+              </span>
             </div>
           ) : undefined
         }
@@ -263,13 +297,36 @@ function CameraCaptureSession({
               <div className="camera-page-strip-list">
                 {allPhotos.map((p, idx) => (
                   <div className="camera-strip-item" key={p.id}>
-                    <img src={p.src} alt={`${idx + 1}장`} />
-                    <span>{idx + 1}장</span>
+                    <img src={p.src} alt={`${idx + 1}번째 장`} />
+                    <span>{idx + 1}번째 장</span>
                   </div>
                 ))}
                 <div className="camera-strip-slot" aria-hidden="true">
-                  <span className="camera-strip-slot-box">📷</span>
-                  <span>{currentPageNumber}장</span>
+                  <span className="camera-strip-slot-box">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M14.5 12.2a1.3 1.3 0 0 1-1.3 1.3H2.8a1.3 1.3 0 0 1-1.3-1.3V5.4a1.3 1.3 0 0 1 1.3-1.3h2.1L6 2.5h4l1.1 1.6h2.1a1.3 1.3 0 0 1 1.3 1.3v6.8Z"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx="8"
+                        cy="8.6"
+                        r="2.2"
+                        stroke="currentColor"
+                        strokeWidth="1.4"
+                      />
+                    </svg>
+                  </span>
+                  <span>{currentPageNumber}번째 장</span>
                 </div>
               </div>
             </div>
@@ -281,10 +338,10 @@ function CameraCaptureSession({
         onFallbackToFile={onFallbackToFile ? handleFallback : undefined}
       />
 
-      {/* V-03: Blur / Quality Warning & Retake */}
+      {/* V-03: Blur / Quality Warning & Retake (Figma #930:173) */}
       {flow.step === "review-issue" && flow.pendingIssue && (
         <div
-          className="camera-fullscreen-sheet-wrap"
+          className="camera-fullscreen-sheet-wrap camera-issue-screen"
           role="dialog"
           aria-modal="true"
           aria-label="촬영 품질 확인"
@@ -296,14 +353,35 @@ function CameraCaptureSession({
             />
           </div>
 
-          <div className="camera-bottom-sheet">
+          <div className="camera-bottom-sheet camera-issue-sheet">
             <div className="camera-issue-badge" aria-hidden="true">
-              !
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 22 22"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="8.5"
+                  stroke="#1A1A1A"
+                  strokeWidth="1.9"
+                />
+                <path
+                  d="M11 7.2V11.6"
+                  stroke="#1A1A1A"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="11" cy="14.7" r="1.1" fill="#1A1A1A" />
+              </svg>
             </div>
-            <h3 className="camera-sheet-title">
+            <h3 className="camera-sheet-title camera-issue-title">
               {flow.pendingIssue.report.title}
             </h3>
-            <p className="camera-sheet-desc">
+            <p className="camera-sheet-desc camera-issue-desc">
               {flow.pendingIssue.report.description}
             </p>
 
@@ -331,8 +409,8 @@ function CameraCaptureSession({
               >
                 다시 찍기
               </button>
-              <div className="camera-sheet-sublinks">
-                {flow.consecutiveFailures >= 3 && (
+              {flow.consecutiveFailures >= 3 && (
+                <div className="camera-sheet-sublinks">
                   <button
                     type="button"
                     className="camera-sheet-link camera-help-link"
@@ -340,15 +418,8 @@ function CameraCaptureSession({
                   >
                     촬영 도움말 보기
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="camera-sheet-link"
-                  onClick={flow.acceptRejectedPhoto}
-                >
-                  이 사진 그대로 사용하기
-                </button>
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -369,12 +440,27 @@ function CameraCaptureSession({
               aria-label="촬영 닫기"
               onClick={requestClose}
             >
-              ✕
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 22 22"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5.5 5.5L16.5 16.5M16.5 5.5L5.5 16.5"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
             </button>
             <h2 className="camera-title">
               {isRetakeSingle
                 ? `${itemPrefix} · ${retakePageNumber}장 다시 찍기`
-                : `${itemPrefix} · ${totalPageCount}장 촬영됨`}
+                : totalPageCount === 1
+                  ? `${subjectTitle} · 1번째 장 촬영됨`
+                  : `${subjectTitle} · ${totalPageCount}번째 장까지 촬영됨`}
             </h2>
             <span className="camera-topbar-spacer" aria-hidden="true" />
           </header>
@@ -384,10 +470,10 @@ function CameraCaptureSession({
               <div className="camera-single-card">
                 <img
                   src={allPhotos[0].src}
-                  alt={`촬영한 ${itemLabel} ${isRetakeSingle ? retakePageNumber : 1}장 미리보기`}
+                  alt={`촬영한 ${itemLabel} ${isRetakeSingle ? retakePageNumber : 1}번째 장 미리보기`}
                 />
                 <span className="camera-page-pill">
-                  {isRetakeSingle ? `${retakePageNumber}장` : "1장"}
+                  {isRetakeSingle ? `${retakePageNumber}번째 장` : "1번째 장"}
                 </span>
               </div>
             ) : (
@@ -396,9 +482,26 @@ function CameraCaptureSession({
                   <div className="camera-multi-card" key={p.id}>
                     <img
                       src={p.src}
-                      alt={`촬영한 ${itemLabel} ${idx + 1}장 미리보기`}
+                      alt={`촬영한 ${itemLabel} ${idx + 1}번째 장 미리보기`}
                     />
-                    <span className="camera-multi-badge">✓ {idx + 1}장</span>
+                    <span className="camera-multi-badge">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M2.2 6.2L4.8 8.8L9.8 3.6"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span>{idx + 1}번째 장</span>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -436,13 +539,17 @@ function CameraCaptureSession({
               <>
                 <h3 className="camera-sheet-title">
                   {totalPageCount === 1
-                    ? `이 ${itemLabel}에 다음 장이 있나요?`
-                    : "다음 장이 더 있나요?"}
+                    ? `${subjectTitle}에 다음 장이 있나요?`
+                    : `${subjectTitle}에 다음 장이 더 있나요?`}
                 </h3>
                 <p className="camera-sheet-desc">
                   {totalPageCount === 1
-                    ? `${itemLabel}가 여러 장이면 이어 찍어서 한 통으로 묶어 저장해요.`
-                    : `지금까지 찍은 장을 한 ${itemLabel}로 묶어 저장해요.`}
+                    ? isLetterItem
+                      ? "편지지가 여러 장이면 이어 찍어서 한 사람의 편지로 묶어 저장해요."
+                      : `${itemLabel}이 여러 장이면 이어 찍어서 한 묶음으로 저장해요.`
+                    : isLetterItem
+                      ? "지금까지 찍은 장을 한 사람의 편지로 묶어 저장해요."
+                      : `지금까지 찍은 장을 한 ${itemLabel}으로 묶어 저장해요.`}
                 </p>
 
                 <div className="camera-sheet-actions">
@@ -451,10 +558,10 @@ function CameraCaptureSession({
                     className="button primary camera-sheet-btn"
                     onClick={flow.complete}
                   >
-                    {itemIndex !== undefined
+                    {isLetterItem
                       ? totalPageCount === 1
-                        ? `없어요 · ${itemLabel} 1통 저장`
-                        : `없어요 · ${itemLabel} 1통 저장 (${totalPageCount}장 분량)`
+                        ? "없어요 · 이 사연자의 편지 저장"
+                        : `없어요 · 이 사연자의 편지 저장 (${totalPageCount}장)`
                       : totalPageCount === 1
                         ? `없어요 · ${itemLabel} 저장 (1장)`
                         : `없어요 · ${totalPageCount}장 묶어서 저장`}
@@ -465,9 +572,7 @@ function CameraCaptureSession({
                       className="button camera-sheet-btn camera-sheet-secondary"
                       onClick={flow.continueNext}
                     >
-                      {totalPageCount === 1
-                        ? "있어요 · 다음 장 이어 찍기"
-                        : `있어요 · ${totalPageCount + 1}장째 이어 찍기`}
+                      {`있어요 · ${totalPageCount + 1}번째 장 이어 찍기`}
                     </button>
                   )}
                   <button

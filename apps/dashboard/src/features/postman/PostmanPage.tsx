@@ -522,7 +522,7 @@ export function PostmanPage({ account }: { account: string }) {
           retakePageNumber={
             cameraMode?.kind === "retake" ? cameraMode.pageNumber : undefined
           }
-          guideTooltip="답장 전체가 잘리지 않게 맞춰 주세요"
+          guideTooltip="사각 프레임에 답장이 들어오게 찍어 주세요"
           maxCaptureDimension={apiMode() ? 1600 : 1200}
           onSave={(photos) => {
             if (cameraMode?.kind === "retake" && photos[0]) {
