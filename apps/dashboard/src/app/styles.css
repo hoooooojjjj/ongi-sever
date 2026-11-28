@@ -4356,6 +4356,53 @@ dialog:has(.compact-upload) {
   flex-direction: column;
   min-height: 0;
   padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+}
+
+.postman-main-page {
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  min-height: 100dvh;
+}
+
+.postman-top-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 8px;
+  height: 52px;
+  background: #ffffff;
+  border-bottom: 1px solid #eae8e3;
+  flex-shrink: 0;
+}
+
+.postman-top-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #9a968c;
+  cursor: pointer;
+}
+
+.postman-top-tab.active {
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.postman-top-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 3px;
+  background: #fdd509;
+  border-radius: 2px 2px 0 0;
 }
 
 .postman-scroll-body {
@@ -4366,15 +4413,21 @@ dialog:has(.compact-upload) {
   min-width: 0;
 }
 
+.postman-p01-body {
+  padding: 24px 24px calc(28px + env(safe-area-inset-bottom, 0px));
+  gap: 24px;
+}
+
 .postman-header {
-  margin-bottom: 4px;
+  margin: 0;
 }
 
 .postman-header h1 {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.35;
-  margin: 10px 0 6px;
+  margin: 0;
+  color: #1a1a1a;
   letter-spacing: -0.02em;
 }
 
@@ -4445,20 +4498,21 @@ dialog:has(.compact-upload) {
 .postman-tab-count {
   min-width: 20px;
   height: 20px;
-  padding: 0 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  background: #e4e2dc;
-  color: var(--color-muted);
-  font-size: 11px;
-  font-weight: 800;
+  background: #f0eeea;
+  color: #9a968c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .postman-tab-count.active {
-  background: var(--color-primary-soft);
-  color: #7a5900;
+  background: #fff5cc;
+  color: #8a5a00;
 }
 
 .postman-chip-row {
@@ -4468,65 +4522,90 @@ dialog:has(.compact-upload) {
 }
 
 .postman-filter-chip {
-  border: 1px solid var(--color-border);
+  border: 1px solid #dbd9d4;
   background: #ffffff;
-  color: var(--color-text);
+  color: #1a1a1a;
   border-radius: 999px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   font-size: 15px;
-  font-weight: 600;
-  min-height: 38px;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
 }
 
 .postman-filter-chip.active {
-  border-color: #d8ccb0;
-  background: #efe6cf;
+  border-color: #fcd60a;
+  background: #fcd60a;
   color: #1a1a1a;
   font-weight: 700;
+}
+
+.postman-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .postman-list-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 2px;
+  margin: 0;
 }
 
 .postman-count-label {
-  font-size: 13px;
-  color: var(--color-muted);
-  font-weight: 600;
+  font-size: 15px;
+  color: #6e6a60;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.postman-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
 }
 
 .postman-sort-select {
+  appearance: none;
+  -webkit-appearance: none;
   width: auto !important;
-  min-height: 32px !important;
+  min-height: 24px !important;
   border: 0 !important;
   background: transparent !important;
-  padding: 0 4px !important;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text);
+  padding: 0 !important;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #1a1a1a;
+  cursor: pointer;
 }
 
-.postman-letter-list,
+.postman-letter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .postman-mine-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .postman-letter-card {
   width: 100%;
   text-align: left;
-  padding: 15px 16px;
-  border-radius: 14px;
-  border: 1px solid #f0ead6;
-  background: #fffdf4;
-  color: var(--color-text);
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #e8e3d9;
+  background: #fffcf0;
+  color: #1a1a1a;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  cursor: pointer;
 }
 
 .postman-letter-card:active {
@@ -4537,7 +4616,7 @@ dialog:has(.compact-upload) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .postman-card-meta {
@@ -4548,115 +4627,154 @@ dialog:has(.compact-upload) {
 }
 
 .postman-card-date {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1a1a1a;
+}
+
+.postman-category-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f2f1;
+  color: #3d3d3b;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .postman-waiting-days {
-  font-size: 12px;
-  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #6e6b61;
   white-space: nowrap;
 }
 
 .postman-card-excerpt {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #4b473e;
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #3a342c;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
+.postman-mine-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.postman-mine-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
 .postman-mine-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 24px;
+  padding: 14px;
+  border-radius: 16px;
   background: #ffffff;
-  border: 1px solid var(--color-border);
+  border: 1px solid #d6d2c8;
 }
 
 .postman-mine-card.revision {
-  background: #fff9f9;
-  border-color: #f3d5d5;
+  gap: 16px;
+  background: #ffffff;
+  border-color: #d6d2c8;
 }
 
-.postman-status-writing {
-  display: inline-block;
-  white-space: nowrap;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  background: #efe6cf;
-  color: #5c4b23;
+.postman-mine-card-top-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.postman-status-revision {
-  display: inline-block;
-  white-space: nowrap;
+.postman-mine-category-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
   border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 12px;
-  font-weight: 700;
-  background: #fde8e8;
-  color: #b42318;
+  background: rgba(0, 0, 0, 0.08);
+  color: #6e6b61;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .postman-mine-excerpt-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
-.postman-mine-excerpt-row .postman-card-excerpt {
+.postman-mine-excerpt {
   flex: 1;
   min-width: 0;
+  margin: 0;
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #8a8780;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .postman-text-link {
   border: 0;
   background: transparent;
   padding: 2px 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 500;
+  color: #1a1a1a;
   text-decoration: underline;
   text-underline-offset: 3px;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .postman-revision-box {
   background: #fff2f2;
   border-radius: 10px;
-  padding: 12px 13px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .postman-revision-title {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 15px;
   font-weight: 700;
-  color: #2b1d1d;
+  line-height: 1.35;
+  color: #1a1a1a;
 }
 
 .postman-revision-dot {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: 999px;
   background: #e5484d;
   color: #ffffff;
-  font-size: 11px;
-  font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4666,60 +4784,97 @@ dialog:has(.compact-upload) {
 .postman-revision-list {
   margin: 0;
   padding-left: 20px;
-  font-size: 12px;
-  color: #5c3a3a;
+  font-size: 14px;
+  color: #4a463e;
 }
 
 .postman-revision-message {
   margin: 0;
-  font-size: 12px;
-  color: #5c3a3a;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #4a463e;
 }
 
 .postman-action-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
 }
 
 .postman-giveup-btn {
-  min-width: 68px;
-  min-height: 44px;
+  flex: 1;
+  height: 40px;
+  padding: 0 20px;
   border-radius: 10px;
+  border: 1px solid #cfcbc2;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
-.postman-primary-btn,
-.postman-full-btn {
-  flex: 1;
-  width: 100%;
-  min-height: 44px;
+.postman-primary-btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
   border-radius: 10px;
+  background: #fdd509;
+  color: #1a1a1a;
+  font-size: 15px;
   font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.postman-full-btn {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #fdd509;
+  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .postman-done-note {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .postman-guide-row {
-  margin-top: auto;
-  padding: 14px 4px 4px;
+  padding: 14px;
   border: 0;
+  border-radius: 14px;
   background: #ffffff;
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-text);
+  gap: 12px;
+  color: #1a1a1a;
+  cursor: pointer;
 }
 
 .postman-guide-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  flex: 1;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #1a1a1a;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -4729,57 +4884,118 @@ dialog:has(.compact-upload) {
   padding-bottom: 0;
 }
 
+.postman-p02 {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  background: #ffffff;
+}
+
 .p02-topbar {
   display: grid;
-  grid-template-columns: 36px 1fr 36px;
+  grid-template-columns: 24px 1fr 24px;
   align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
 }
 
 .p02-close-btn {
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
   border: 0;
   background: transparent;
-  color: var(--color-text);
-  font-size: 18px;
+  color: #1a1a1a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  cursor: pointer;
 }
 
 .p02-date {
   text-align: center;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1a1a1a;
 }
 
 .p02-topbar-spacer {
-  width: 36px;
+  width: 24px;
+}
+
+.p02-body {
+  padding: 16px 24px 12px;
+  gap: 24px;
+}
+
+.p02-segmented-tabs {
+  background: #f2f2f1;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.p02-segmented-tabs button {
+  padding: 8px 0;
+  min-height: 0;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #3d3d3b;
+}
+
+.p02-segmented-tabs button.active {
+  background: #ffffff;
+  color: #1a1a1a;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.p02-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
 }
 
 .p02-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.p02-waiting-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #a8a49a;
 }
 
 .p02-letter-paper {
-  background: #fffdf4;
-  border: 1px solid #f0ead6;
+  flex: 1;
+  background: #fffcf0;
+  border: 1px solid #e8e3d9;
   border-radius: 14px;
-  padding: 18px;
+  padding: 22px 20px;
 }
 
 .p02-letter-text {
   margin: 0;
   white-space: pre-line;
-  font-size: 14px;
-  line-height: 1.75;
-  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 28px;
+  color: #33302b;
 }
 
 .p02-copy-list {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -4791,8 +5007,8 @@ dialog:has(.compact-upload) {
   margin: 0;
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  background: #faf9f5;
+  border: 1px solid #e8e3d9;
+  background: #fffcf0;
 }
 
 .p02-copy-item img {
@@ -4803,92 +5019,136 @@ dialog:has(.compact-upload) {
 
 .p02-copy-item figcaption {
   padding: 6px 12px;
-  font-size: 12px;
-  color: var(--color-muted);
+  font-size: 13px;
+  color: #6e6a60;
   text-align: right;
 }
 
 .p02-privacy-note {
-  margin: 4px 0 0;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--color-subtle);
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #a8a49a;
 }
 
-/* P-02-1: Claimed Letter Confirmation Modal */
+.p02-footer {
+  padding: 8px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #ffffff;
+}
+
+.p02-claim-btn {
+  width: 100%;
+  height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: #fdd509;
+  color: #1a1a1a;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.p02-claim-btn:disabled {
+  background: #f2f2f1;
+  color: #a8a49a;
+  cursor: not-allowed;
+}
+
+/* P-02-1: Claimed Letter Confirmation Modal (Figma #1123:43) */
 .p02-claimed-modal {
   position: relative;
   width: 100%;
-  max-width: 360px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: 22px;
-  padding: 26px 20px 22px;
+  max-width: 345px;
+  background: #ffffff;
+  color: #1a1a1a;
+  border-radius: 24px;
+  padding: 28px 24px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: stretch;
+  gap: 24px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
+.p02-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
 .p02-modal-close {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border: 0;
   background: transparent;
-  color: var(--color-text);
-  font-size: 17px;
+  color: #1a1a1a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.p02-claimed-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
 }
 
 .p02-claimed-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #1a1a1a;
-  font-size: 24px;
+  width: 52px;
+  height: 52px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 8px;
-  margin-bottom: 14px;
 }
 
 .p02-claimed-title {
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1.35;
-  margin: 0 0 14px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 30px;
+  color: #1a1a1a;
+  margin: 0;
 }
 
 .p02-claimed-card {
   width: 100%;
   text-align: left;
-  background: #fffdf4;
-  border: 1px solid #f0ead6;
+  background: #fffcf0;
+  border: 1px solid #e3dbcc;
   border-radius: 12px;
-  padding: 13px 14px;
-  margin-bottom: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .p02-claimed-card strong {
   display: block;
-  font-size: 13px;
-  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1a1a1a;
 }
 
 .p02-claimed-card p {
   margin: 0;
-  font-size: 12px;
-  color: var(--color-muted);
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #a8a49a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4896,46 +5156,43 @@ dialog:has(.compact-upload) {
 
 .p02-claimed-notes {
   width: 100%;
-  margin: 0 0 18px;
-  padding-left: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   text-align: left;
-  font-size: 12px;
-  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #4a453d;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .p02-claimed-cta {
   width: 100%;
-  min-height: 48px;
-  border-radius: 12px;
-  font-size: 15px;
+  height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: #fdd509;
+  color: #1a1a1a;
+  font-size: 16px;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
-/* P-05: Writing Guidelines Fullscreen Page (Figma 972:851) */
+/* P-05: Writing Guidelines Fullscreen Page (Figma #972:844) */
 .postman-p05 {
-  padding: 0;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 0 0;
   background: #ffffff;
 }
 
 .p05-topbar {
-  padding: 12px 16px 8px;
-}
-
-.p05-back-btn {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: transparent;
-  color: #1a1a1a;
-  font-size: 28px;
-  line-height: 1;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
+  padding: 8px 20px;
 }
 
 .p05-body {
@@ -4949,7 +5206,7 @@ dialog:has(.compact-upload) {
 .p05-header {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 
 .p05-title {
@@ -4963,8 +5220,9 @@ dialog:has(.compact-upload) {
 
 .p05-subtitle {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
+  line-height: 1.45;
   color: #6e6a60;
 }
 
@@ -5016,10 +5274,10 @@ dialog:has(.compact-upload) {
 
 .p05-row-desc {
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 400;
   color: #6e6a60;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 /* P-07: Postman Reply Review & Submit Screen */
@@ -5113,10 +5371,13 @@ dialog:has(.compact-upload) {
   font-weight: 600;
 }
 
-/* P-08: Postman Complete View & Light Celebration Animation */
+/* P-08: Postman Complete View & Light Celebration Animation (Figma #972:1102) */
 .postman-p08 {
+  min-height: 100dvh;
   background: #ffffff;
-  padding: 20px 22px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .p08-center {
@@ -5124,28 +5385,29 @@ dialog:has(.compact-upload) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-align: center;
-  padding: 24px 0 36px;
+  padding: calc(110px + env(safe-area-inset-top, 0px)) 24px 16px;
+  gap: 16px;
 }
 
 .p08-icon-stage {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 88px;
+  height: 88px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 .p08-icon-circle {
   position: relative;
   z-index: 2;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: var(--color-primary);
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  background: #fdd509;
   color: #1a1a1a;
   display: inline-flex;
   align-items: center;
@@ -5275,18 +5537,20 @@ dialog:has(.compact-upload) {
 }
 
 .p08-title {
-  margin: 0 0 12px;
-  font-size: 24px;
-  font-weight: 800;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
   color: #1a1a1a;
   letter-spacing: -0.02em;
 }
 
 .p08-desc {
-  margin: 0 0 24px;
-  font-size: 14px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
   color: #6e6a60;
-  line-height: 1.65;
+  line-height: 1.5;
 }
 
 .p08-summary-pill {
@@ -5294,10 +5558,11 @@ dialog:has(.compact-upload) {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  padding: 13px 22px;
-  border-radius: 14px;
-  background: #f5f5f3;
-  font-size: 14px;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f6f6f4;
+  font-size: 15px;
   line-height: 1.4;
 }
 
@@ -5308,7 +5573,7 @@ dialog:has(.compact-upload) {
 
 .p08-summary-meta {
   color: #6e6a60;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .p08-bottom-actions {
@@ -5317,26 +5582,35 @@ dialog:has(.compact-upload) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  gap: 10px;
+  padding: 8px 24px calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
-.p08-bottom-actions .button {
-  min-height: 52px;
+.p08-primary-btn {
+  width: 100%;
+  height: 54px;
+  border: 0;
   border-radius: 14px;
+  background: #fdd509;
+  color: #1a1a1a;
   font-size: 16px;
   font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .p08-secondary-link {
   background: transparent;
   border: 0;
-  padding: 6px 10px;
-  font-size: 14px;
+  padding: 8px 0;
+  font-size: 15px;
   font-weight: 500;
-  color: #6e6a60;
+  color: #6e6b61;
   text-decoration: underline;
   text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 .volunteer-page {

@@ -12,7 +12,6 @@ import { useStoredState } from "../../shared/useStoredState";
 import {
   Badge,
   Button,
-  Card,
   Empty,
   Modal,
   TaskFeedback,
@@ -64,8 +63,8 @@ function previewExcerpt(text: string): string {
 function DocumentIcon() {
   return (
     <svg
-      width="16"
-      height="16"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -78,6 +77,93 @@ function DocumentIcon() {
       <polyline points="14 2 14 8 20 8" />
       <line x1="8" y1="13" x2="16" y2="13" />
       <line x1="8" y1="17" x2="13" y2="17" />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M5.25 3.25L9 7L5.25 10.75"
+        stroke="#6E6A60"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const DEFAULT_POSTMAN_CATEGORIES = [
+  "학교",
+  "가족",
+  "진로",
+  "인간관계",
+  "기타",
+] as const;
+
+function ChevronDownIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M3.25 5.25L7 9L10.75 5.25"
+        stroke="#1A1A1A"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function BackArrowIcon() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M15 6L9 12L15 18"
+        stroke="#1A1A1A"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function LockIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" ry="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
     </svg>
   );
 }
@@ -153,9 +239,14 @@ export function PostmanPage({ account }: { account: string }) {
   };
 
   const availableForAccount = availableLetters(state, account);
-  const categoryOptions = [
+  const dynamicCategories = [
     ...new Set(availableForAccount.flatMap((l) => l.keywords ?? [l.category])),
-  ].sort();
+  ].filter(
+    (c) =>
+      !(DEFAULT_POSTMAN_CATEGORIES as readonly string[]).includes(c) &&
+      Boolean(c),
+  );
+  const categoryOptions = [...DEFAULT_POSTMAN_CATEGORIES, ...dynamicCategories];
 
   const available = availableForAccount
     .filter((l) => !category || (l.keywords ?? [l.category]).includes(category))
@@ -267,24 +358,24 @@ export function PostmanPage({ account }: { account: string }) {
 
     return (
       <div className="mobile-frame postman-page postman-p02">
-        <div className="postman-scroll-body">
-          <div className="p02-topbar">
-            <button
-              type="button"
-              className="p02-close-btn"
-              aria-label="목록으로 돌아가기"
-              onClick={() => setSelected("")}
-            >
-              ✕
-            </button>
-            <strong className="p02-date">
-              {formatLetterDate(letter.receivedAt)}
-            </strong>
-            <span className="p02-topbar-spacer" aria-hidden="true" />
-          </div>
+        <div className="p02-topbar">
+          <button
+            type="button"
+            className="p02-close-btn"
+            aria-label="목록으로 돌아가기"
+            onClick={() => setSelected("")}
+          >
+            <BackArrowIcon />
+          </button>
+          <strong className="p02-date">
+            {formatLetterDate(letter.receivedAt)}
+          </strong>
+          <span className="p02-topbar-spacer" aria-hidden="true" />
+        </div>
 
+        <div className="postman-scroll-body p02-body">
           <div
-            className="tabs postman-segmented-tabs"
+            className="tabs postman-segmented-tabs p02-segmented-tabs"
             role="tablist"
             aria-label="편지 보기 방식"
           >
@@ -308,67 +399,70 @@ export function PostmanPage({ account }: { account: string }) {
             </button>
           </div>
 
-          <div className="p02-meta">
-            <Badge>{letter.category}</Badge>
-            <span className="postman-waiting-days">
-              답장 기다린 지 {waitingDays(letter, state.now)}일
-            </span>
-          </div>
-
-          {!canRead ? (
-            <p className="notice">현재 계정에서 확인할 수 없는 편지입니다.</p>
-          ) : detailMode === "text" ? (
-            <div className="p02-letter-paper">
-              {letter.text.trim() ? (
-                <p className="p02-letter-text">{letter.text}</p>
-              ) : (
-                <p className="muted">
-                  텍스트 변환 내용이 아직 없어요. 상단 ‘사본’ 탭에서 편지 사진을
-                  확인해 주세요.
-                </p>
-              )}
+          <div className="p02-content">
+            <div className="p02-meta">
+              <span className="postman-category-chip">{letter.category}</span>
+              <span className="p02-waiting-chip">
+                답장 기다린 지 {waitingDays(letter, state.now)}일
+              </span>
             </div>
-          ) : (
-            <div
-              className="p02-copy-list"
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              {photoPages.length > 0 ? (
-                photoPages.map((page, idx) => (
-                  <figure className="p02-copy-item" key={page.id}>
-                    <img
-                      src={page.src}
-                      alt={`고민 편지 사본 ${idx + 1}장`}
-                      draggable={false}
-                    />
-                    {photoPages.length > 1 && (
-                      <figcaption>{idx + 1}장</figcaption>
-                    )}
-                  </figure>
-                ))
-              ) : (
-                <div className="p02-letter-paper">
+
+            {!canRead ? (
+              <p className="notice">현재 계정에서 확인할 수 없는 편지입니다.</p>
+            ) : detailMode === "text" ? (
+              <div className="p02-letter-paper">
+                {letter.text.trim() ? (
+                  <p className="p02-letter-text">{letter.text}</p>
+                ) : (
                   <p className="muted">
-                    표시할 이미지 사본이 없어요. ‘텍스트’ 탭에서 내용을 확인해
-                    주세요.
+                    텍스트 변환 내용이 아직 없어요. 상단 ‘사본’ 탭에서 편지
+                    사진을 확인해 주세요.
                   </p>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            ) : (
+              <div
+                className="p02-copy-list"
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                {photoPages.length > 0 ? (
+                  photoPages.map((page, idx) => (
+                    <figure className="p02-copy-item" key={page.id}>
+                      <img
+                        src={page.src}
+                        alt={`고민 편지 사본 ${idx + 1}장`}
+                        draggable={false}
+                      />
+                      {photoPages.length > 1 && (
+                        <figcaption>{idx + 1}장</figcaption>
+                      )}
+                    </figure>
+                  ))
+                ) : (
+                  <div className="p02-letter-paper">
+                    <p className="muted">
+                      표시할 이미지 사본이 없어요. ‘텍스트’ 탭에서 내용을 확인해
+                      주세요.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
 
-          <p className="p02-privacy-note">
-            <span aria-hidden="true">🔒</span>
-            <span>사본은 저장·캡처할 수 없어요</span>
-          </p>
+            <p className="p02-privacy-note">
+              <LockIcon size={14} />
+              <span>사본은 저장·캡처할 수 없어요</span>
+            </p>
+          </div>
 
           <TaskFeedback {...task} message="" />
         </div>
 
         {canChoose && (
-          <div className="volunteer-bottom-action">
-            <Button
-              variant="primary"
+          <footer className="p02-footer">
+            <button
+              type="button"
+              className="p02-claim-btn"
               disabled={task.busy}
               onClick={async () => {
                 if (
@@ -386,8 +480,8 @@ export function PostmanPage({ account }: { account: string }) {
               }}
             >
               내 답장함에 담기
-            </Button>
-          </div>
+            </button>
+          </footer>
         )}
 
         {claimedModal && (
@@ -398,27 +492,68 @@ export function PostmanPage({ account }: { account: string }) {
             aria-label="내 답장함 이동 안내"
           >
             <div className="p02-claimed-modal">
-              <button
-                type="button"
-                className="p02-modal-close"
-                aria-label="안내 닫기"
-                onClick={() => {
-                  setClaimedModal(null);
-                  setSelected("");
-                }}
-              >
-                ✕
-              </button>
-
-              <div className="p02-claimed-icon" aria-hidden="true">
-                ✉
+              <div className="p02-modal-header">
+                <button
+                  type="button"
+                  className="p02-modal-close"
+                  aria-label="안내 닫기"
+                  onClick={() => {
+                    setClaimedModal(null);
+                    setSelected("");
+                  }}
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 6L18 18M18 6L6 18"
+                      stroke="#1A1A1A"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
               </div>
 
-              <h2 className="p02-claimed-title">
-                이 편지를
-                <br />
-                ‘내 답장함’에 담았어요
-              </h2>
+              <div className="p02-claimed-hero">
+                <div className="p02-claimed-icon" aria-hidden="true">
+                  <svg
+                    width="52"
+                    height="52"
+                    viewBox="0 0 52 52"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="5"
+                      y="11"
+                      width="42"
+                      height="30"
+                      rx="5"
+                      fill="#FFF6C7"
+                      stroke="#1A1A1A"
+                      strokeWidth="2.4"
+                    />
+                    <path
+                      d="M7 14L26 28.5L45 14"
+                      stroke="#1A1A1A"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
+                <h2 className="p02-claimed-title">
+                  이 편지를
+                  <br />
+                  ‘내 답장함’에 담았어요
+                </h2>
+              </div>
 
               <div className="p02-claimed-card">
                 <strong>
@@ -429,13 +564,13 @@ export function PostmanPage({ account }: { account: string }) {
               </div>
 
               <ul className="p02-claimed-notes">
-                <li>다른 우체부에게는 더 이상 보이지 않아요</li>
-                <li>한 번에 1통만 담을 수 있어요</li>
-                <li>2주 동안 열어보지 않으면 자동으로 포기돼요</li>
+                <li>· 다른 우체부에게는 더 이상 보이지 않아요</li>
+                <li>· 한 번에 1통만 담을 수 있어요</li>
+                <li>· 2주 동안 열어보지 않으면 자동으로 포기돼요</li>
               </ul>
 
-              <Button
-                variant="primary"
+              <button
+                type="button"
                 className="p02-claimed-cta"
                 onClick={() => {
                   setClaimedModal(null);
@@ -444,7 +579,7 @@ export function PostmanPage({ account }: { account: string }) {
                 }}
               >
                 내 답장함으로 가기
-              </Button>
+              </button>
             </div>
           </div>
         )}
@@ -584,38 +719,34 @@ export function PostmanPage({ account }: { account: string }) {
   }
 
   return (
-    <div className="mobile-frame postman-page">
-      <div className="postman-scroll-body">
-        <div
-          className="tabs postman-segmented-tabs"
-          role="tablist"
-          aria-label="우체부 메뉴"
+    <div className="mobile-frame postman-page postman-main-page">
+      <div className="postman-top-tabs" role="tablist" aria-label="우체부 메뉴">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "choose"}
+          className={`postman-top-tab ${tab === "choose" ? "active" : ""}`}
+          onClick={() => setTab("choose")}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "choose"}
-            className={tab === "choose" ? "active" : ""}
-            onClick={() => setTab("choose")}
+          <span>고민 편지 고르기</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "mine"}
+          className={`postman-top-tab ${tab === "mine" ? "active" : ""}`}
+          onClick={() => setTab("mine")}
+        >
+          <span>내 답장함</span>
+          <span
+            className={`postman-tab-count ${tab === "mine" ? "active" : ""}`}
           >
-            고민 편지 고르기
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "mine"}
-            className={tab === "mine" ? "active" : ""}
-            onClick={() => setTab("mine")}
-          >
-            <span>내 답장함</span>
-            <span
-              className={`postman-tab-count ${tab === "mine" ? "active" : ""}`}
-            >
-              {mine.length}
-            </span>
-          </button>
-        </div>
+            {mine.length}
+          </span>
+        </button>
+      </div>
 
+      <div className="postman-scroll-body postman-p01-body">
         <TaskFeedback {...task} message="" />
 
         {tab === "choose" ? (
@@ -652,54 +783,63 @@ export function PostmanPage({ account }: { account: string }) {
               ))}
             </div>
 
-            <div className="postman-list-meta">
-              <span className="postman-count-label">{available.length}통</span>
-              <select
-                aria-label="정렬 기준"
-                className="postman-sort-select"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="old">오래 기다린 순</option>
-                <option value="new">최근 접수 순</option>
-              </select>
-            </div>
+            <div className="postman-list-section">
+              <div className="postman-list-meta">
+                <span className="postman-count-label">
+                  {available.length}통
+                </span>
+                <label className="postman-sort-wrap">
+                  <select
+                    aria-label="정렬 기준"
+                    className="postman-sort-select"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                  >
+                    <option value="old">오래 기다린 순</option>
+                    <option value="new">최근 접수 순</option>
+                  </select>
+                  <ChevronDownIcon />
+                </label>
+              </div>
 
-            {!available.length && (
-              <Empty>현재 선택할 수 있는 편지가 없어요.</Empty>
-            )}
+              {!available.length && (
+                <Empty>현재 선택할 수 있는 편지가 없어요.</Empty>
+              )}
 
-            <div className="postman-letter-list">
-              {available.map((l) => (
-                <button
-                  type="button"
-                  key={l.id}
-                  className="postman-letter-card"
-                  onClick={() => openLetterDetail(l.id)}
-                >
-                  <div className="postman-card-top">
-                    <div className="postman-card-meta">
-                      <strong className="postman-card-date">
-                        {formatLetterDate(l.receivedAt)}
-                      </strong>
-                      <Badge>{l.category}</Badge>
-                      {l.decision === "risk" && (
-                        <Badge tone="warning">고위험군</Badge>
-                      )}
+              <div className="postman-letter-list">
+                {available.map((l) => (
+                  <button
+                    type="button"
+                    key={l.id}
+                    className="postman-letter-card"
+                    onClick={() => openLetterDetail(l.id)}
+                  >
+                    <div className="postman-card-top">
+                      <div className="postman-card-meta">
+                        <strong className="postman-card-date">
+                          {formatLetterDate(l.receivedAt)}
+                        </strong>
+                        <span className="postman-category-chip">
+                          {l.category}
+                        </span>
+                        {l.decision === "risk" && (
+                          <Badge tone="warning">고위험군</Badge>
+                        )}
+                      </div>
+                      <span className="postman-waiting-days">
+                        기다린 지 {waitingDays(l, state.now)}일
+                      </span>
                     </div>
-                    <span className="postman-waiting-days">
-                      기다린 지 {waitingDays(l, state.now)}일
-                    </span>
-                  </div>
-                  <p className="postman-card-excerpt">
-                    {previewExcerpt(l.text)}
-                  </p>
-                </button>
-              ))}
+                    <p className="postman-card-excerpt">
+                      {previewExcerpt(l.text)}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
           </>
         ) : (
-          <>
+          <div className="postman-mine-screen">
             <header className="postman-header">
               <h1>
                 손편지로 답장을
@@ -707,181 +847,186 @@ export function PostmanPage({ account }: { account: string }) {
               </h1>
             </header>
 
-            {!mine.length && (
-              <Empty>선택한 편지가 없어요. 고민 편지를 골라 주세요.</Empty>
-            )}
+            <div className="postman-mine-content">
+              {!mine.length && (
+                <Empty>선택한 편지가 없어요. 고민 편지를 골라 주세요.</Empty>
+              )}
 
-            <div className="postman-mine-list">
-              {mine.map((l) => {
-                const reply =
-                  state.replies.find(
-                    (r) =>
-                      r.letterId === l.id &&
-                      r.postmanId === account &&
-                      r.status === "revision",
-                  ) ??
-                  state.replies
-                    .filter(
-                      (r) => r.letterId === l.id && r.postmanId === account,
-                    )
-                    .at(-1);
-                const isDone = ["review", "shipping"].includes(l.status);
-                const isRevision = l.status === "revision";
+              <div className="postman-mine-list">
+                {mine.map((l) => {
+                  const reply =
+                    state.replies.find(
+                      (r) =>
+                        r.letterId === l.id &&
+                        r.postmanId === account &&
+                        r.status === "revision",
+                    ) ??
+                    state.replies
+                      .filter(
+                        (r) => r.letterId === l.id && r.postmanId === account,
+                      )
+                      .at(-1);
+                  const isDone = ["review", "shipping"].includes(l.status);
+                  const isRevision = l.status === "revision";
 
-                return (
-                  <Card
-                    key={l.id}
-                    className={`postman-mine-card ${isRevision ? "revision" : "writing"}`}
-                  >
-                    <div className="postman-card-top">
-                      <div className="postman-card-meta">
-                        <strong className="postman-card-date">
-                          {formatLetterDate(l.receivedAt)}
-                        </strong>
-                        <Badge>{l.category}</Badge>
-                      </div>
-                      {isDone ? (
-                        <Badge>답장 완료</Badge>
-                      ) : isRevision ? (
-                        <span className="postman-status-revision">
-                          수정 요청
-                        </span>
-                      ) : l.status === "claimed" ? (
-                        <span className="postman-status-writing">작성 중</span>
-                      ) : (
-                        <Badge>{statusLabels[l.status]}</Badge>
-                      )}
-                    </div>
-
-                    {isRevision ? (
-                      <>
-                        <div className="postman-revision-box">
-                          <p className="postman-revision-title">
-                            <span
-                              className="postman-revision-dot"
-                              aria-hidden="true"
-                            >
-                              !
+                  return (
+                    <div
+                      key={l.id}
+                      className={`postman-mine-card ${isRevision ? "revision" : "writing"}`}
+                    >
+                      <div className="postman-mine-card-top-group">
+                        <div className="postman-card-top">
+                          <div className="postman-card-meta">
+                            <strong className="postman-card-date">
+                              {formatLetterDate(l.receivedAt)}
+                            </strong>
+                            <span className="postman-mine-category-chip">
+                              {l.category}
                             </span>
-                            <span>
-                              수정 요청
-                              {reply?.feedbackIssues[0]
-                                ? ` · ${reply.feedbackIssues[0]}`
-                                : ""}
-                            </span>
-                          </p>
-                          {reply?.feedbackIssues &&
-                            reply.feedbackIssues.length > 0 && (
-                              <ul
-                                className="postman-revision-list"
-                                aria-label="수정 요청 항목"
-                              >
-                                {reply.feedbackIssues.map((issue) => (
-                                  <li key={issue}>{issue}</li>
-                                ))}
-                              </ul>
-                            )}
-                          {reply?.message.trim() ? (
-                            <blockquote className="postman-revision-message">
-                              “{reply.message}”
-                            </blockquote>
-                          ) : (
-                            !reply?.feedbackIssues?.length && (
-                              <p className="postman-revision-message">
-                                직원이 답장 수정을 요청했어요. 내용을 확인해
-                                다시 촬영해 주세요.
-                              </p>
-                            )
-                          )}
+                          </div>
+                          {isDone ? (
+                            <Badge>답장 완료</Badge>
+                          ) : l.status === "assignment_pending" ? (
+                            <Badge>{statusLabels[l.status]}</Badge>
+                          ) : null}
                         </div>
-                        <div className="postman-mine-excerpt-row">
-                          <p className="postman-card-excerpt">
-                            {previewExcerpt(l.text)}
-                          </p>
+
+                        {isRevision ? (
+                          <div className="postman-revision-box">
+                            <p className="postman-revision-title">
+                              <span
+                                className="postman-revision-dot"
+                                aria-hidden="true"
+                              >
+                                <svg
+                                  width="12"
+                                  height="12"
+                                  viewBox="0 0 12 12"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M6 3V6.6"
+                                    stroke="#FFFFFF"
+                                    strokeWidth="1.6"
+                                    strokeLinecap="round"
+                                  />
+                                  <circle
+                                    cx="6"
+                                    cy="9"
+                                    r="0.85"
+                                    fill="#FFFFFF"
+                                  />
+                                </svg>
+                              </span>
+                              <span>
+                                수정 요청
+                                {reply?.feedbackIssues[0]
+                                  ? ` · ${reply.feedbackIssues[0]}`
+                                  : ""}
+                              </span>
+                            </p>
+                            {reply?.feedbackIssues &&
+                              reply.feedbackIssues.length > 1 && (
+                                <ul
+                                  className="postman-revision-list"
+                                  aria-label="수정 요청 항목"
+                                >
+                                  {reply.feedbackIssues.map((issue) => (
+                                    <li key={issue}>{issue}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            {reply?.message.trim() ? (
+                              <p className="postman-revision-message">
+                                “{reply.message}”
+                              </p>
+                            ) : (
+                              !reply?.feedbackIssues?.length && (
+                                <p className="postman-revision-message">
+                                  직원이 답장 수정을 요청했어요. 내용을 확인해
+                                  다시 촬영해 주세요.
+                                </p>
+                              )
+                            )}
+                          </div>
+                        ) : (
+                          <div className="postman-mine-excerpt-row">
+                            <p className="postman-mine-excerpt">
+                              {previewExcerpt(l.text)}
+                            </p>
+                            <button
+                              type="button"
+                              className="postman-text-link"
+                              disabled={!canReadAssignedLetter(l, account)}
+                              onClick={() => openLetterDetail(l.id)}
+                            >
+                              고민 다시 보기
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {l.status === "assignment_pending" && (
+                        <p className="notice">
+                          이전 선택 정보에 불명확한 기록이 있습니다. 직원의
+                          우체부 선택 현황에서 기록을 확인해 주세요.
+                        </p>
+                      )}
+
+                      {canReadAssignedLetter(l, account) &&
+                        (isRevision ? (
                           <button
                             type="button"
-                            className="postman-text-link"
-                            disabled={!canReadAssignedLetter(l, account)}
-                            onClick={() => openLetterDetail(l.id)}
-                          >
-                            고민 다시 보기
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="postman-mine-excerpt-row">
-                        <p className="postman-card-excerpt">
-                          {previewExcerpt(l.text)}
-                        </p>
-                        <button
-                          type="button"
-                          className="postman-text-link"
-                          disabled={!canReadAssignedLetter(l, account)}
-                          onClick={() => openLetterDetail(l.id)}
-                        >
-                          고민 다시 보기
-                        </button>
-                      </div>
-                    )}
-
-                    {l.status === "assignment_pending" && (
-                      <p className="notice">
-                        이전 선택 정보에 불명확한 기록이 있습니다. 직원의 우체부
-                        선택 현황에서 기록을 확인해 주세요.
-                      </p>
-                    )}
-
-                    {canReadAssignedLetter(l, account) &&
-                      (isRevision ? (
-                        <Button
-                          variant="primary"
-                          className="postman-full-btn"
-                          onClick={() => startReplyFlow(l.id)}
-                        >
-                          다시 촬영 · 재전송하기
-                        </Button>
-                      ) : l.status === "claimed" ? (
-                        <div className="postman-action-row">
-                          <Button
-                            className="postman-giveup-btn"
-                            onClick={() => setRelease(l.id)}
-                          >
-                            포기
-                          </Button>
-                          <Button
-                            variant="primary"
-                            className="postman-primary-btn"
+                            className="postman-full-btn"
                             onClick={() => startReplyFlow(l.id)}
                           >
-                            답장 촬영 · 전송하기
-                          </Button>
-                        </div>
-                      ) : null)}
+                            다시 촬영 · 재전송하기
+                          </button>
+                        ) : l.status === "claimed" ? (
+                          <div className="postman-action-row">
+                            <button
+                              type="button"
+                              className="postman-giveup-btn"
+                              onClick={() => setRelease(l.id)}
+                            >
+                              포기
+                            </button>
+                            <button
+                              type="button"
+                              className="postman-primary-btn"
+                              onClick={() => startReplyFlow(l.id)}
+                            >
+                              답장 촬영 · 전송하기
+                            </button>
+                          </div>
+                        ) : null)}
 
-                    {isDone && (
-                      <p className="muted postman-done-note">
-                        {l.status === "review"
-                          ? "온기 직원이 검수 중이에요."
-                          : "검수가 완료되어 발송 대기 중이에요."}
-                      </p>
-                    )}
-                  </Card>
-                );
-              })}
-            </div>
+                      {isDone && (
+                        <p className="muted postman-done-note">
+                          {l.status === "review"
+                            ? "온기 직원이 검수 중이에요."
+                            : "검수가 완료되어 발송 대기 중이에요."}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
 
-            <button
-              type="button"
-              className="postman-guide-row"
-              onClick={() => setGuide(true)}
-            >
-              <span className="postman-guide-label">
+              <button
+                type="button"
+                className="postman-guide-row"
+                onClick={() => setGuide(true)}
+              >
                 <DocumentIcon />
-                <span>답장 작성 가이드라인</span>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-          </>
+                <span className="postman-guide-label">
+                  답장 작성 가이드라인
+                </span>
+                <ChevronRightIcon />
+              </button>
+            </div>
+          </div>
         )}
 
         {error && (
