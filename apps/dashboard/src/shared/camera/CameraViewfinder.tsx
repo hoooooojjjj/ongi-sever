@@ -30,6 +30,8 @@ const AUTO_SHUTTER_STREAK = 3;
 const AUTO_SHUTTER_COOLDOWN_MS = 1400;
 const LOST_QUAD_GRACE_TICKS = 3;
 const RENDER_LERP_ALPHA = 0.24;
+const BACKGROUND_HINT_DURATION_MS = 1000;
+const BACKGROUND_HINT_FADE_MS = 260;
 
 export interface CapturedFramePayload {
   photo: CapturedPhoto;
@@ -43,6 +45,10 @@ export interface CameraViewfinderProps {
   active?: boolean;
   /** Header title shown at the top of the viewfinder. */
   title?: string;
+  /** Transient top hint shown briefly (~1s) when the viewfinder becomes ready. */
+  backgroundHint?: string;
+  /** Duration in ms before the transient background hint fades out. */
+  backgroundHintDurationMs?: number;
   /** Instructional pill text shown above the guide frame. */
   guideTooltip?: string;
   /** Optional banner right below the top bar (e.g. V-02-2 continuation notice). */
@@ -75,6 +81,8 @@ export interface CameraViewfinderProps {
 export function CameraViewfinder({
   active = true,
   title = "문서 촬영",
+  backgroundHint = "깔끔한 배경에서 찍어 주세요",
+  backgroundHintDurationMs = BACKGROUND_HINT_DURATION_MS,
   guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
   topBanner,
   bottomStrip,
@@ -119,6 +127,9 @@ export function CameraViewfinder({
   const [capturing, setCapturing] = useState(false);
   const [hasDetectedQuad, setHasDetectedQuad] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const [hintPhase, setHintPhase] = useState<"visible" | "fading" | "hidden">(
+    "hidden",
+  );
   const [quality, setQuality] = useState<FrameQualityResult>({
     sharpnessScore: 0,
     sharpnessOk: false,
@@ -136,6 +147,25 @@ export function CameraViewfinder({
   const [stableReady, setStableReady] = useState(false);
 
   const stream = useCameraStream(videoRef, active);
+
+  // Show the transient background hint (~1s) whenever the viewfinder opens and is ready
+  useEffect(() => {
+    if (!active || stream.status !== "ready" || !backgroundHint) {
+      setHintPhase("hidden");
+      return;
+    }
+    setHintPhase("visible");
+    const fadeTimer = window.setTimeout(() => {
+      setHintPhase("fading");
+    }, backgroundHintDurationMs);
+    const hideTimer = window.setTimeout(() => {
+      setHintPhase("hidden");
+    }, backgroundHintDurationMs + BACKGROUND_HINT_FADE_MS);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, [active, backgroundHint, backgroundHintDurationMs, stream.status]);
 
   // Measure viewfinder stage dimensions for crisp, undistorted pixel-space SVG corner brackets
   useEffect(() => {
@@ -510,7 +540,18 @@ export function CameraViewfinder({
 
         {stream.status === "ready" && (
           <div className="camera-overlay">
-            <p className="camera-tooltip">{guideTooltip}</p>
+            <div className="camera-tooltip-stack">
+              {backgroundHint && hintPhase !== "hidden" && (
+                <p
+                  className={`camera-tooltip camera-background-hint ${
+                    hintPhase === "fading" ? "fading" : ""
+                  }`}
+                >
+                  {backgroundHint}
+                </p>
+              )}
+              <p className="camera-tooltip">{guideTooltip}</p>
+            </div>
 
             <div
               className={`camera-status-chip ${stableReady ? "ok" : ""}`}
