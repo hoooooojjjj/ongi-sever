@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { Letter, Page, Reply } from "../prototype/model";
-import { apiMode } from "../prototype/api-mode";
-import { Button, Field } from "../../shared/ui/Primitives";
+import { Button } from "../../shared/ui/Primitives";
 
 interface PostmanReplyReviewViewProps {
   letter: Letter;
@@ -25,12 +24,9 @@ export function PostmanReplyReviewView({
   revisionReply,
   pages,
   busy,
-  failure,
-  onFailureChange,
   onBack,
   onAddByCamera,
   onRetakePage,
-  onAddByFile,
   onDeletePage,
   onSubmit,
 }: PostmanReplyReviewViewProps) {
@@ -145,30 +141,6 @@ export function PostmanReplyReviewView({
             <span>더 찍기</span>
           </button>
         </div>
-
-        {!apiMode() && (
-          <details className="upload-demo-tools">
-            <summary>시연 도구</summary>
-            <Field label="실패·재시도 시연">
-              <span className="check">
-                <input
-                  type="checkbox"
-                  checked={failure}
-                  onChange={(e) => onFailureChange(e.target.checked)}
-                />
-                다음 전송 1회 실패시키기
-              </span>
-            </Field>
-            <button
-              type="button"
-              className="volunteer-file-link"
-              disabled={busy}
-              onClick={onAddByFile}
-            >
-              파일·샘플 이미지로 추가
-            </button>
-          </details>
-        )}
       </div>
 
       <div className="volunteer-bottom-action p07-bottom-action">

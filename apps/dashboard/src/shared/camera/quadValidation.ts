@@ -45,12 +45,12 @@ const DEFAULT_OPTIONS: Required<QuadValidationOptions> = {
   maxAngleDeg: 135,
 };
 
-/** Spacious outer viewfinder quad used while waiting to lock onto a letter. */
+/** Spacious outer viewfinder quad used while waiting to lock onto a letter (matches Figma V-02). */
 export const IDLE_FRAME_QUAD: DocumentQuad = {
-  topLeft: { x: 0.05, y: 0.09 },
-  topRight: { x: 0.95, y: 0.09 },
-  bottomRight: { x: 0.95, y: 0.89 },
-  bottomLeft: { x: 0.05, y: 0.89 },
+  topLeft: { x: 0.125, y: 0.13 },
+  topRight: { x: 0.875, y: 0.13 },
+  bottomRight: { x: 0.875, y: 0.78 },
+  bottomLeft: { x: 0.125, y: 0.78 },
 };
 
 export function quadPoints(

@@ -2,7 +2,6 @@ import { apiMode } from "../prototype/api-mode";
 import { useEffect, useRef, useState } from "react";
 import type { BatchReceipt, LetterDraft, Page } from "../prototype/model";
 import { createLetterDraft } from "../prototype/model";
-import { samplePage } from "../prototype/fixtures";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { useStoredState } from "../../shared/useStoredState";
 import { Button, Modal, TaskFeedback } from "../../shared/ui/Primitives";
@@ -14,6 +13,7 @@ import {
   saveEncryptedDraft,
 } from "./draftStorage";
 import { currentKstDateTimeLocal } from "./format";
+import { VolunteerReadyView } from "./VolunteerReadyView";
 import { VolunteerReviewList } from "./VolunteerReviewList";
 import { VolunteerSendingView } from "./VolunteerSendingView";
 import { VolunteerCompleteView } from "./VolunteerCompleteView";
@@ -26,42 +26,89 @@ interface Draft {
   receipt?: BatchReceipt;
 }
 
-type VolunteerScreen = "home" | "review" | "sending" | "complete";
+type VolunteerScreen = "region" | "ready" | "review" | "sending" | "complete";
 
-function CameraIcon() {
+const REGION_STORAGE_KEY = "ongi.volunteer.remembered-region";
+
+export const VOLUNTEER_REGIONS = [
+  "서울",
+  "인천",
+  "경기",
+  "강원도",
+  "충북",
+  "세종",
+  "대전",
+  "충남",
+  "전북",
+  "전남",
+  "광주",
+  "대구",
+  "경북",
+  "경남",
+  "울산",
+  "부산",
+  "제주도",
+] as const;
+
+function readRememberedRegion(): string {
+  try {
+    if (typeof window === "undefined") return "";
+    const saved = window.localStorage.getItem(REGION_STORAGE_KEY) ?? "";
+    return (VOLUNTEER_REGIONS as readonly string[]).includes(saved)
+      ? saved
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+function writeRememberedRegion(region: string) {
+  try {
+    if (typeof window !== "undefined" && region) {
+      window.localStorage.setItem(REGION_STORAGE_KEY, region);
+    }
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function ChevronDownIcon({ rotated }: { rotated?: boolean }) {
   return (
     <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className={`v01-chevron ${rotated ? "open" : ""}`}
       aria-hidden="true"
     >
-      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-      <circle cx="12" cy="13" r="3.5" />
+      <path
+        d="M4 6L8 10L12 6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
-function LockIcon() {
+function CheckIcon() {
   return (
     <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
       fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      <path
+        d="M3.75 9.5L7.25 13L14.25 5.5"
+        stroke="#1A1A1A"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -69,10 +116,10 @@ function LockIcon() {
 export function VolunteerPage({ name }: { name: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
-  const [draft, save, error] = useStoredState<Draft>(
+  const [storedDraft, save, error] = useStoredState<Draft>(
     "ongi.prototype.volunteer-draft",
     {
-      region: "대구",
+      region: readRememberedRegion(),
       collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
       letters: [],
       pages: [],
@@ -80,17 +127,80 @@ export function VolunteerPage({ name }: { name: string }) {
     !apiMode(),
   );
 
+  // If no region has been explicitly remembered yet and there are no unsent letters,
+  // ignore any legacy default region left in old draft storage so V-01 starts unselected.
+  const rememberedRegion = readRememberedRegion();
+  const effectiveRegion =
+    rememberedRegion ||
+    (storedDraft.letters.length > 0 ? storedDraft.region : "");
+  const draft: Draft =
+    storedDraft.region === effectiveRegion
+      ? storedDraft
+      : { ...storedDraft, region: effectiveRegion };
+
   const [screen, setScreen] = useState<VolunteerScreen>(() =>
-    draft.receipt ? "complete" : "home",
+    draft.receipt ? "complete" : "region",
   );
+  const [regionOpen, setRegionOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [sendFailed, setSendFailed] = useState(false);
-  const [simulateFailure, setSimulateFailure] = useState(false);
   const hydratedRef = useRef(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const patch = (value: Partial<Draft>) => save({ ...draft, ...value });
+
+  function openCapture() {
+    setRegionOpen(false);
+    setEditing(undefined);
+    patch({ pages: [] });
+    setCameraOpen(true);
+  }
+
+  function inspectLetter(letter: LetterDraft) {
+    patch({ pages: letter.pages });
+    setEditing(letter.id);
+    setEditor(true);
+  }
+
+  function deleteLetter(letterId: string) {
+    const remaining = draft.letters.filter((x) => x.id !== letterId);
+    patch({ letters: remaining });
+    if (remaining.length === 0 && screen === "review") {
+      setScreen("ready");
+    }
+  }
+
+  // Close region dropdown on outside click or Escape
+  useEffect(() => {
+    if (!regionOpen) return;
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setRegionOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRegionOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [regionOpen]);
+
+  function selectRegion(region: string) {
+    writeRememberedRegion(region);
+    patch({ region });
+    setRegionOpen(false);
+  }
 
   // Restore encrypted unsent draft from IndexedDB on mount if present
   useEffect(() => {
@@ -148,32 +258,38 @@ export function VolunteerPage({ name }: { name: string }) {
   }
 
   async function send() {
-    if (!draft.letters.length || !draft.collectedAt) return;
+    if (!draft.letters.length || !draft.region) return;
+    const returnScreen: VolunteerScreen =
+      screen === "ready" ? "ready" : "review";
     setSendFailed(false);
     setScreen("sending");
 
+    // Automatically record intake time upon upload (manual collectedAt input removed)
+    const uploadedIso = apiMode() ? new Date().toISOString() : state.now;
+    const uploadedKst = currentKstDateTimeLocal(uploadedIso);
+
     let receipt: BatchReceipt | undefined;
-    const ok = await task.run(
-      async () => {
-        receipt = await data.uploadBatch({
-          region: draft.region,
-          collectedAt: new Date(draft.collectedAt + "+09:00").toISOString(),
-          volunteer: name,
-          letters: draft.letters,
-        });
-      },
-      "묶음 전송을 완료했습니다.",
-      simulateFailure,
-    );
+    const ok = await task.run(async () => {
+      receipt = await data.uploadBatch({
+        region: draft.region,
+        collectedAt: uploadedIso,
+        volunteer: name,
+        letters: draft.letters,
+      });
+    }, "묶음 전송을 완료했습니다.");
 
     if (ok && receipt) {
       await clearEncryptedDraft();
-      save({ ...draft, letters: [], pages: [], receipt });
-      setSimulateFailure(false);
+      save({
+        ...draft,
+        collectedAt: uploadedKst,
+        letters: [],
+        pages: [],
+        receipt,
+      });
       setScreen("complete");
     } else {
-      setSimulateFailure(false);
-      setScreen("review");
+      setScreen(returnScreen);
       setSendFailed(true);
     }
   }
@@ -186,7 +302,7 @@ export function VolunteerPage({ name }: { name: string }) {
       pages: [],
       receipt: undefined,
     });
-    setScreen("home");
+    setScreen("region");
   }
 
   // V-06: Sending screen
@@ -208,239 +324,145 @@ export function VolunteerPage({ name }: { name: string }) {
     );
   }
 
-  // V-04: Review list screen
-  if (screen === "review") {
-    return (
-      <>
-        <VolunteerReviewList
+  const canProceed = Boolean(draft.region);
+
+  return (
+    <>
+      {screen === "ready" ? (
+        /* V-01-3: Capture entry & temporary saved letters (0명 / N명) */
+        <VolunteerReadyView
           region={draft.region}
-          collectedAt={draft.collectedAt}
           letters={draft.letters}
           busy={task.busy}
-          simulateFailure={simulateFailure}
-          onSimulateFailureChange={setSimulateFailure}
-          onBack={() => setScreen("home")}
-          onAddMore={() => {
-            setEditing(undefined);
-            patch({ pages: [] });
-            setCameraOpen(true);
-          }}
-          onAddByFile={() => {
-            setEditing(undefined);
-            patch({ pages: [] });
-            setEditor(true);
-          }}
-          onInspectLetter={(letter) => {
-            patch({ pages: letter.pages });
-            setEditing(letter.id);
-            setEditor(true);
-          }}
-          onDeleteLetter={(letterId) => {
-            const remaining = draft.letters.filter((x) => x.id !== letterId);
-            patch({ letters: remaining });
-            if (remaining.length === 0) {
-              setScreen("home");
-            }
-          }}
+          onBackToRegion={() => setScreen("region")}
+          onStartCapture={openCapture}
+          onInspectLetter={inspectLetter}
+          onDeleteLetter={deleteLetter}
           onSubmitBatch={() => {
             void send();
           }}
         />
-
-        {sendFailed && (
-          <Modal title="전송하지 못했어요" onClose={() => setSendFailed(false)}>
-            <p className="muted">
-              네트워크 상태를 확인한 뒤 다시 보내 주세요. 촬영한{" "}
-              {draft.letters.length}통은 목록에 그대로 보관되어 있어요.
-            </p>
-            <TaskFeedback {...task} />
-            <div className="row">
-              <Button onClick={() => setSendFailed(false)}>닫기</Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  void send();
-                }}
-              >
-                다시 보내기
-              </Button>
-            </div>
-          </Modal>
-        )}
-
-        <CameraCaptureFlow
-          open={cameraOpen}
-          title="고민 편지 촬영"
-          itemLabel="편지"
-          itemIndex={draft.letters.length + 1}
-          totalSavedCount={draft.letters.length}
-          continuousBatch={true}
-          guideTooltip="편지 전체가 잘리지 않게 맞춰 주세요"
-          maxCaptureDimension={apiMode() ? 1600 : 1200}
-          onSave={(photos) => saveLetter(photos)}
-          onGoToSubmit={() => {
-            setCameraOpen(false);
-            setScreen("review");
-          }}
-          onClose={() => setCameraOpen(false)}
-          onFallbackToFile={() => {
-            setCameraOpen(false);
-            setEditor(true);
+      ) : screen === "review" ? (
+        /* V-04: Captured letter batch review list (with "+ 더 찍기") */
+        <VolunteerReviewList
+          region={draft.region}
+          letters={draft.letters}
+          busy={task.busy}
+          onBack={() => setScreen("ready")}
+          onChangeRegion={() => setScreen("region")}
+          onAddMore={openCapture}
+          onInspectLetter={inspectLetter}
+          onDeleteLetter={deleteLetter}
+          onSubmitBatch={() => {
+            void send();
           }}
         />
+      ) : (
+        /* V-01-1 / V-01-2: Region selection before V-01-3 */
+        <div className="mobile-frame volunteer-page volunteer-v01">
+          <div className="v01-body">
+            <header className="v01-header">
+              <h1 className="v01-title">
+                먼저 수거 지역을
+                <br />
+                선택해 주세요
+              </h1>
+              <p className="v01-subtitle">
+                고른 지역은 다음에도 기억해 둘게요.
+              </p>
+            </header>
 
-        {editor && (
-          <Modal
-            title={editing ? "편지 사진 수정" : "편지 사진 · 텍스트 등록"}
-            onClose={() => {
-              setEditor(false);
-              setEditing(undefined);
-            }}
-          >
-            <PrototypePageEditor
-              pages={draft.pages}
-              onChange={(pages) => patch({ pages })}
-            />
-            <div className="row">
-              <Button
-                onClick={() => {
-                  setEditor(false);
-                  setEditing(undefined);
-                  patch({ pages: [] });
-                }}
+            <div className="v01-region-wrap" ref={dropdownRef}>
+              <button
+                type="button"
+                className={`v01-region-trigger ${regionOpen ? "open" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={regionOpen}
+                aria-label="수거 지역 선택"
+                onClick={() => setRegionOpen((v) => !v)}
               >
-                등록 취소
-              </Button>
-              <Button
-                variant="primary"
-                disabled={!draft.pages.length}
-                onClick={() => saveLetter(draft.pages, { goToReview: true })}
-              >
-                {draft.pages.length}장 묶어서 편지 한 통 저장
-              </Button>
-            </div>
-          </Modal>
-        )}
-      </>
-    );
-  }
+                <span className="v01-region-label">
+                  수거 지역 <span aria-hidden="true">*</span>
+                </span>
+                <span
+                  className={`v01-region-value ${draft.region ? "selected" : ""}`}
+                >
+                  {draft.region || "선택"}
+                </span>
+                <ChevronDownIcon rotated={regionOpen} />
+              </button>
 
-  // V-01: Volunteer Home (clean entry up to privacy note)
-  return (
-    <div className="mobile-frame volunteer-page volunteer-v01">
-      <div className="volunteer-scroll-body">
-        <header className="volunteer-header">
-          <h1 className="volunteer-title">
-            고민 편지를 촬영해
-            <br />
-            등록해 주세요
-          </h1>
-        </header>
-
-        <section className="volunteer-meta-card" aria-label="수거 정보">
-          <label className="volunteer-meta-row">
-            <span className="volunteer-meta-label">
-              수거 지역 <em aria-hidden="true">*</em>
-            </span>
-            <select
-              aria-label="수거 지역"
-              value={draft.region}
-              onChange={(e) => patch({ region: e.target.value })}
-            >
-              {["서울", "대구", "부산", "광주", "대전", "인천", "기타"].map(
-                (v) => (
-                  <option key={v}>{v}</option>
-                ),
+              {regionOpen && (
+                <div
+                  className="v01-region-dropdown"
+                  role="listbox"
+                  aria-label="수거 지역 목록"
+                >
+                  {VOLUNTEER_REGIONS.map((region) => {
+                    const isSelected = draft.region === region;
+                    return (
+                      <button
+                        key={region}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`v01-region-option ${isSelected ? "selected" : ""}`}
+                        onClick={() => selectRegion(region)}
+                      >
+                        <span className="v01-region-option-text">{region}</span>
+                        {isSelected && <CheckIcon />}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-            </select>
-          </label>
-          <label className="volunteer-meta-row">
-            <span className="volunteer-meta-label">수거 일시</span>
-            <input
-              aria-label="수거 일시 (한국 시간)"
-              type="datetime-local"
-              value={draft.collectedAt}
-              onChange={(e) => patch({ collectedAt: e.target.value })}
-            />
-          </label>
-        </section>
+            </div>
 
-        <button
-          type="button"
-          className="volunteer-capture-cta"
-          disabled={task.busy}
-          onClick={() => {
-            setEditing(undefined);
-            patch({ pages: [] });
-            setCameraOpen(true);
-          }}
-        >
-          <span className="volunteer-capture-icon">
-            <CameraIcon />
-          </span>
-          <span className="volunteer-capture-label">고민 편지 촬영하기</span>
-        </button>
+            <div className="v01-spacer" aria-hidden="true" />
 
-        <div className="volunteer-privacy-row">
-          <p className="volunteer-privacy-note">
-            <LockIcon />
-            <span>사본은 기기(앨범)에 저장되지 않아요</span>
-          </p>
-          <button
-            type="button"
-            className="volunteer-file-link"
-            disabled={task.busy}
-            onClick={() => {
-              setEditing(undefined);
-              setEditor(true);
-            }}
-          >
-            파일로 등록하기
-          </button>
-        </div>
+            {error && (
+              <p role="alert" className="notice error">
+                {error}
+              </p>
+            )}
+          </div>
 
-        {draft.letters.length > 0 && (
-          <button
-            type="button"
-            className="v01-unsent-banner"
-            onClick={() => setScreen("review")}
-          >
-            <span>보내지 않은 편지 {draft.letters.length}통이 있어요</span>
-            <strong>확인·보내기 →</strong>
-          </button>
-        )}
-
-        {!apiMode() && (
-          <details className="upload-demo-tools">
-            <summary>시연 도구</summary>
-            <Button
+          <footer className="v01-footer">
+            <button
+              type="button"
+              className={`v01-next-btn ${canProceed ? "active" : ""}`}
+              disabled={!canProceed || task.busy}
               onClick={() => {
-                patch({
-                  letters: [
-                    ...draft.letters,
-                    ...Array.from({ length: 5 }, (_, i) =>
-                      createLetterDraft(
-                        i === 0
-                          ? [samplePage(i), samplePage(i + 1)]
-                          : [samplePage(i)],
-                      ),
-                    ),
-                  ],
-                });
-                setScreen("review");
+                setRegionOpen(false);
+                setScreen("ready");
               }}
             >
-              가상 편지 5통 준비 (첫 편지는 2장)
-            </Button>
-          </details>
-        )}
+              다음
+            </button>
+          </footer>
+        </div>
+      )}
 
-        {error && (
-          <p role="alert" className="notice error">
-            {error}
+      {sendFailed && (
+        <Modal title="전송하지 못했어요" onClose={() => setSendFailed(false)}>
+          <p className="muted">
+            네트워크 상태를 확인한 뒤 다시 보내 주세요. 촬영한{" "}
+            {draft.letters.length}통은 목록에 그대로 보관되어 있어요.
           </p>
-        )}
-      </div>
+          <TaskFeedback {...task} />
+          <div className="row">
+            <Button onClick={() => setSendFailed(false)}>닫기</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                void send();
+              }}
+            >
+              다시 보내기
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       <CameraCaptureFlow
         open={cameraOpen}
@@ -448,10 +470,16 @@ export function VolunteerPage({ name }: { name: string }) {
         itemLabel="편지"
         itemIndex={draft.letters.length + 1}
         totalSavedCount={draft.letters.length}
-        continuousBatch={true}
-        guideTooltip="편지 전체가 잘리지 않게 맞춰 주세요"
+        latestSavedThumbSrc={
+          draft.letters[draft.letters.length - 1]?.pages[0]?.src
+        }
+        continuousBatch={false}
+        guideTooltip="사각 프레임에 편지가 들어오게 찍어 주세요"
         maxCaptureDimension={apiMode() ? 1600 : 1200}
-        onSave={(photos) => saveLetter(photos)}
+        onSave={(photos) => {
+          setCameraOpen(false);
+          saveLetter(photos, { goToReview: true });
+        }}
         onGoToSubmit={() => {
           setCameraOpen(false);
           setScreen("review");
@@ -488,13 +516,13 @@ export function VolunteerPage({ name }: { name: string }) {
             <Button
               variant="primary"
               disabled={!draft.pages.length}
-              onClick={() => saveLetter(draft.pages, { goToReview: true })}
+              onClick={() => saveLetter(draft.pages)}
             >
               {draft.pages.length}장 묶어서 편지 한 통 저장
             </Button>
           </div>
         </Modal>
       )}
-    </div>
+    </>
   );
 }

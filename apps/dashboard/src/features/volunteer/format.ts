@@ -39,6 +39,18 @@ export function formatCollectedShort(
   return `${region} · ${month}.${day}(${weekday}) ${hour}:${minute} 수거`;
 }
 
+/** Formats V-07 auto-recorded intake time: e.g. `11.12 (목) 13:30 · 자동 기록`. */
+export function formatAutoRecordedTime(collectedAt: string): string {
+  const d = parseKstLocal(collectedAt);
+  if (!d) return "자동 기록";
+  const month = pad2(d.getUTCMonth() + 1);
+  const day = pad2(d.getUTCDate());
+  const weekday = WEEKDAYS_KO[d.getUTCDay()];
+  const hour = pad2(d.getUTCHours());
+  const minute = pad2(d.getUTCMinutes());
+  return `${month}.${day} (${weekday}) ${hour}:${minute} · 자동 기록`;
+}
+
 /** Formats V-07 batch summary label: e.g. `26.11.12.(목).13:30.대구`. */
 export function formatBatchLabel(collectedAt: string, region: string): string {
   const d = parseKstLocal(collectedAt);

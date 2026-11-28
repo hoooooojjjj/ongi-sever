@@ -30,8 +30,6 @@ const AUTO_SHUTTER_STREAK = 3;
 const AUTO_SHUTTER_COOLDOWN_MS = 1400;
 const LOST_QUAD_GRACE_TICKS = 3;
 const RENDER_LERP_ALPHA = 0.24;
-const BACKGROUND_HINT_DURATION_MS = 1000;
-const BACKGROUND_HINT_FADE_MS = 260;
 
 export interface CapturedFramePayload {
   photo: CapturedPhoto;
@@ -45,10 +43,8 @@ export interface CameraViewfinderProps {
   active?: boolean;
   /** Header title shown at the top of the viewfinder. */
   title?: string;
-  /** Transient top hint shown briefly (~1s) when the viewfinder becomes ready. */
+  /** Persistent top background guidance pill shown above the guide tooltip. */
   backgroundHint?: string;
-  /** Duration in ms before the transient background hint fades out. */
-  backgroundHintDurationMs?: number;
   /** Instructional pill text shown above the guide frame. */
   guideTooltip?: string;
   /** Optional banner right below the top bar (e.g. V-02-2 continuation notice). */
@@ -65,6 +61,8 @@ export interface CameraViewfinderProps {
   fallbackLabel?: string;
   /** Photos captured so far in the current session. */
   capturedPhotos: CapturedPhoto[];
+  /** Optional fallback thumbnail src when current session has 0 photos but previous items are saved. */
+  fallbackThumbSrc?: string;
   /** Optional total badge count override (defaults to capturedPhotos.length). */
   badgeCount?: number;
   /** Optional server-tunable quality thresholds. */
@@ -82,8 +80,7 @@ export function CameraViewfinder({
   active = true,
   title = "문서 촬영",
   backgroundHint = "깔끔한 배경에서 찍어 주세요",
-  backgroundHintDurationMs = BACKGROUND_HINT_DURATION_MS,
-  guideTooltip = "편지 전체가 잘리지 않게 맞춰 주세요",
+  guideTooltip = "사각 프레임에 편지가 들어오게 찍어 주세요",
   topBanner,
   bottomStrip,
   maxCaptureDimension = 1400,
@@ -91,6 +88,7 @@ export function CameraViewfinder({
   fileNamePrefix = "camera",
   fallbackLabel = "파일로 등록하기",
   capturedPhotos,
+  fallbackThumbSrc,
   badgeCount,
   qualityConfig,
   canComplete,
@@ -127,9 +125,6 @@ export function CameraViewfinder({
   const [capturing, setCapturing] = useState(false);
   const [hasDetectedQuad, setHasDetectedQuad] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
-  const [hintPhase, setHintPhase] = useState<"visible" | "fading" | "hidden">(
-    "hidden",
-  );
   const [quality, setQuality] = useState<FrameQualityResult>({
     sharpnessScore: 0,
     sharpnessOk: false,
@@ -147,25 +142,6 @@ export function CameraViewfinder({
   const [stableReady, setStableReady] = useState(false);
 
   const stream = useCameraStream(videoRef, active);
-
-  // Show the transient background hint (~1s) whenever the viewfinder opens and is ready
-  useEffect(() => {
-    if (!active || stream.status !== "ready" || !backgroundHint) {
-      setHintPhase("hidden");
-      return;
-    }
-    setHintPhase("visible");
-    const fadeTimer = window.setTimeout(() => {
-      setHintPhase("fading");
-    }, backgroundHintDurationMs);
-    const hideTimer = window.setTimeout(() => {
-      setHintPhase("hidden");
-    }, backgroundHintDurationMs + BACKGROUND_HINT_FADE_MS);
-    return () => {
-      window.clearTimeout(fadeTimer);
-      window.clearTimeout(hideTimer);
-    };
-  }, [active, backgroundHint, backgroundHintDurationMs, stream.status]);
 
   // Measure viewfinder stage dimensions for crisp, undistorted pixel-space SVG corner brackets
   useEffect(() => {
@@ -466,6 +442,8 @@ export function CameraViewfinder({
 
   const latestPhoto = capturedPhotos[capturedPhotos.length - 1];
   const displayCount = badgeCount ?? capturedPhotos.length;
+  const thumbSrc =
+    latestPhoto?.src ?? (displayCount > 0 ? fallbackThumbSrc : undefined);
   const overlayState = !hasDetectedQuad
     ? "idle"
     : stableReady
@@ -488,7 +466,20 @@ export function CameraViewfinder({
           aria-label="촬영 닫기"
           onClick={onClose}
         >
-          ✕
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 22 22"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M5.5 5.5L16.5 16.5M16.5 5.5L5.5 16.5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
         </button>
         <h2 className="camera-title">{title}</h2>
         <button
@@ -541,16 +532,10 @@ export function CameraViewfinder({
         {stream.status === "ready" && (
           <div className="camera-overlay">
             <div className="camera-tooltip-stack">
-              {backgroundHint && hintPhase !== "hidden" && (
-                <p
-                  className={`camera-tooltip camera-background-hint ${
-                    hintPhase === "fading" ? "fading" : ""
-                  }`}
-                >
-                  {backgroundHint}
-                </p>
+              {backgroundHint && (
+                <p className="camera-tooltip">{backgroundHint}</p>
               )}
-              <p className="camera-tooltip">{guideTooltip}</p>
+              {guideTooltip && <p className="camera-tooltip">{guideTooltip}</p>}
             </div>
 
             <div
@@ -558,7 +543,28 @@ export function CameraViewfinder({
               role="status"
               aria-live="polite"
             >
-              {stableReady ? "✓ 편지 인식 · 선명도 OK" : quality.message}
+              {stableReady ? (
+                <>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2.5 7.2L5.6 10.3L11.5 4.2"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <span>가장자리 인식 · 선명도 OK</span>
+                </>
+              ) : (
+                quality.message
+              )}
             </div>
           </div>
         )}
@@ -595,11 +601,11 @@ export function CameraViewfinder({
 
       <footer className="camera-bottom-bar">
         <div className="camera-thumb-slot">
-          {latestPhoto ? (
+          {thumbSrc ? (
             <div className="camera-thumb-wrap">
               <img
-                src={latestPhoto.src}
-                alt={`방금 촬영한 ${capturedPhotos.length}번째 사진`}
+                src={thumbSrc}
+                alt={`촬영한 ${displayCount}번째 사진 미리보기`}
               />
               <span className="camera-thumb-badge">{displayCount}</span>
             </div>
