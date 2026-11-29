@@ -14,18 +14,22 @@ import {
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { meetingActions } from "../prototype/model";
 import type {
+  Folder,
   Letter,
   MeetingAction,
   MeetingDecision,
 } from "../prototype/model";
 import type { CompletedMeetingRecord } from "./agenda";
+import { meetingIndex, meetingResultLabel } from "./meetingIndex";
 
 export function MeetingItemDetail({
   letter,
+  folder,
   record,
   completed,
 }: {
   letter: Letter;
+  folder?: Folder;
   record?: CompletedMeetingRecord;
   completed: boolean;
 }) {
@@ -39,6 +43,7 @@ export function MeetingItemDetail({
   const [confirmation, setConfirmation] = useState<MeetingDecision | null>(
     null,
   );
+  const index = meetingIndex(letter, folder);
   const back = () =>
     navigate(completed ? "staff/meetings/completed" : "staff/meetings");
   if (completed && !record)
@@ -69,13 +74,18 @@ export function MeetingItemDetail({
         <button className="review-back" type="button" onClick={back}>
           목록으로
         </button>
-        <span>회의 안건&nbsp; › &nbsp;{letter.id}</span>
+        <span>회의 안건&nbsp; › &nbsp;{index.code}</span>
       </nav>
       <header className="meeting-item-heading">
         <div>
-          <h1>{letter.id}</h1>
+          <h1>
+            {index.title}
+            {index.synthetic && (
+              <span className="meeting-index-demo">시연용 주소</span>
+            )}
+          </h1>
           <p>
-            {letter.region} · {dateLabel(letter.receivedAt)} 접수 ·{" "}
+            {index.code} ·{" "}
             {completed
               ? `${record!.round}차 결정 완료`
               : `${letter.round}차 안건`}
@@ -107,7 +117,7 @@ export function MeetingItemDetail({
               <h2>확정된 회의 결과</h2>
               <dl className="meeting-decision-record">
                 <dt>결정 결과</dt>
-                <dd>{record!.decision.action}</dd>
+                <dd>{meetingResultLabel(record!.decision.action)}</dd>
                 <dt>결정일 · 담당자</dt>
                 <dd>
                   {dateLabel(record!.finishedAt)} · {record!.decision.assignee}

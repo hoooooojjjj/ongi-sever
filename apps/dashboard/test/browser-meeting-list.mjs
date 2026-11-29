@@ -34,7 +34,7 @@ try {
   await login();
   const baseline = JSON.parse(
     await browser.evaluate(
-      `localStorage.getItem(${JSON.stringify(storageKey)})`,
+      `(()=>{const key='ongi.w06.index.baseline';const saved=sessionStorage.getItem(key);if(saved)return saved;const initial=localStorage.getItem(${JSON.stringify(storageKey)});sessionStorage.setItem(key,initial);return initial})()`,
     ),
   );
   const fixture = structuredClone(baseline);
@@ -42,6 +42,7 @@ try {
     .filter((item) => item.status === "pending")
     .slice(0, 2);
   assert.equal(extra.length, 2);
+  extra[0].senderAddress = "서울 가상구 입력확인로 12";
   extra.forEach((item, index) => {
     item.status = "meeting";
     item.decision = "risk";
@@ -61,12 +62,25 @@ try {
     ),
     false,
   );
+  assert.equal(
+    await browser.evaluate(
+      "!!document.querySelector('.meeting-filter-details')",
+    ),
+    false,
+  );
   const rows = await browser.evaluate(
-    "[...document.querySelectorAll('.meeting-agenda-table tbody tr')].map(row=>({id:row.querySelector('strong')?.textContent,repeat:row.classList.contains('meeting-agenda-repeat')}))",
+    "[...document.querySelectorAll('.meeting-agenda-table tbody tr')].map(row=>({id:row.dataset.letterId,title:row.querySelector('strong')?.textContent,code:row.querySelector('small')?.textContent,repeat:row.classList.contains('meeting-agenda-repeat')}))",
   );
   assert.equal(rows[0].id, extra[0].id);
+  assert.equal(rows[0].title, extra[0].senderAddress);
+  assert.match(rows[0].code, /^W-서울가상구입력확인로12-\d{6}·\d{4}$/);
   assert.equal(rows[0].repeat, true);
   assert.ok(rows.length >= 2);
+  assert.ok(rows.some((row) => row.title?.includes("가상구 시연로")));
+  const type = await browser.evaluate(
+    "(()=>({title:getComputedStyle(document.querySelector('.meeting-list-header h1')).fontSize,body:getComputedStyle(document.querySelector('.meeting-agenda-table td')).fontSize,code:getComputedStyle(document.querySelector('.meeting-agenda-table small')).fontSize}))()",
+  );
+  assert.deepEqual(type, { title: "32px", body: "18px", code: "16px" });
   await browser.screenshot(desktop);
 
   await browser.evaluate(
@@ -102,7 +116,7 @@ try {
       await browser.evaluate(
         "document.querySelector('.meeting-completed-table').innerText",
       )
-    ).includes(extra[0].id),
+    ).includes(extra[0].senderAddress),
   );
   await browser.screenshot(completedDesktop);
   await browser.evaluate(
@@ -119,7 +133,7 @@ try {
   await browser.click(`다음 회의 안건 ${rows.length - 1}`);
 
   await browser.evaluate(
-    `(()=>{const row=[...document.querySelectorAll('.meeting-agenda-table tbody tr')].find(row=>row.querySelector('strong')?.textContent===${JSON.stringify(extra[1].id)});row.click()})()`,
+    `(()=>{const row=[...document.querySelectorAll('.meeting-agenda-table tbody tr')].find(row=>row.dataset.letterId===${JSON.stringify(extra[1].id)});row.click()})()`,
   );
   await browser.waitFor("!!document.querySelector('.meeting-item-detail')");
   await browser.input(".meeting-item-detail select", "재논의");
@@ -150,7 +164,7 @@ try {
       await browser.evaluate(
         "document.querySelector('.meeting-agenda-table').innerText",
       )
-    ).includes(extra[1].id),
+    ).includes("가상구 시연로"),
   );
 
   await dimensions(390);

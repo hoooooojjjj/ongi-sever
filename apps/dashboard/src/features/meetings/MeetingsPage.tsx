@@ -8,8 +8,8 @@ import type {
   MeetingDecision,
 } from "../prototype/model";
 import { selectCompletedMeetingRecords, selectMeetingAgenda } from "./agenda";
-import type { MeetingAgendaFilter } from "./agenda";
 import { MeetingItemDetail } from "./MeetingItemDetail";
+import { meetingIndex, meetingResultLabel } from "./meetingIndex";
 import {
   Badge,
   Button,
@@ -24,6 +24,26 @@ import {
 } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import rightIcon from "../../assets/icons/figma-w02-right.svg";
+import type { Folder } from "../prototype/model";
+
+function MeetingIndexCell({
+  letter,
+  folder,
+}: {
+  letter: Letter;
+  folder?: Folder;
+}) {
+  const index = meetingIndex(letter, folder);
+  return (
+    <>
+      <div className="meeting-index-heading">
+        <strong>{index.title}</strong>
+        {index.synthetic && <span className="meeting-index-demo">시연용</span>}
+      </div>
+      <small>{index.code}</small>
+    </>
+  );
+}
 const emptyDecision: MeetingDecision = {
   action: "전문 상담가 답장",
   assignee: "",
@@ -77,11 +97,8 @@ export function MeetingsPage({
   const [tab, setTab] = useState(mode);
   const [selected, setSelected] = useState("");
   const [summary, setSummary] = useState(false);
-  const [search, setSearch] = useState("");
-  const [roundFilter, setRoundFilter] = useState<MeetingAgendaFilter>("all");
   const meeting = state.meetings.find((m) => !m.finishedAt);
   const agenda = selectMeetingAgenda(state.letters);
-  const visibleAgenda = selectMeetingAgenda(state.letters, search, roundFilter);
   const id = meeting?.letterIds.includes(selected)
     ? selected
     : meeting?.letterIds[0];
@@ -100,6 +117,7 @@ export function MeetingsPage({
     return detailLetter ? (
       <MeetingItemDetail
         letter={detailLetter}
+        folder={state.folders.find((item) => item.id === detailLetter.folderId)}
         record={completedRecords.find((item) => item.letter.id === letterId)}
         completed={mode === "completed"}
       />
@@ -143,37 +161,6 @@ export function MeetingsPage({
           <span className="meeting-list-sort">
             {tab === "pending" ? "재논의 우선 · 먼저 온 순" : "최근 결정 순"}
           </span>
-          {tab === "pending" && (
-            <details className="meeting-filter-details">
-              <summary>
-                검색·필터{search || roundFilter !== "all" ? " · 적용 중" : ""}
-              </summary>
-              <div className="meeting-filter-panel">
-                <label>
-                  안건 검색
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="편지 코드·지역·근거"
-                  />
-                </label>
-                <label>
-                  논의 차수
-                  <select
-                    value={roundFilter}
-                    onChange={(event) =>
-                      setRoundFilter(event.target.value as MeetingAgendaFilter)
-                    }
-                  >
-                    <option value="all">전체</option>
-                    <option value="repeat">재논의</option>
-                    <option value="first">1차</option>
-                  </select>
-                </label>
-              </div>
-            </details>
-          )}
         </div>
       )}
       {meeting && letter ? (
@@ -328,8 +315,6 @@ export function MeetingsPage({
             <Empty>
               다음 회의 안건이 없습니다. 직원 분류에서 고위험군을 확정해 주세요.
             </Empty>
-          ) : !visibleAgenda.length ? (
-            <Empty>검색·필터에 맞는 회의 안건이 없습니다.</Empty>
           ) : (
             <table className="meeting-agenda-table">
               <thead>
@@ -343,9 +328,10 @@ export function MeetingsPage({
                 </tr>
               </thead>
               <tbody>
-                {visibleAgenda.map((item) => (
+                {agenda.map((item) => (
                   <tr
                     key={item.id}
+                    data-letter-id={item.id}
                     className={item.round > 1 ? "meeting-agenda-repeat" : ""}
                     tabIndex={0}
                     aria-label={`${item.id} 안건 결정하기`}
@@ -364,10 +350,12 @@ export function MeetingsPage({
                     }}
                   >
                     <td>
-                      <strong>{item.id}</strong>
-                      <small>
-                        {item.region} · {dateLabel(item.receivedAt)} 접수
-                      </small>
+                      <MeetingIndexCell
+                        letter={item}
+                        folder={state.folders.find(
+                          (folder) => folder.id === item.folderId,
+                        )}
+                      />
                     </td>
                     <td>
                       {(item.keywords?.length
@@ -426,6 +414,7 @@ export function MeetingsPage({
                   ({ letter: item, decision, finishedAt, round }) => (
                     <tr
                       key={item.id}
+                      data-letter-id={item.id}
                       tabIndex={0}
                       aria-label={`${item.id} 결정 결과 보기`}
                       onClick={() =>
@@ -443,10 +432,12 @@ export function MeetingsPage({
                       }}
                     >
                       <td>
-                        <strong>{item.id}</strong>
-                        <small>
-                          {item.region} · {dateLabel(item.receivedAt)} 접수
-                        </small>
+                        <MeetingIndexCell
+                          letter={item}
+                          folder={state.folders.find(
+                            (folder) => folder.id === item.folderId,
+                          )}
+                        />
                       </td>
                       <td>
                         {(item.keywords?.length
@@ -468,7 +459,7 @@ export function MeetingsPage({
                               : "meeting-result-risk"
                           }
                         >
-                          {decision.action}
+                          {meetingResultLabel(decision.action)}
                         </span>
                       </td>
                       <td>

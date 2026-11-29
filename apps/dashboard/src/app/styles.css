@@ -7690,46 +7690,6 @@ dialog:has(.compact-upload) {
   font-size: 15px;
   white-space: nowrap;
 }
-.meeting-filter-details {
-  flex: 0 0 auto;
-  margin: 0;
-  color: #6e6a60;
-  font-size: 14px;
-}
-.meeting-filter-details summary {
-  font-weight: 500;
-  white-space: nowrap;
-}
-.meeting-filter-panel {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 8px);
-  right: 0;
-  display: grid;
-  gap: 12px;
-  width: min(320px, 100%);
-  padding: 18px;
-  border: 1px solid #eceae4;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
-}
-.meeting-filter-panel label {
-  display: grid;
-  gap: 6px;
-  font-size: 13px;
-}
-.meeting-filter-panel input,
-.meeting-filter-panel select {
-  min-width: 0;
-  width: 100%;
-  min-height: 38px;
-  border: 1px solid #dbd9d4;
-  border-radius: 8px;
-  background: #fff;
-  color: #1a1a1a;
-  font: inherit;
-}
 .meeting-agenda-panel {
   min-width: 0;
   overflow: hidden;
@@ -7846,6 +7806,76 @@ dialog:has(.compact-upload) {
   width: 16px;
   height: 16px;
 }
+.meeting-index-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.meeting-index-demo {
+  flex: 0 0 auto;
+  color: #8a877e;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.meeting-list-subtitle,
+.meeting-list-sort,
+.meeting-list-page .tabs button {
+  font-size: 18px;
+  line-height: 26px;
+}
+.meeting-agenda-table th {
+  font-size: 16px;
+}
+.meeting-list-page .meeting-agenda-table td {
+  height: 72px;
+  font-size: 18px;
+  line-height: 26px;
+}
+.meeting-agenda-table td:first-child .meeting-index-heading strong {
+  min-width: 0;
+  font-size: 18px;
+  line-height: 24px;
+}
+.meeting-agenda-table td:first-child small {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meeting-agenda-table .intake-category-chip,
+.meeting-round-chip,
+.meeting-list-page .meeting-result-risk,
+.meeting-list-page .meeting-result-normal {
+  font-size: 16px;
+  line-height: 20px;
+}
+.meeting-agenda-table .intake-category-chip {
+  background: #f2f2f1;
+}
+.meeting-list-page .meeting-completed-table th:first-child,
+.meeting-list-page .meeting-completed-table td:first-child {
+  width: 28%;
+}
+.meeting-list-page .meeting-completed-table th:nth-child(2),
+.meeting-list-page .meeting-completed-table td:nth-child(2) {
+  width: 13%;
+}
+.meeting-list-page .meeting-completed-table th:nth-child(3),
+.meeting-list-page .meeting-completed-table td:nth-child(3) {
+  width: 22%;
+}
+.meeting-list-page .meeting-completed-table th:nth-child(4),
+.meeting-list-page .meeting-completed-table td:nth-child(4) {
+  width: 20%;
+}
+.meeting-list-page .meeting-completed-table th:nth-child(5),
+.meeting-list-page .meeting-completed-table td:nth-child(5) {
+  width: 14%;
+}
 .meeting-result-risk,
 .meeting-result-normal {
   display: inline-block;
@@ -7868,8 +7898,11 @@ dialog:has(.compact-upload) {
 }
 .meeting-item-heading h1 {
   margin: 16px 0 4px;
-  font-size: 28px;
+  font-size: 32px;
   overflow-wrap: anywhere;
+}
+.meeting-item-heading h1 .meeting-index-demo {
+  margin-left: 8px;
 }
 .meeting-item-heading p {
   margin: 0 0 22px;
@@ -7953,9 +7986,6 @@ dialog:has(.compact-upload) {
   }
   .meeting-list-sort {
     margin-left: 0;
-  }
-  .meeting-filter-details {
-    margin-left: auto;
   }
   .meeting-agenda-table,
   .meeting-agenda-table tbody,
@@ -8347,5 +8377,22 @@ dialog:has(.compact-upload) {
   .meeting-agenda-table td:last-child {
     width: 16px;
     padding: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .meeting-list-page .meeting-agenda-table td:first-child,
+  .meeting-list-page .meeting-agenda-table td:nth-child(2),
+  .meeting-list-page .meeting-agenda-table td:nth-child(3),
+  .meeting-list-page .meeting-agenda-table td:nth-child(4),
+  .meeting-list-page .meeting-agenda-table td:nth-child(5) {
+    width: 100%;
+  }
+  .meeting-index-heading {
+    flex-wrap: wrap;
+  }
+  .meeting-agenda-table td:first-child small {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

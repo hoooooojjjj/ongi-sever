@@ -67,6 +67,9 @@ export interface Letter {
   reviewPreference?: ReviewPreference;
   processing: ProcessingJob;
   id: string;
+  /** Optional sender contact for display; never inferred from OCR or the region. */
+  senderAddress?: string;
+  senderEmail?: string;
   folderId: string;
   pages: Page[];
   region: string;
