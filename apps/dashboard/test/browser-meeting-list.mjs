@@ -8,6 +8,9 @@ const b = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9250));
 const storageKey = "ongi.prototype.v1";
 const desktop = join(tmpdir(), "ongi-w06-desktop.png");
 const mobile = join(tmpdir(), "ongi-w06-mobile.png");
+const letterListDesktop = join(tmpdir(), "ongi-w02-updated-desktop.png");
+const letterListMobile = join(tmpdir(), "ongi-w02-updated-mobile.png");
+const replyListDesktop = join(tmpdir(), "ongi-w07-updated-desktop.png");
 
 async function loginIfNeeded() {
   if (await b.evaluate("document.body.innerText.includes('시연용 로그인')"))
@@ -27,6 +30,50 @@ try {
       `(()=>{const k='ongi.w06.baseline';const raw=sessionStorage.getItem(k)??localStorage.getItem(${JSON.stringify(storageKey)});sessionStorage.setItem(k,raw);return raw})()`,
     ),
   );
+  await b.evaluate(
+    `(()=>{localStorage.setItem(${JSON.stringify(storageKey)},${JSON.stringify(JSON.stringify(baseline))});location.hash='#/staff/letters/all';location.reload()})()`,
+  );
+  await loginIfNeeded();
+  await b.waitFor("!!document.querySelector('.intake-letter-table')");
+  assert.equal(
+    await b.evaluate(
+      "document.querySelectorAll('.intake-letter-table tbody tr').length",
+    ),
+    baseline.letters.filter((item) => item.status === "pending").length,
+  );
+  assert.ok(
+    await b.evaluate(
+      "[...document.querySelectorAll('.intake-letter-table tbody tr img')].every(img=>img.naturalWidth>0 && img.getBoundingClientRect().width>=16)",
+    ),
+  );
+  assert.equal(
+    await b.evaluate("document.body.innerText.includes('접수 폴더 보기')"),
+    false,
+  );
+  await b.screenshot(letterListDesktop);
+  await b.evaluate(
+    "[...document.querySelectorAll('.intake-letter-links button')].find(item=>item.textContent.includes('분류 완료된 편지')).click()",
+  );
+  assert.match(await b.evaluate("document.body.innerText"), /분류 완료된 편지/);
+  await b.evaluate(
+    "[...document.querySelectorAll('.intake-letter-links button')].find(item=>item.textContent.includes('분류 필요 목록')).click()",
+  );
+  await b.call("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await b.screenshot(letterListMobile);
+  assert.ok(
+    await b.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),
+  );
+  await b.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
   const fixture = structuredClone(baseline);
   const extra = fixture.letters
     .filter((item) => item.status === "pending")
@@ -134,9 +181,21 @@ try {
   await b.call("Emulation.clearDeviceMetricsOverride");
 
   await b.evaluate("location.hash='#/staff/letters/all'");
-  await b.waitFor("!!document.querySelector('.intake-page-header')");
+  await b.waitFor("!!document.querySelector('.intake-letter-table')");
   await b.evaluate("location.hash='#/staff/replies/review'");
   await b.waitFor("document.body.innerText.includes('답장 검수')");
+  await b.waitFor("!!document.querySelector('.reply-review-list')");
+  await b.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  const passCard = await b.evaluate(
+    "(()=>{const e=document.querySelector('.review-list-metrics section:last-child');return {count:Number(e.querySelector('strong')?.textContent.replace(/[^0-9]/g,'')),color:getComputedStyle(e).backgroundColor}})()",
+  );
+  if (passCard.count > 0) assert.equal(passCard.color, "rgb(229, 245, 232)");
+  await b.screenshot(replyListDesktop);
   await b.evaluate("location.hash='#/staff/meetings'");
   await b.waitFor("!!document.querySelector('.meeting-agenda-table')");
 
@@ -236,7 +295,10 @@ try {
   assert.deepEqual(
     b.requests.filter(
       (url) =>
-        !url.startsWith("http://127.0.0.1:5173/") && !url.startsWith("data:"),
+        !url.startsWith("http://127.0.0.1:5173/") &&
+        !url.startsWith("data:") &&
+        !url.startsWith("https://fonts.googleapis.com/") &&
+        !url.startsWith("https://fonts.gstatic.com/"),
     ),
     [],
   );

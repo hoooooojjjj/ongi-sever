@@ -70,19 +70,19 @@ export function ReplyReviewList({
       </header>
 
       <div className="review-list-metrics" aria-label="답장 검수 현황 요약">
-        <section className="attention">
+        <section className={unreadable ? "attention" : ""}>
           <span>
             <img src={alertIcon} alt="" /> 판독 불가
           </span>
           <strong>{unreadable}통</strong>
         </section>
-        <section className="attention">
+        <section className={rewrite ? "attention" : ""}>
           <span>
             <img src={penIcon} alt="" /> 재작성 검토
           </span>
           <strong>{rewrite}통</strong>
         </section>
-        <section>
+        <section className={pass ? "pass-recommended" : ""}>
           <span>
             <img src={checkIcon} alt="" /> 통과 추천
           </span>

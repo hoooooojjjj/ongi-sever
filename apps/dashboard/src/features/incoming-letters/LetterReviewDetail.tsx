@@ -13,7 +13,6 @@ import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import { evidencePositions } from "../../shared/ui/EvidenceText";
 import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
-import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
 import { HeldLetterPanel } from "./HeldLetterPanel";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
@@ -49,7 +48,7 @@ export function LetterReviewDetail({
   position: number;
   total: number;
 }) {
-  const { state, data } = usePrototype();
+  const { data } = usePrototype();
   const document = latestMvp?.documents.find((d) => d.letterId === l.id);
   const records = document
     ? latestMvp?.runs
@@ -90,15 +89,11 @@ export function LetterReviewDetail({
     if (!memoEdited) setMemo(l.memo);
   }, [l.memo, memoEdited]);
   const [decision, setDecision] = useState<Decision | "">("");
-  const [confirm, setConfirm] = useState<Decision | "hold">();
+  const [confirm, setConfirm] = useState<"hold">();
   const [holdReason, setHoldReason] = useState(l.holdReason ?? "");
   useEffect(() => {
     setHoldReason((prev) => (prev ? prev : (l.holdReason ?? "")));
   }, [l.holdReason]);
-  const folder = state.folders.find((f) => f.id === l.folderId);
-  const folderTitle = folder
-    ? formatFolderDisplayTitle(folder.collectedAt, folder.region)
-    : l.folderId;
   const confidence = l.analysis.confidence;
   async function save(value: Decision | "hold") {
     if (submitting.current || processed) return;
@@ -166,16 +161,14 @@ export function LetterReviewDetail({
       (signal === "모르겠음" && decision === "normal"));
   return (
     <div
-      className={`review-detail ${unreadable ? "review-detail-unreadable" : ""}`}
+      className={`review-detail ${unreadable ? "review-detail-unreadable" : risk ? "review-detail-risk" : l.analysis.kind === "normal" ? "review-detail-normal" : ""}`}
     >
       <nav className="review-crumb">
         <button className="review-back" onClick={onBack}>
           <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>
-          고민 편지 분류&nbsp; › &nbsp;{folderTitle}&nbsp; › &nbsp;{l.id}
-        </span>
+        <span>고민 편지 분류&nbsp; › &nbsp;편지</span>
       </nav>
       <header className="review-heading">
         <h1>{l.id}</h1>
@@ -265,9 +258,11 @@ export function LetterReviewDetail({
                             : "AI 판단 유보 · 직원 확인 필요"}
                 </strong>
                 {confidence != null &&
+                  confidence < 100 &&
                   l.processing.aiStatus === "completed" && (
                     <div className="review-confidence">
-                      이 AI 분석의 신뢰도는 <strong>{confidence}%</strong>예요
+                      고위험 가능성 {risk ? "높음" : "낮음"} · 신뢰도{" "}
+                      <strong>{confidence}%</strong>
                     </div>
                   )}
               </div>
@@ -425,20 +420,6 @@ export function LetterReviewDetail({
                 </div>
               </>
             )}
-            {unreadable && (
-              <p className="review-label">읽은 내용 메모 (선택 · 직원끼리만)</p>
-            )}
-            {unreadable && (
-              <textarea
-                className="review-reading-memo"
-                aria-label="읽은 내용 메모"
-                value={memo}
-                onChange={(e) => {
-                  setMemoEdited(true);
-                  setMemo(e.target.value);
-                }}
-              />
-            )}
             <div className="review-classification">
               <p className="review-label">분류 선택</p>
               <div className="review-decisions">
@@ -464,12 +445,26 @@ export function LetterReviewDetail({
                   </label>
                 ))}
               </div>
-              {!unreadable && (
+              <p className="review-label">메모 (내부용)</p>
+              {unreadable ? (
+                <textarea
+                  className="review-reading-memo"
+                  aria-label="읽은 내용 메모"
+                  value={memo}
+                  onChange={(e) => {
+                    setMemoEdited(true);
+                    setMemo(e.target.value);
+                  }}
+                />
+              ) : (
                 <textarea
                   aria-label="직원 메모"
                   placeholder="직원 메모 (선택) · 회의 안건에 함께 표시돼요"
                   value={memo}
-                  onChange={(e) => setMemo(e.target.value)}
+                  onChange={(e) => {
+                    setMemoEdited(true);
+                    setMemo(e.target.value);
+                  }}
                 />
               )}
               <div className="review-actions">
@@ -477,9 +472,9 @@ export function LetterReviewDetail({
                 <Button
                   variant="primary"
                   disabled={!decision || !!invalid}
-                  onClick={() => decision && setConfirm(decision)}
+                  onClick={() => decision && void save(decision)}
                 >
-                  분류 확정 · 다음 편지 →
+                  분류 확정
                 </Button>
               </div>
             </div>
@@ -500,42 +495,27 @@ export function LetterReviewDetail({
           </details>
         </section>
       </div>
-      {confirm && (
+      {confirm === "hold" && (
         <Modal
-          title={
-            confirm === "hold"
-              ? "편지를 보류할까요?"
-              : confirm === "risk"
-                ? "고위험군으로 확정할까요?"
-                : "분류를 확정할까요?"
-          }
+          title="편지를 보류할까요?"
           onClose={() => !task.busy && setConfirm(undefined)}
         >
           <p>
-            {confirm === "hold"
-              ? "보류 사유를 남기면 분류를 미확정 상태로 유지하고 다음 편지로 이동합니다."
-              : confirm === "normal"
-                ? risk
-                  ? "고위험 의심 편지를 일반 편지로 변경합니다. 우체부 앱에 즉시 등록됩니다."
-                  : "일반 편지로 확정하여 우체부 앱에 즉시 등록합니다."
-                : confirm === "risk"
-                  ? "고위험군으로 확정하고 다음 편지로 이동합니다."
-                  : "폐기 분류로 기록합니다. 원본과 이력은 유지됩니다."}
+            보류 사유를 남기면 분류를 미확정 상태로 유지하고 다음 편지로
+            이동합니다.
           </p>
-          {confirm === "hold" && (
-            <label className="review-hold-reason">
-              보류 사유
-              <textarea
-                value={holdReason}
-                onChange={(event) => setHoldReason(event.target.value)}
-              />
-            </label>
-          )}
+          <label className="review-hold-reason">
+            보류 사유
+            <textarea
+              value={holdReason}
+              onChange={(event) => setHoldReason(event.target.value)}
+            />
+          </label>
           <TaskFeedback {...task} />
           <Button
             variant="primary"
-            disabled={task.busy || (confirm === "hold" && !holdReason.trim())}
-            onClick={() => void save(confirm)}
+            disabled={task.busy || !holdReason.trim()}
+            onClick={() => void save("hold")}
           >
             확정
           </Button>

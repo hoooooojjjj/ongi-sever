@@ -33,16 +33,14 @@ async function loadFixture(state, id) {
   );
 }
 
-async function openConfirmation(choice) {
+async function chooseDecision(choice) {
   await b.evaluate(
     `(()=>{const item=document.querySelectorAll('input[name="decision"]')[${{ risk: 0, normal: 1, discard: 2 }[choice]}];if(!item)throw Error('decision missing');item.click()})()`,
   );
-  await b.click("분류 확정 · 다음 편지 →");
-  await b.waitFor("!!document.querySelector('dialog[open]')");
 }
 
 async function confirmAndRead() {
-  await b.click("확정");
+  await b.click("분류 확정");
   await b.waitFor(
     "!!document.querySelector('dialog.letter-result-dialog[open]')",
   );
@@ -55,7 +53,7 @@ try {
   await loginIfNeeded();
   const baseline = JSON.parse(
     await b.evaluate(
-      `(()=>{const k='ongi.w041.baseline';const raw=sessionStorage.getItem(k)??localStorage.getItem(${JSON.stringify(key)});sessionStorage.setItem(k,raw);return raw})()`,
+      `(()=>{const k='ongi.w041.baseline';const raw=sessionStorage.getItem(k)??sessionStorage.getItem('ongi.w06.baseline')??localStorage.getItem(${JSON.stringify(key)});sessionStorage.setItem(k,raw);return raw})()`,
     ),
   );
   const pending = baseline.letters.filter(
@@ -63,17 +61,15 @@ try {
   );
   const target = pending.find((letter) => letter.analysis.kind === "risk");
   assert.ok(target, "a pending high risk fixture is required");
-  const preCount = pending.filter(
-    (letter) => letter.folderId === target.folderId,
-  ).length;
+  const preCount = pending.length;
 
   for (const choice of ["risk", "normal", "discard"]) {
     await loadFixture(structuredClone(baseline), target.id);
-    await openConfirmation(choice);
+    await chooseDecision(choice);
     const result = await confirmAndRead();
     assert.match(result.text, /분류가 확정됐어요/);
     assert.equal(result.summary[0], target.id);
-    assert.equal(result.summary[2], `${preCount - 1}통 (이 폴더)`);
+    assert.equal(result.summary[2], `${preCount - 1}통`);
     assert.equal(
       result.summary[1],
       {
@@ -120,7 +116,7 @@ try {
       );
     } else if (choice === "normal") {
       await b.click("목록으로 돌아가기");
-      await b.waitFor(`location.hash.endsWith('/folders/F-DEMO')`);
+      await b.waitFor(`location.hash.endsWith('/letters/all')`);
     }
   }
 
@@ -132,16 +128,16 @@ try {
     }
   }
   await loadFixture(last, target.id);
-  await openConfirmation("risk");
+  await chooseDecision("risk");
   const lastResult = await confirmAndRead();
-  assert.equal(lastResult.summary[2], "0통 (이 폴더)");
+  assert.equal(lastResult.summary[2], "0통");
   assert.equal(lastResult.nextDisabled, true);
   assert.match(lastResult.text, /남은 분류 대상 편지가 없습니다/);
 
   await loadFixture(structuredClone(baseline), target.id);
-  await openConfirmation("risk");
+  await chooseDecision("risk");
   await b.evaluate(
-    `(()=>{const button=[...document.querySelectorAll('dialog[open] button')].find(item=>item.textContent.trim()==='확정');button.click();button.click()})()`,
+    `(()=>{const button=[...document.querySelectorAll('.review-actions button')].find(item=>item.textContent.includes('분류 확정'));button.click();button.click()})()`,
   );
   await b.waitFor(
     "!!document.querySelector('dialog.letter-result-dialog[open]')",
@@ -169,14 +165,34 @@ try {
     held.letters.find((letter) => letter.id === target.id).status,
     "held",
   );
+  await b.evaluate("location.hash='#/staff/letters/all'");
+  await b.waitFor("!!document.querySelector('.intake-letter-overview')");
+  assert.match(
+    await b.evaluate(
+      "document.querySelector('.intake-letter-table').innerText",
+    ),
+    /보류/,
+  );
+  await b.evaluate(
+    "[...document.querySelectorAll('.intake-letter-links button')].find(button=>button.textContent.includes('분류 완료된 편지')).click()",
+  );
+  assert.equal(
+    await b.evaluate(
+      `document.querySelector('.intake-letter-table')?.innerText.includes(${JSON.stringify(target.id)})`,
+    ),
+    false,
+  );
 
   await loadFixture(structuredClone(baseline), target.id);
   await b.click("목록으로");
-  await b.waitFor("location.hash.endsWith('/folders/F-DEMO')");
+  await b.waitFor("location.hash.endsWith('/letters/all')");
   assert.match(await b.evaluate("document.body.innerText"), /우선 검토/);
   await b.evaluate("location.hash='#/staff/letters/all'");
   await b.waitFor("!!document.querySelector('.intake-page-header')");
-  assert.match(await b.evaluate("document.body.innerText"), /분류 필요 폴더/);
+  assert.match(
+    await b.evaluate("document.body.innerText"),
+    /아직 분류되지 않은 편지/,
+  );
 
   await b.evaluate("location.hash='#/staff/replies/review'");
   await b.waitFor("document.body.innerText.includes('답장 검수')");
@@ -232,14 +248,14 @@ try {
   );
 
   await loadFixture(structuredClone(baseline), target.id);
-  await openConfirmation("risk");
+  await chooseDecision("risk");
   const changedStorage = structuredClone(baseline);
   changedStorage.letters.find((letter) => letter.id === target.id).status =
     "available";
   await b.evaluate(
     `localStorage.setItem(${JSON.stringify(key)},${JSON.stringify(JSON.stringify(changedStorage))})`,
   );
-  await b.click("확정");
+  await b.click("분류 확정");
   await b.sleep(500);
   assert.equal(
     await b.evaluate("!!document.querySelector('dialog.letter-result-dialog')"),
@@ -254,7 +270,10 @@ try {
   assert.deepEqual(b.errors, []);
   const external = b.requests.filter(
     (url) =>
-      !url.startsWith("http://127.0.0.1:5173/") && !url.startsWith("data:"),
+      !url.startsWith("http://127.0.0.1:5173/") &&
+      !url.startsWith("data:") &&
+      !url.startsWith("https://fonts.googleapis.com/") &&
+      !url.startsWith("https://fonts.gstatic.com/"),
   );
   assert.deepEqual(external, []);
   console.log("W-04-1 Mock browser PASS", screenshots);

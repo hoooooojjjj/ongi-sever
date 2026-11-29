@@ -57,6 +57,7 @@ import {
   calculateIntakeKPIs,
 } from "./folders";
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
+import { IntakeLetterOverview } from "./IntakeLetterOverview";
 import { FolderLettersList } from "./FolderLettersList";
 import { LetterReviewDetail } from "./LetterReviewDetail";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -80,11 +81,9 @@ export function IncomingLettersPage({
   const intake = useIntake("letter");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
-  const [sort, setSort] = useState(mailbox === "all" ? "deadline" : "priority");
+  const [sort, setSort] = useState("priority");
   const [tab, setTab] = useState("all");
-  const [view, setView] = useState(
-    initialView ?? (mailbox === "all" ? "folders" : "letters"),
-  );
+  const [view, setView] = useState(initialView ?? "letters");
   const [category, setCategory] = useState("");
   const [progress, setProgress] = useState("");
   const [classification, setClassification] = useState("");
@@ -117,11 +116,12 @@ export function IncomingLettersPage({
     setAi("");
     setTab("all");
     setSelected([]);
-    if (!folderId && mailbox === "all") setView(initialView ?? "folders");
+    if (!folderId && mailbox === "all") setView(initialView ?? "letters");
   }, [folderId, mailbox, initialView]);
   const folder = state.folders.find((f) => f.id === folderId);
   const folderLetters = state.letters.filter(
-    (l) => !folderId || l.folderId === folderId,
+    (l) =>
+      !folderId || (mailbox === "all" && !!letterId) || l.folderId === folderId,
   );
   const box = mailboxes.find((m) => m.id === mailbox)!;
   const matching = selectMailbox(folderLetters, mailbox, {
@@ -159,6 +159,12 @@ export function IncomingLettersPage({
     (item) => item.total > 0 && item.classified === item.total,
   );
   const kpi = calculateIntakeKPIs(state.letters);
+  const pendingDiscard = state.letters.filter(
+    (letter) =>
+      letter.status === "pending" &&
+      (letter.analysis.kind === "unnecessary" ||
+        letter.analysis.necessity === "unnecessary"),
+  ).length;
   const regions = Array.from(
     new Set(state.folders.map((f) => f.region)),
   ).filter(Boolean);
@@ -170,9 +176,11 @@ export function IncomingLettersPage({
       ? folderNavigation.flatMap(
           (id) => folderLetters.find((item) => item.id === id) ?? [],
         )
-      : l && !filtered.some((x) => x.id === l.id)
-        ? matching
-        : filtered;
+      : mailbox === "all" && l
+        ? matching.filter((item) => item.status === l.status)
+        : l && !filtered.some((x) => x.id === l.id)
+          ? matching
+          : filtered;
   const selectables = filtered.filter(
     (l) => pending(l) && l.processing.aiStatus === "completed",
   );
@@ -248,7 +256,7 @@ export function IncomingLettersPage({
       <LetterReviewDetail
         key={l.id}
         letter={l}
-        scopeFolderId={folderId}
+        scopeFolderId={mailbox === "all" ? undefined : folderId}
         reviewOnly={mailbox === "review"}
         onNextProcessed={(nextId) => {
           const target = data
@@ -272,7 +280,9 @@ export function IncomingLettersPage({
         onBack={() => {
           if (mailbox === "review")
             setReviewMode(canQuickLetter(l) ? "quick" : "detailed");
-          navigate(mailboxPath(mailbox, folderId));
+          navigate(
+            mailboxPath(mailbox, mailbox === "all" ? undefined : folderId),
+          );
         }}
       />
     );
@@ -299,8 +309,7 @@ export function IncomingLettersPage({
           <div className="header-titles">
             <h1 className="header-title">고민 편지 분류</h1>
             <p className="header-subtitle">
-              접수 폴더 {state.folders.length}개 · 검수 대기 편지{" "}
-              {kpi.pendingTotal}통
+              분류가 필요한 편지 {kpi.pendingTotal}통
             </p>
           </div>
           <div className="header-toolbar">
@@ -331,8 +340,8 @@ export function IncomingLettersPage({
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="폴더 · 지역 검색"
-                aria-label="폴더 · 지역 검색"
+                placeholder="편지 ID · 지역 검색"
+                aria-label="편지 ID · 지역 검색"
               />
             </div>
             <select
@@ -348,16 +357,18 @@ export function IncomingLettersPage({
                 </option>
               ))}
             </select>
-            <select
-              className="intake-select intake-select-sort"
-              aria-label="정렬 선택"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="deadline">검토 기한 임박 순</option>
-              <option value="urgent">우선 검토 많은 순</option>
-              <option value="recent">최신 접수 순</option>
-            </select>
+            {view === "folders" && (
+              <select
+                className="intake-select intake-select-sort"
+                aria-label="정렬 선택"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="deadline">검토 기한 임박 순</option>
+                <option value="urgent">우선 검토 많은 순</option>
+                <option value="recent">최신 접수 순</option>
+              </select>
+            )}
             {intake.unseen > 0 && (
               <button
                 type="button"
@@ -367,7 +378,7 @@ export function IncomingLettersPage({
                   void intake.load();
                 }}
               >
-                새 편지 불러오기 ({intake.unseen})
+                새 접수 불러오기 (알림 {intake.unseen}건)
               </button>
             )}
           </div>
@@ -432,28 +443,17 @@ export function IncomingLettersPage({
       <TaskFeedback {...intake} message="" />
       {intake.message && (
         <div className="notice" role="status">
-          {intake.folders.length ? (
-            <>
-              새 접수 묶음 {intake.folders.length}개를 확인했습니다.{" "}
-              {intake.folders.map((f) => (
-                <a
-                  className="intake-link"
-                  key={f.id}
-                  href={"#/" + mailboxPath("all", f.id)}
-                >
-                  {f.id}
-                </a>
-              ))}
-            </>
-          ) : (
-            "새 접수 묶음이 없습니다. 기존 목록은 유지됩니다."
-          )}
+          {intake.folders.length
+            ? "새 접수 데이터를 확인했습니다. 편지 목록을 확인해 주세요."
+            : "새 접수 데이터가 없습니다. 기존 목록은 유지됩니다."}
         </div>
       )}
       {!folder && mailbox === "all" ? (
         <div className="intake-kpi-grid" aria-label="고민 편지 현황 요약">
           {/* 미분류 우선 검토 현황 */}
-          <div className="intake-kpi-card intake-kpi-card-urgent">
+          <div
+            className={`intake-kpi-card intake-kpi-card-urgent ${kpi.urgent.total ? "has-items" : ""}`}
+          >
             <div className="kpi-label">
               <img src={alertIcon} alt="" /> 우선 검토
             </div>
@@ -465,17 +465,21 @@ export function IncomingLettersPage({
           </div>
 
           {/* 2. 일반 편지 카드 */}
-          <div className="intake-kpi-card">
+          <div
+            className={`intake-kpi-card intake-kpi-card-normal ${kpi.normal.total ? "has-items" : ""}`}
+          >
             <div className="kpi-label">
-              <img src={mailIcon} alt="" /> 일반 추천 · 검토 대기
+              <img src={mailIcon} alt="" /> 일반 편지
             </div>
             <div className="kpi-value">{kpi.normal.total}통</div>
           </div>
-          <div className="intake-kpi-card">
+          <div
+            className={`intake-kpi-card intake-kpi-card-discard ${pendingDiscard ? "has-items" : ""}`}
+          >
             <div className="kpi-label">
-              <img src={trashIcon} alt="" /> 폐기·미충족 판정
+              <img src={trashIcon} alt="" /> 폐기 추천
             </div>
-            <div className="kpi-value">{kpi.discard.total}통</div>
+            <div className="kpi-value">{pendingDiscard}통</div>
             <button
               type="button"
               className="kpi-link-btn"
@@ -512,7 +516,7 @@ export function IncomingLettersPage({
           ]}
         />
       )}
-      {!folder && mailbox === "all" && (
+      {!folder && mailbox === "all" && view === "folders" && (
         <div className="intake-list-heading">
           <div
             className="design-list-tabs"
@@ -546,86 +550,87 @@ export function IncomingLettersPage({
           </h2>
         </div>
       )}
-      {(showLetters || folder || mailbox !== "all") && (
-        <div className="toolbar">
-          <Field label={showLetters ? "편지 검색" : "폴더 · 지역 검색"}>
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                showLetters ? "편지·폴더 ID, 내용, 메모" : "폴더 · 지역 검색"
-              }
-            />
-          </Field>
-          {!folder && mailbox === "all" && !showLetters ? (
-            <>
-              <Select
-                label="지역"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-              >
-                <option value="">지역 전체</option>
-                {regions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                label="정렬"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="deadline">자동 등록 임박 순</option>
-                <option value="urgent">우선 검토 많은 순</option>
-                <option value="recent">최신 접수 순</option>
-              </Select>
-            </>
-          ) : (
-            <>
-              {mailbox === "reply" ? (
+      {(showLetters || folder || mailbox !== "all") &&
+        !(mailbox === "all" && !folder && view === "letters") && (
+          <div className="toolbar">
+            <Field label={showLetters ? "편지 검색" : "폴더 · 지역 검색"}>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={
+                  showLetters ? "편지·폴더 ID, 내용, 메모" : "폴더 · 지역 검색"
+                }
+              />
+            </Field>
+            {!folder && mailbox === "all" && !showLetters ? (
+              <>
                 <Select
-                  label="우체부 전달 상태"
-                  value={progress}
-                  onChange={(e) => setProgress(e.target.value)}
+                  label="지역"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
                 >
-                  <option value="">전달 상태 전체</option>
-                  {Object.entries(replyProgressLabels).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
+                  <option value="">지역 전체</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
                     </option>
                   ))}
                 </Select>
-              ) : (
                 <Select
-                  label="직원 분류 상태"
-                  value={classification}
-                  onChange={(e) => setClassification(e.target.value)}
+                  label="정렬"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                 >
-                  <option value="">분류 상태 전체</option>
-                  <option value="pending">분류 미확정</option>
-                  <option value="held">분류 보류</option>
-                  <option value="normal">일반 확정</option>
-                  <option value="risk">고위험군 확정</option>
-                  <option value="discard">답장 불필요 확정</option>
+                  <option value="deadline">자동 등록 임박 순</option>
+                  <option value="urgent">우선 검토 많은 순</option>
+                  <option value="recent">최신 접수 순</option>
                 </Select>
-              )}
-              <Select
-                label="정렬"
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-              >
-                <option value="deadline">
-                  {showLetters ? "오래 기다린 순" : "자동 등록 임박 순"}
-                </option>
-                <option value="priority">우선 검토 순</option>
-                <option value="recent">최신 접수 순</option>
-              </Select>
-            </>
-          )}
-        </div>
-      )}
+              </>
+            ) : (
+              <>
+                {mailbox === "reply" ? (
+                  <Select
+                    label="우체부 전달 상태"
+                    value={progress}
+                    onChange={(e) => setProgress(e.target.value)}
+                  >
+                    <option value="">전달 상태 전체</option>
+                    {Object.entries(replyProgressLabels).map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <Select
+                    label="직원 분류 상태"
+                    value={classification}
+                    onChange={(e) => setClassification(e.target.value)}
+                  >
+                    <option value="">분류 상태 전체</option>
+                    <option value="pending">분류 미확정</option>
+                    <option value="held">분류 보류</option>
+                    <option value="normal">일반 확정</option>
+                    <option value="risk">고위험군 확정</option>
+                    <option value="discard">답장 불필요 확정</option>
+                  </Select>
+                )}
+                <Select
+                  label="정렬"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                >
+                  <option value="deadline">
+                    {showLetters ? "오래 기다린 순" : "자동 등록 임박 순"}
+                  </option>
+                  <option value="priority">우선 검토 순</option>
+                  <option value="recent">최신 접수 순</option>
+                </Select>
+              </>
+            )}
+          </div>
+        )}
       {(showLetters || folder || mailbox !== "all") && (
         <AdvancedFilters active={activeFilters}>
           <Select
@@ -724,6 +729,16 @@ export function IncomingLettersPage({
             navigate(mailboxPath(mailbox, l.folderId, id));
           }}
           onDetailed={() => setReviewMode("detailed")}
+        />
+      ) : mailbox === "all" && !folder && view === "letters" ? (
+        <IntakeLetterOverview
+          letters={filtered}
+          folders={state.folders}
+          sort={sort}
+          onSort={setSort}
+          onOpen={(letter) =>
+            navigate(mailboxPath("all", letter.folderId, letter.id))
+          }
         />
       ) : showLetters ? (
         <>

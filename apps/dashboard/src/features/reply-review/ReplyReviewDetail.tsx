@@ -459,13 +459,6 @@ export function ReplyReviewDetail({
               })}
             </div>
           )}
-          <Field label="메모 (내부용)">
-            <textarea
-              disabled={!editable || task.busy}
-              value={memo}
-              onChange={(e) => setMemo(e.target.value)}
-            />
-          </Field>
           {needsOriginalReview && (
             <p className="review-muted">
               읽기 어려운 구간은 원본을 확인한 뒤 직원이 최종 판단해 주세요.
@@ -495,6 +488,12 @@ export function ReplyReviewDetail({
                   </label>
                 ))}
               </div>
+              <Field label="메모 (내부용)">
+                <textarea
+                  value={memo}
+                  onChange={(e) => setMemo(e.target.value)}
+                />
+              </Field>
               <Button
                 variant="primary"
                 disabled={!decision || !ready}

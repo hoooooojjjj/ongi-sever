@@ -326,6 +326,7 @@ export function MeetingsPage() {
               <thead>
                 <tr>
                   <th>인덱스</th>
+                  <th>카테고리</th>
                   <th>고위험 확정</th>
                   <th>근거 · 메모</th>
                   <th>논의 차수</th>
@@ -350,6 +351,19 @@ export function MeetingsPage() {
                     <td>
                       <strong>{item.id}</strong>
                       <small>{item.folderId}</small>
+                    </td>
+                    <td>
+                      {(item.keywords?.length
+                        ? item.keywords
+                        : item.category
+                          ? [item.category]
+                          : []
+                      ).map((keyword) => (
+                        <span className="intake-category-chip" key={keyword}>
+                          {keyword}
+                        </span>
+                      ))}
+                      {!item.keywords?.length && !item.category && "—"}
                     </td>
                     <td>{confirmationLabel(item)}</td>
                     <td
@@ -424,6 +438,12 @@ export function MeetingsPage() {
             <div className="meeting-preview-context">
               <p>
                 <strong>고위험 확정</strong> {confirmationLabel(previewLetter)}
+              </p>
+              <p>
+                <strong>카테고리</strong>{" "}
+                {previewLetter.keywords?.join(" · ") ||
+                  previewLetter.category ||
+                  "—"}
               </p>
               <p>
                 <strong>근거 · 메모</strong> {agendaReason(previewLetter)}

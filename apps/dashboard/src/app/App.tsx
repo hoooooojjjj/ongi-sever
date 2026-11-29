@@ -153,8 +153,8 @@ function PrototypeApp() {
             ) : route[1] === "folders" ? (
               <IncomingLettersPage
                 key="legacy-folders"
-                initialView="folders"
-                folderId={route[2]}
+                initialView="letters"
+                folderId={route[3] === "letters" ? route[2] : undefined}
                 letterId={route[3] === "letters" ? route[4] : undefined}
               />
             ) : route[1] === "letters" && isMailboxId(route[2]) ? (
