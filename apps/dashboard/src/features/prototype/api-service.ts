@@ -302,5 +302,6 @@ export function createApiPrototypeService(): PrototypeDataService {
     startMeeting: () => command("startMeeting", {}),
     saveMeetingDecision: (input) => command("saveMeeting", input),
     finishMeeting: () => command("finishMeeting", {}),
+    recordMeetingDecision: (input) => command("recordMeeting", input),
   };
 }

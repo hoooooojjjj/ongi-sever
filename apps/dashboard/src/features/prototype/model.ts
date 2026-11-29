@@ -265,6 +265,7 @@ export type Command =
   | { type: "startMeeting" }
   | { type: "saveMeeting"; letterId: string; decision: MeetingDecision }
   | { type: "finishMeeting" }
+  | { type: "recordMeeting"; letterId: string; decision: MeetingDecision }
   | { type: "advanceTime"; days: number }
   | {
       type: "processingTick";

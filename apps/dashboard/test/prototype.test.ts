@@ -338,6 +338,63 @@ test("counselor and external meeting outcomes permit replies, including historic
     assert.equal(s.letters.find((l) => l.id === id)!.status, "review");
   }
 });
+
+test("one-letter meeting decision is immediately final and re-discussion remains pending", () => {
+  let state = initialState();
+  const id = state.letters.find((letter) => letter.status === "meeting")!.id;
+  const decision = {
+    action: "재논의" as const,
+    assignee: "시연 담당자",
+    memo: "",
+    reason: "추가 확인 필요",
+    todo: "다음 회의에서 다시 검토",
+  };
+  assert.throws(
+    () =>
+      applyCommand(state, {
+        type: "recordMeeting",
+        letterId: id,
+        decision: { ...decision, reason: "" },
+      }),
+    /사유/,
+  );
+  state = applyCommand(state, {
+    type: "recordMeeting",
+    letterId: id,
+    decision,
+  });
+  assert.equal(state.letters.find((letter) => letter.id === id)!.round, 2);
+  assert.equal(
+    state.letters.find((letter) => letter.id === id)!.status,
+    "meeting",
+  );
+  assert.equal(state.meetings.at(-1)!.finishedAt, state.now);
+  state = applyCommand(state, {
+    type: "recordMeeting",
+    letterId: id,
+    decision: {
+      action: "일반 편지로 전환",
+      assignee: "시연 담당자",
+      memo: "",
+      reason: "",
+      todo: "",
+    },
+  });
+  assert.equal(
+    state.letters.find((letter) => letter.id === id)!.status,
+    "available",
+  );
+  assert.equal(
+    state.letters.find((letter) => letter.id === id)!.decision,
+    "normal",
+  );
+  assert.equal(state.meetings.at(-1)!.rounds[id], 2);
+  assert.throws(
+    () =>
+      applyCommand(state, { type: "recordMeeting", letterId: id, decision }),
+    /안건/,
+  );
+});
 test("meeting snapshot, deferred round and finalization are atomic; completed meetings cannot be edited", () => {
   let s = settle(applyCommand(initialState(), { type: "importLetters" }));
   const risk = s.letters.find(

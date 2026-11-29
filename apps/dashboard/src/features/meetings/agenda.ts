@@ -1,8 +1,8 @@
-import type { Letter, Meeting } from "../prototype/model";
+import type { Letter, Meeting, MeetingDecision } from "../prototype/model";
 
 export type MeetingAgendaFilter = "all" | "repeat" | "first";
 
-/** Display order only. Starting a meeting still uses the existing service command. */
+/** Re-discussion first, followed by the oldest first-round letter. */
 export function selectMeetingAgenda(
   letters: readonly Letter[],
   search = "",
@@ -39,14 +39,60 @@ export function selectMeetingAgenda(
     );
 }
 
-/** Count final decisions once per letter; a re-discussion remains an agenda. */
-export function completedMeetingLetterCount(meetings: readonly Meeting[]) {
-  const ids = new Set<string>();
-  for (const meeting of meetings) {
-    if (!meeting.finishedAt) continue;
+export interface CompletedMeetingRecord {
+  letter: Letter;
+  decision: MeetingDecision;
+  finishedAt: string;
+  round: number;
+  meetingId: string;
+}
+
+function finishedMeetingsRecentFirst(meetings: readonly Meeting[]) {
+  return meetings
+    .map((meeting, index) => ({ meeting, index }))
+    .filter(({ meeting }) => meeting.finishedAt)
+    .sort(
+      (a, b) =>
+        b.meeting.finishedAt!.localeCompare(a.meeting.finishedAt!) ||
+        b.index - a.index,
+    )
+    .map(({ meeting }) => meeting);
+}
+
+/** Latest decision per letter, with re-discussion kept in the pending agenda. */
+export function selectCompletedMeetingRecords(
+  meetings: readonly Meeting[],
+  letters: readonly Letter[],
+): CompletedMeetingRecord[] {
+  const byId = new Map(letters.map((letter) => [letter.id, letter]));
+  const seen = new Set<string>();
+  const rows: CompletedMeetingRecord[] = [];
+  for (const meeting of finishedMeetingsRecentFirst(meetings)) {
     for (const [id, decision] of Object.entries(meeting.decisions)) {
-      if (decision.action !== "재논의") ids.add(id);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const letter = byId.get(id);
+      if (!letter || decision.action === "재논의") continue;
+      rows.push({
+        letter,
+        decision,
+        finishedAt: meeting.finishedAt!,
+        round: meeting.rounds[id] ?? letter.round,
+        meetingId: meeting.id,
+      });
     }
   }
-  return ids.size;
+  return rows;
+}
+
+/** Count only the latest final decision for each letter. */
+export function completedMeetingLetterCount(meetings: readonly Meeting[]) {
+  const latest = new Map<string, MeetingDecision>();
+  for (const meeting of finishedMeetingsRecentFirst(meetings)) {
+    for (const [id, decision] of Object.entries(meeting.decisions)) {
+      if (!latest.has(id)) latest.set(id, decision);
+    }
+  }
+  return [...latest.values()].filter((decision) => decision.action !== "재논의")
+    .length;
 }

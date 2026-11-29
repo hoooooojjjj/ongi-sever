@@ -122,5 +122,7 @@ export function createPrototypeDataService(
     saveMeetingDecision: (input) =>
       repository.execute({ type: "saveMeeting", ...input }),
     finishMeeting: () => repository.execute({ type: "finishMeeting" }),
+    recordMeetingDecision: (input) =>
+      repository.execute({ type: "recordMeeting", ...input }),
   };
 }

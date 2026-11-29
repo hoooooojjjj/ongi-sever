@@ -665,6 +665,43 @@ export function applyCommand(
       m.finishedAt = s.now;
       break;
     }
+    case "recordMeeting": {
+      requireValue(
+        !s.meetings.some((m) => !m.finishedAt),
+        "진행 중인 기존 회의를 먼저 마무리해 주세요.",
+      );
+      const l = letter(command.letterId);
+      requireValue(l.status === "meeting", "현재 회의 안건이 아닙니다.");
+      const d = command.decision;
+      requireValue(d.assignee.trim(), "담당자를 입력해 주세요.");
+      if (d.action === "재논의")
+        requireValue(
+          d.reason.trim() && d.todo.trim(),
+          "재논의 사유와 다음 회의 할 일을 입력해 주세요.",
+        );
+      s.meetings.push({
+        id: `M-${crypto.randomUUID().slice(0, 8)}`,
+        startedAt: s.now,
+        finishedAt: s.now,
+        letterIds: [l.id],
+        decisions: { [l.id]: d },
+        rounds: { [l.id]: l.round },
+      });
+      record(
+        l,
+        `회의 ${l.round}차: ${d.action}`,
+        [d.assignee, d.memo, d.reason, d.todo].filter(Boolean).join(" · "),
+      );
+      if (d.action === "재논의") l.round++;
+      else if (d.action === "일반 편지로 전환") {
+        l.status = "available";
+        l.decision = "normal";
+      } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+        l.status = "available";
+        l.decision = "risk";
+      } else l.status = "resolved";
+      break;
+    }
     case "advanceTime": {
       requireValue(
         Number.isInteger(command.days) &&

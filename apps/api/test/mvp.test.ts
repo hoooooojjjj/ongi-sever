@@ -251,6 +251,85 @@ test("counselor and external meeting decisions reach the eligible postman, inclu
     }
   }
 });
+
+test("one-letter meeting command finalizes immediately and keeps re-discussion history", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake();
+    const id = receipt.letterIds[0];
+    await f.command("classify", {
+      ids: [id],
+      decision: "risk",
+      category: "기타",
+      manualReview: true,
+    });
+    await assert.rejects(
+      f.command("recordMeeting", {
+        letterId: id,
+        decision: {
+          action: "재논의",
+          assignee: "시연 담당자",
+          memo: "",
+          reason: "",
+          todo: "다음 회의",
+        },
+      }),
+    );
+    await f.command("recordMeeting", {
+      letterId: id,
+      decision: {
+        action: "재논의",
+        assignee: "시연 담당자",
+        memo: "",
+        reason: "추가 확인",
+        todo: "다음 회의",
+      },
+    });
+    let state = (await f.service.snapshot()).state;
+    assert.equal(
+      state.letters.find((letter: any) => letter.id === id).round,
+      2,
+    );
+    assert.equal(
+      state.letters.find((letter: any) => letter.id === id).status,
+      "meeting",
+    );
+    await f.command("recordMeeting", {
+      letterId: id,
+      decision: {
+        action: "일반 편지로 전환",
+        assignee: "시연 담당자",
+        memo: "",
+        reason: "",
+        todo: "",
+      },
+    });
+    state = (await f.service.snapshot()).state;
+    assert.equal(
+      state.letters.find((letter: any) => letter.id === id).status,
+      "available",
+    );
+    assert.equal(
+      state.meetings.filter((meeting: any) => meeting.letterIds.includes(id))
+        .length,
+      2,
+    );
+    await assert.rejects(
+      f.command("recordMeeting", {
+        letterId: id,
+        decision: {
+          action: "일반 편지로 전환",
+          assignee: "시연 담당자",
+          memo: "",
+          reason: "",
+          todo: "",
+        },
+      }),
+    );
+  } finally {
+    await f.db?.close();
+  }
+});
 test("snapshot analysis preserves staff labels and never fabricates high-risk confidence", async () => {
   const f = await fixture();
   await f.intake();

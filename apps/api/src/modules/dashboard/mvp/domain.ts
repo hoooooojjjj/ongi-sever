@@ -43,6 +43,20 @@ const confirmations = z
   )
   .optional();
 const category = z.enum(["학교", "가족", "진로", "관계", "건강", "기타"]);
+const meetingDecision = z
+  .object({
+    action: z.enum([
+      "전문 상담가 답장",
+      "외부 기관 연계",
+      "일반 편지로 전환",
+      "재논의",
+    ]),
+    assignee: short,
+    memo,
+    reason: memo,
+    todo: memo,
+  })
+  .strict();
 export const commands = {
   intake: z
     .object({
@@ -114,23 +128,13 @@ export const commands = {
   saveMeeting: z
     .object({
       letterId: uuid,
-      decision: z
-        .object({
-          action: z.enum([
-            "전문 상담가 답장",
-            "외부 기관 연계",
-            "일반 편지로 전환",
-            "재논의",
-          ]),
-          assignee: short,
-          memo: short,
-          reason: memo,
-          todo: memo,
-        })
-        .strict(),
+      decision: meetingDecision.extend({ memo: short }),
     })
     .strict(),
   finishMeeting: z.object({}).strict(),
+  recordMeeting: z
+    .object({ letterId: uuid, decision: meetingDecision })
+    .strict(),
   retry: z.object({ target: z.enum(["letter", "reply"]), id: uuid }).strict(),
 };
 export const commandEnvelope = z
@@ -748,6 +752,35 @@ export function execute(
     }
     m.finishedAt = new Date().toISOString();
     u.put("meetings", m);
+  } else if (name === "recordMeeting") {
+    fail(
+      !u.list("meetings", (m) => !m.finishedAt).length,
+      "MVP_MEETING_ALREADY_OPEN",
+    );
+    const l = get(a.letterId);
+    fail(l.status === "meeting", "MVP_NOT_MEETING_ITEM");
+    const d = a.decision;
+    if (d.action === "재논의")
+      fail(d.reason.trim() && d.todo.trim(), "MVP_MEETING_REASON_REQUIRED");
+    const now = new Date().toISOString();
+    u.put("meetings", {
+      id: randomUUID(),
+      startedAt: now,
+      finishedAt: now,
+      letterIds: [l.id],
+      decisions: { [l.id]: d },
+      rounds: { [l.id]: l.round },
+    });
+    if (d.action === "재논의") l.round++;
+    else if (d.action === "일반 편지로 전환") {
+      l.status = "available";
+      l.decision = "normal";
+    } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+      l.status = "available";
+      l.decision = "risk";
+    } else l.status = "resolved";
+    record(u, l, actor, "회의 결정", JSON.stringify(d));
+    u.put("letters", l);
   } else if (name === "retry") {
     const entity = requireEntity(
       u,

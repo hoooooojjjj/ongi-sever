@@ -7626,7 +7626,7 @@ dialog:has(.compact-upload) {
   cursor: pointer;
 }
 
-/* W-06 meeting agenda list. Meeting commands and in-progress layout stay intact. */
+/* W-06 meeting agenda and completed decisions. */
 .workspace-main:has(.meeting-list-page) {
   padding: 24px 36px 28px;
 }
@@ -7845,6 +7845,71 @@ dialog:has(.compact-upload) {
   display: block;
   width: 16px;
   height: 16px;
+}
+.meeting-result-risk,
+.meeting-result-normal {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.meeting-result-risk {
+  background: #ffebe8;
+  color: #c83d35;
+}
+.meeting-result-normal {
+  background: #e5f5e8;
+  color: #187245;
+}
+.meeting-item-detail {
+  min-width: 0;
+}
+.meeting-item-heading h1 {
+  margin: 16px 0 4px;
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+.meeting-item-heading p {
+  margin: 0 0 22px;
+  color: #6e6a60;
+}
+.meeting-item-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: 20px;
+}
+.meeting-item-columns > * {
+  min-width: 0;
+}
+.meeting-item-columns fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.meeting-item-columns textarea,
+.meeting-item-columns input {
+  max-width: 100%;
+}
+.meeting-decision-record {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.meeting-decision-record dt {
+  color: #6e6a60;
+}
+.meeting-decision-record dd {
+  margin: 0;
+}
+@media (max-width: 800px) {
+  .meeting-item-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .meeting-preview-dialog {
   width: min(960px, calc(100% - 28px));
@@ -8259,5 +8324,28 @@ dialog:has(.compact-upload) {
   }
   .meeting-agenda-table td:last-child {
     width: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .meeting-agenda-table {
+    table-layout: auto;
+  }
+  .meeting-agenda-table td:first-child,
+  .meeting-agenda-table td:nth-child(2),
+  .meeting-agenda-table td:nth-child(3),
+  .meeting-agenda-table td:nth-child(4),
+  .meeting-agenda-table td:nth-child(5) {
+    width: 100%;
+    max-width: 100%;
+    padding: 3px 0;
+  }
+  .meeting-agenda-table td:first-child strong,
+  .meeting-agenda-table td:first-child small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .meeting-agenda-table td:last-child {
+    width: 16px;
+    padding: 0;
   }
 }

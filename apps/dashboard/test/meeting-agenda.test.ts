@@ -3,6 +3,7 @@ import test from "node:test";
 import { sampleLetter } from "../src/features/prototype/fixtures";
 import {
   completedMeetingLetterCount,
+  selectCompletedMeetingRecords,
   selectMeetingAgenda,
 } from "../src/features/meetings/agenda";
 import type { Meeting } from "../src/features/prototype/model";
@@ -79,4 +80,43 @@ test("W-06 completed count excludes re-discussions and unfinished meetings", () 
     },
   ];
   assert.equal(completedMeetingLetterCount(meetings), 2);
+});
+
+test("W-06-4 lists latest final decisions per letter in recent decision order", () => {
+  const first = sampleLetter(1, "F-1", "2026-11-01T00:00:00.000Z", "서울");
+  const second = sampleLetter(1, "F-2", "2026-11-02T00:00:00.000Z", "부산");
+  const decision = (action: "재논의" | "일반 편지로 전환") => ({
+    action,
+    assignee: "시연 직원",
+    memo: "",
+    reason: "",
+    todo: "",
+  });
+  const meetings: Meeting[] = [
+    {
+      id: "M-old",
+      startedAt: "2026-11-01T00:00:00Z",
+      finishedAt: "2026-11-01T01:00:00Z",
+      letterIds: [first.id, second.id],
+      rounds: { [first.id]: 1, [second.id]: 1 },
+      decisions: {
+        [first.id]: decision("일반 편지로 전환"),
+        [second.id]: decision("일반 편지로 전환"),
+      },
+    },
+    {
+      id: "M-new",
+      startedAt: "2026-11-03T00:00:00Z",
+      finishedAt: "2026-11-03T01:00:00Z",
+      letterIds: [first.id],
+      rounds: { [first.id]: 2 },
+      decisions: { [first.id]: decision("재논의") },
+    },
+  ];
+  const rows = selectCompletedMeetingRecords(meetings, [first, second]);
+  assert.deepEqual(
+    rows.map((row) => row.letter.id),
+    [second.id],
+  );
+  assert.equal(completedMeetingLetterCount(meetings), 1);
 });

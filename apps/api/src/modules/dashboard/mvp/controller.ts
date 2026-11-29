@@ -85,7 +85,7 @@ export class MvpController {
   @ApiOperation({
     summary: "검증된 업무 명령 실행",
     description:
-      "intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.",
+      "intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / recordMeeting / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.",
   })
   @ApiBody({
     schema: {

@@ -132,6 +132,7 @@
 - [apps/dashboard/src/features/incoming-letters/mailboxes.ts](../../apps/dashboard/src/features/incoming-letters/mailboxes.ts)
 - [apps/dashboard/src/features/incoming-letters/README.md](../../apps/dashboard/src/features/incoming-letters/README.md)
 - [apps/dashboard/src/features/meetings/agenda.ts](../../apps/dashboard/src/features/meetings/agenda.ts)
+- [apps/dashboard/src/features/meetings/MeetingItemDetail.tsx](../../apps/dashboard/src/features/meetings/MeetingItemDetail.tsx)
 - [apps/dashboard/src/features/meetings/MeetingsPage.tsx](../../apps/dashboard/src/features/meetings/MeetingsPage.tsx)
 - [apps/dashboard/src/features/postman/draftStorage.ts](../../apps/dashboard/src/features/postman/draftStorage.ts)
 - [apps/dashboard/src/features/postman/PostmanGuidelineView.tsx](../../apps/dashboard/src/features/postman/PostmanGuidelineView.tsx)

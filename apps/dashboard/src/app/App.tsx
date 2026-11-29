@@ -165,7 +165,17 @@ function PrototypeApp() {
                 letterId={route[5] === "letters" ? route[6] : undefined}
               />
             ) : route[1] === "meetings" ? (
-              <MeetingsPage />
+              <MeetingsPage
+                key={route.slice(2).join("/") || "list"}
+                mode={route[2] === "completed" ? "completed" : "pending"}
+                letterId={
+                  route[2] === "items"
+                    ? route[3]
+                    : route[2] === "completed"
+                      ? route[3]
+                      : undefined
+                }
+              />
             ) : route[1] === "replies" ? (
               <ReplyReviewPage
                 key={isReplyMailboxId(route[2]) ? route[2] : "intake"}

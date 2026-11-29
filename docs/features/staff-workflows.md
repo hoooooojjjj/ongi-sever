@@ -1,4 +1,4 @@
-<!-- feature: {"id":"staff-workflows","title":"직원 분류·답장 검수 업무 분리","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/app/StaffNavigation.tsx","apps/dashboard/src/features/meetings/MeetingsPage.tsx","apps/dashboard/src/features/meetings/agenda.ts","apps/dashboard/test/meeting-agenda.test.ts","apps/dashboard/test/workflow-views.test.ts"]} -->
+<!-- feature: {"id":"staff-workflows","title":"직원 분류·답장 검수 업무 분리","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/app/StaffNavigation.tsx","apps/dashboard/src/features/meetings/MeetingsPage.tsx","apps/dashboard/src/features/meetings/MeetingItemDetail.tsx","apps/dashboard/src/features/meetings/agenda.ts","apps/dashboard/test/meeting-agenda.test.ts","apps/dashboard/test/workflow-views.test.ts"]} -->
 
 # 직원 분류·답장 검수 업무 분리
 
@@ -10,7 +10,7 @@
 
 접수 현황은 편지 한 통씩 보는 목록이 기본이며 각 편지에서 상세로 이동합니다. 접수 묶음 정보는 저장 데이터와 수거 지역·수거자 표시에 사용합니다. 검토 대기·분류 보류·우체부 전달은 전체 편지의 상태별 목록을 조회합니다. 답장 업무와 고위험군 회의는 분리된 기존 구조를 유지합니다. [편지 목록과 이동](incoming-letters.md)을 참고하세요.
 
-회의 안건 목록 W-06(#925:2047)은 Figma의 240px 사이드바, 제목·설명, 다음 안건/결정 완료 탭, 인덱스·카테고리·고위험 확정·근거/메모·논의 차수 표를 적용했습니다. 재논의 안건은 빨간 배지와 행 강조로 표시하고 목록 조회만 재논의 우선·접수일 오래된 순으로 정렬합니다. 검색·논의 차수 필터는 접어서 제공합니다. 주소 데이터가 없는 현재 계약에서는 실제 편지 ID와 폴더 ID를 사용하고, 확정 날짜·담당자 기록이 없으면 확인 필요로 표시합니다. 행을 열면 편지와 이력을 읽기 전용으로 살펴봅니다. 회의 시작 시의 스냅샷 순서, 편지별 임시 저장, 전체 결과 확정 명령은 그대로입니다. [W-06 변경 기록](../changes/2026-11-26-figma-meeting-list.md)을 참고하세요.
+회의 안건 목록 W-06(#925:2054)은 재논의를 먼저, 나머지는 오래 접수된 순서로 보여줍니다. 각 행에서 편지 원본과 이력을 열고 담당자와 결과를 입력해 편지별로 즉시 확정합니다. 재논의는 사유·다음 할 일을 기록하고 차수를 올려 안건에 남깁니다. W-06-4 결정 완료 탭(#1317:818)은 각 편지의 최신 확정 결과를 최근 결정 순으로 보여주며 행에서 읽기 전용으로 확인합니다. 이미 저장된 진행 중 회의는 기존 임시 저장·전체 확정 화면에서 마무리할 수 있습니다. 현재 데이터에는 주소·이메일이 없으므로 실제 편지 ID와 지역·접수일을 표시합니다. [변경 기록](../changes/2026-11-30-meeting-per-letter.md)을 참고하세요.
 
 | 업무 영역           | 하위 메뉴                                                                | 대상과 직원 판단                                                     |
 | ------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
@@ -38,12 +38,12 @@
 
 ## 아직 안 되는 것
 
-기본 Mock 모드에는 실제 직원 인증·서버 저장/권한·OCR·AI·운영 DB·발송·네트워크 실시간 API가 연결되지 않았습니다. W-06 목록에는 Figma 스타일을 적용했지만 Figma의 편지별 즉시 회의 결과 저장은 적용하지 않았습니다. 브라우저의 합성 데이터 상태이며 운영 서비스의 보안을 대신하지 않습니다.
+기본 Mock 모드에는 실제 직원 인증·서버 저장/권한·OCR·AI·운영 DB·발송·네트워크 실시간 API가 연결되지 않았습니다. 편지 ID의 새 W/R·주소·이메일 규칙은 현재 데이터 계약에 없어 적용하지 않았습니다. 브라우저의 합성 데이터 상태이며 운영 서비스의 보안을 대신하지 않습니다.
 
 ## 관련 코드·API
 
 - `app/StaffNavigation.tsx`: 두 업무 메뉴와 회의, 독립 데이터 집계에 따른 배지.
-- `features/meetings/MeetingsPage.tsx`, `agenda.ts`: W-06 목록·조회와 기존 회의 진행·임시 저장·전체 확정.
+- `features/meetings/MeetingsPage.tsx`, `MeetingItemDetail.tsx`, `agenda.ts`: W-06 목록·편지별 결정과 W-06-4 완료 기록. 진행 중인 옛 회의의 마무리 경로도 유지합니다.
 - `features/incoming-letters/mailboxes.ts`: 원 편지 조회·직원 분류/전달 표시·업무 통계. `IncomingLettersPage.tsx`는 기존 상세와 일괄 분류를 유지합니다.
 - `features/reply-review/mailboxes.ts`: 제출된 답장 조회·네 작업함·버전별 피드백·업무 통계. `ReplyReviewPage.tsx`는 기존 사본 비교와 직원 검수 명령을 재사용합니다.
 - `shared/ui/AdvancedFilters.tsx`, `AnalysisOverview.tsx`: 접는 필터·한 개의 분석 요약 표시. 버튼·카드·모달·문서 뷰어·디자인 토큰을 재사용합니다.

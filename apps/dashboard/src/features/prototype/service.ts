@@ -119,4 +119,8 @@ export interface PrototypeDataService {
     decision: MeetingDecision;
   }): Promise<void>;
   finishMeeting(): Promise<void>;
+  recordMeetingDecision(input: {
+    letterId: string;
+    decision: MeetingDecision;
+  }): Promise<void>;
 }
