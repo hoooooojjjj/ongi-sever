@@ -7,6 +7,7 @@ import { connectBrowser } from "./browser-helpers.mjs";
 const browser = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9250));
 const storageKey = "ongi.prototype.v1";
 const desktop = join(tmpdir(), "ongi-w06-feedback-desktop.png");
+const detailDesktop = join(tmpdir(), "ongi-w06-1-feedback-desktop.png");
 const completedDesktop = join(tmpdir(), "ongi-w06-4-feedback-desktop.png");
 const mobile = join(tmpdir(), "ongi-w06-feedback-mobile.png");
 const dimensions = async (width) =>
@@ -91,9 +92,42 @@ try {
     await browser.evaluate("location.hash"),
     /staff\/meetings\/items\//,
   );
-  await browser.input(".meeting-item-detail select", "일반 편지로 전환");
-  await browser.input(".meeting-item-detail input", "시연 담당자");
-  await browser.click("이 편지 결과 확정");
+  assert.equal(
+    await browser.evaluate(
+      "!!document.querySelector('.meeting-item-detail .review-history')",
+    ),
+    false,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelectorAll('.meeting-action-options input[type=radio]').length",
+    ),
+    4,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "getComputedStyle(document.querySelector('.meeting-item-detail')).backgroundColor",
+    ),
+    "rgb(255, 255, 255)",
+  );
+  await browser.screenshot(detailDesktop);
+  await browser.click("텍스트");
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelectorAll('.meeting-item-detail .evidence-highlight').length > 0",
+    ),
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelectorAll('.meeting-item-detail .document-analysis-note').length > 0",
+    ),
+  );
+  await browser.evaluate(
+    "document.querySelector('.meeting-action-options input[value=\"일반 편지로 전환\"]').click()",
+  );
+  await browser.input(".meeting-item-detail .field input", "시연 담당자");
+  await browser.input(".meeting-item-detail textarea", "회의에서 확인한 메모");
+  await browser.click("회의 결과 기록");
   await browser.click("결정 확정");
   await browser.waitFor("!!document.querySelector('.meeting-completed-table')");
   let saved = JSON.parse(
@@ -110,6 +144,11 @@ try {
       (item) => item.letterIds.includes(extra[0].id) && item.finishedAt,
     ).length,
     1,
+  );
+  assert.equal(
+    saved.meetings.find((item) => item.letterIds.includes(extra[0].id))
+      ?.decisions[extra[0].id].memo,
+    "회의에서 확인한 메모",
   );
   assert.ok(
     (
@@ -136,17 +175,16 @@ try {
     `(()=>{const row=[...document.querySelectorAll('.meeting-agenda-table tbody tr')].find(row=>row.dataset.letterId===${JSON.stringify(extra[1].id)});row.click()})()`,
   );
   await browser.waitFor("!!document.querySelector('.meeting-item-detail')");
-  await browser.input(".meeting-item-detail select", "재논의");
-  await browser.input(".meeting-item-detail input", "시연 담당자");
-  await browser.input(
-    ".meeting-item-detail fieldset .field:nth-child(4) select",
-    "정보 부족",
+  await browser.evaluate(
+    "document.querySelector('.meeting-action-options input[value=\"재논의\"]').click()",
   );
+  await browser.input(".meeting-item-detail .field input", "시연 담당자");
+  await browser.input(".meeting-item-detail select", "정보 부족");
   await browser.input(
-    ".meeting-item-detail fieldset .field:nth-child(5) textarea",
+    ".meeting-item-detail fieldset .field:last-of-type textarea",
     "다음 회의에서 확인",
   );
-  await browser.click("이 편지 결과 확정");
+  await browser.click("회의 결과 기록");
   await browser.click("결정 확정");
   await browser.waitFor("!!document.querySelector('.meeting-agenda-table')");
   saved = JSON.parse(
@@ -199,7 +237,12 @@ try {
     ),
     [],
   );
-  console.log("W-06 Mock browser PASS", { desktop, completedDesktop, mobile });
+  console.log("W-06 Mock browser PASS", {
+    desktop,
+    detailDesktop,
+    completedDesktop,
+    mobile,
+  });
 } finally {
   browser.close();
 }

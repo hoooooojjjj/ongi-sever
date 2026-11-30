@@ -3,7 +3,6 @@ import { navigate } from "../../app/router";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import {
   Button,
-  Card,
   Empty,
   Field,
   Modal,
@@ -20,7 +19,18 @@ import type {
   MeetingDecision,
 } from "../prototype/model";
 import type { CompletedMeetingRecord } from "./agenda";
+import { selectCompletedMeetingRecords, selectMeetingAgenda } from "./agenda";
 import { meetingIndex, meetingResultLabel } from "./meetingIndex";
+import backIcon from "../../assets/icons/figma-detail-back.svg";
+import leftIcon from "../../assets/icons/figma-detail-left.svg";
+import rightIcon from "../../assets/icons/figma-detail-right.svg";
+
+const actionDescriptions: Record<MeetingAction, string> = {
+  "전문 상담가 답장": "온기 전문가 그룹이 직접 답장",
+  "외부 기관 연계": "상담센터 · 지자체 연계",
+  "일반 편지로 전환": "우체부 앱에 등록",
+  재논의: "다음 회의 안건으로 다시 올림",
+};
 
 export function MeetingItemDetail({
   letter,
@@ -33,9 +43,9 @@ export function MeetingItemDetail({
   record?: CompletedMeetingRecord;
   completed: boolean;
 }) {
-  const { data } = usePrototype();
+  const { data, state } = usePrototype();
   const task = useTask();
-  const [action, setAction] = useState<MeetingAction | "">("");
+  const [action, setAction] = useState<MeetingAction | "">(meetingActions[0]);
   const [assignee, setAssignee] = useState("");
   const [memo, setMemo] = useState("");
   const [reason, setReason] = useState("");
@@ -44,6 +54,26 @@ export function MeetingItemDetail({
     null,
   );
   const index = meetingIndex(letter, folder);
+  const sequence = completed
+    ? selectCompletedMeetingRecords(state.meetings, state.letters).map(
+        (item) => item.letter.id,
+      )
+    : selectMeetingAgenda(state.letters).map((item) => item.id);
+  const position = sequence.indexOf(letter.id);
+  const move = (offset: number) => {
+    const id = sequence[position + offset];
+    if (id)
+      navigate(
+        `staff/meetings/${completed ? "completed/" : "items/"}${encodeURIComponent(id)}`,
+      );
+  };
+  const confidence =
+    letter.processing.aiStatus === "completed"
+      ? letter.analysis.confidence
+      : null;
+  const classified = [...letter.history]
+    .reverse()
+    .find((entry) => entry.action.includes("분류"));
   const back = () =>
     navigate(completed ? "staff/meetings/completed" : "staff/meetings");
   if (completed && !record)
@@ -72,46 +102,55 @@ export function MeetingItemDetail({
     <div className="meeting-item-detail">
       <nav className="review-crumb">
         <button className="review-back" type="button" onClick={back}>
+          <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>회의 안건&nbsp; › &nbsp;{index.code}</span>
+        <span>회의 안건&nbsp; › &nbsp;{index.title}</span>
       </nav>
       <header className="meeting-item-heading">
-        <div>
-          <h1>
-            {index.title}
-            {index.synthetic && (
-              <span className="meeting-index-demo">시연용 주소</span>
-            )}
-          </h1>
-          <p>
-            {index.code} ·{" "}
-            {completed
-              ? `${record!.round}차 결정 완료`
-              : `${letter.round}차 안건`}
-          </p>
+        <h1>{index.title}</h1>
+        {index.synthetic && (
+          <span className="meeting-index-demo">시연용 주소</span>
+        )}
+        <span className="meeting-item-code">{index.code}</span>
+        <span className="review-chip">{letter.region}</span>
+        <span className="review-chip">{dateLabel(letter.receivedAt)} 접수</span>
+        <div className="review-navigation" aria-label="회의 안건 이동">
+          <button
+            aria-label="이전 안건"
+            disabled={position <= 0}
+            onClick={() => move(-1)}
+          >
+            <img src={leftIcon} alt="" />
+          </button>
+          <span>
+            안건 {position + 1} / {sequence.length}
+          </span>
+          <button
+            aria-label="다음 안건"
+            disabled={position < 0 || position >= sequence.length - 1}
+            onClick={() => move(1)}
+          >
+            <img src={rightIcon} alt="" />
+          </button>
         </div>
       </header>
       <div className="meeting-item-columns">
-        <Card>
-          <h2>고민 편지 원본</h2>
+        <section className="review-document">
           <DocumentViewer
             pages={letter.pages}
             text={letter.text}
             evidence={letter.analysis.evidence}
-            unreadable={letter.analysis.kind === "unreadable"}
+            unreadable={
+              letter.analysis.kind === "unreadable" ||
+              ["unreadable", "failed"].includes(letter.processing.ocrStatus)
+            }
+            showEvidenceList={false}
+            numberedEvidence
+            analysisNotes={letter.analysis.riskSignals}
           />
-          <details className="review-history">
-            <summary>기존 판단·회의 이력 {letter.history.length}건</summary>
-            {letter.history.map((entry, index) => (
-              <p key={index}>
-                {dateLabel(entry.at)} · {entry.action}
-                {entry.note && <small>{entry.note}</small>}
-              </p>
-            ))}
-          </details>
-        </Card>
-        <Card>
+        </section>
+        <section className="meeting-item-panel">
           {completed ? (
             <>
               <h2>확정된 회의 결과</h2>
@@ -141,33 +180,65 @@ export function MeetingItemDetail({
           ) : (
             <>
               <h2>회의 결과 기록</h2>
-              <p className="muted">
-                편지 한 통의 결과를 확정합니다. 재논의는 다음 회의 안건에
-                남습니다.
+              <div
+                className={`meeting-ai-summary ${letter.analysis.kind === "risk" ? "risk" : "neutral"}`}
+              >
+                <strong>
+                  {letter.processing.aiStatus === "completed" &&
+                  letter.analysis.kind === "risk"
+                    ? "고위험 의심"
+                    : "AI 판단 정보 확인 필요"}
+                </strong>
+                {letter.analysis.kind === "risk" &&
+                  confidence !== null &&
+                  confidence < 100 && (
+                    <span>고위험 가능성 높음 · 신뢰도 {confidence}%</span>
+                  )}
+              </div>
+              <p className="meeting-classified">
+                {classified
+                  ? `${dateLabel(classified.at)} ${classified.actor} 분류`
+                  : "직원 분류 기록 확인 필요"}{" "}
+                · 논의 {letter.round}차
               </p>
               <fieldset disabled={task.busy}>
-                <Select
-                  label="대응 방식"
-                  value={action}
-                  onChange={(event) =>
-                    setAction(event.target.value as MeetingAction | "")
-                  }
+                <div
+                  className="meeting-action-options"
+                  role="radiogroup"
+                  aria-label="대응 방식"
                 >
-                  <option value="">결과를 선택해 주세요</option>
+                  <span className="meeting-field-label">대응 방식</span>
                   {meetingActions.map((item) => (
-                    <option key={item}>{item}</option>
+                    <label
+                      key={item}
+                      className={action === item ? "selected" : ""}
+                    >
+                      <input
+                        type="radio"
+                        name={`meeting-action-${letter.id}`}
+                        value={item}
+                        checked={action === item}
+                        onChange={() => setAction(item)}
+                      />
+                      <span>
+                        <strong>{item}</strong>
+                        <small>{actionDescriptions[item]}</small>
+                      </span>
+                    </label>
                   ))}
-                </Select>
+                </div>
                 <Field label="담당자 (필수)">
                   <input
                     value={assignee}
                     onChange={(event) => setAssignee(event.target.value)}
+                    placeholder="담당자 이름"
                   />
                 </Field>
                 <Field label="메모 (내부용 · 선택)">
                   <textarea
                     value={memo}
                     onChange={(event) => setMemo(event.target.value)}
+                    placeholder="회의 메모 · 회의 기록에 함께 남아요 (선택)"
                   />
                 </Field>
                 {action === "재논의" && (
@@ -196,13 +267,13 @@ export function MeetingItemDetail({
                   </>
                 )}
                 <Button variant="primary" disabled={!valid} onClick={prepare}>
-                  이 편지 결과 확정
+                  회의 결과 기록
                 </Button>
               </fieldset>
               {!confirmation && <TaskFeedback {...task} />}
             </>
           )}
-        </Card>
+        </section>
       </div>
       {confirmation && (
         <Modal
