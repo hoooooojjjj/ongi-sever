@@ -47,16 +47,21 @@ export function createApiPrototypeService(): PrototypeDataService {
     timer: ReturnType<typeof setTimeout> | undefined,
     scheduledMs: number | undefined,
     users = 0,
-    inflight: Promise<void> | undefined;
+    inflight: Promise<void> | undefined,
+    refreshSeq = 0,
+    appliedSeq = 0;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((fn) => fn());
-  async function refresh() {
-    if (inflight) return inflight;
-    inflight = (async () => {
+  async function refresh(force = false) {
+    if (!force && inflight) return inflight;
+    const seq = ++refreshSeq;
+    const run = (async () => {
       try {
         const envelope = (await mvpFetch(
           "/snapshot?actor=staff",
         )) as MvpEnvelope;
+        if (seq < appliedSeq) return;
+        appliedSeq = seq;
         latestMvp = envelope;
         state = envelope.state as DemoState;
         versions = envelope.versions;
@@ -67,14 +72,16 @@ export function createApiPrototypeService(): PrototypeDataService {
           schedule();
         }
       } catch (e) {
+        if (seq < appliedSeq) return;
         error = e instanceof Error ? e.message : "MVP_SERVER_UNAVAILABLE";
         emit();
         throw e;
       }
     })().finally(() => {
-      inflight = undefined;
+      if (inflight === run) inflight = undefined;
     });
-    return inflight;
+    inflight = run;
+    return run;
   }
   const schedule = () => {
     if (!users) return;
@@ -104,12 +111,12 @@ export function createApiPrototypeService(): PrototypeDataService {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ actor, requestId, versions, args }),
       });
-      await refresh();
+      await refresh(true);
       schedule();
       return value;
     } catch (e) {
       if (e instanceof Error && e.message.includes("CONFLICT"))
-        await refresh().catch(() => {});
+        await refresh(true).catch(() => {});
       throw e;
     }
   }
