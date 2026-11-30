@@ -78,6 +78,14 @@ function PrototypeApp() {
   }
   const mailbox =
     route[1] === "letters" && isMailboxId(route[2]) ? route[2] : "all";
+  const legacyLetterList =
+    mailbox === "records"
+      ? "complete"
+      : mailbox === "processing"
+        ? "needs"
+        : undefined;
+  const replyMailbox =
+    route[1] === "replies" && isReplyMailboxId(route[2]) ? route[2] : "intake";
   return (
     <>
       <div className="global-feedback">
@@ -160,7 +168,8 @@ function PrototypeApp() {
             ) : route[1] === "letters" && isMailboxId(route[2]) ? (
               <IncomingLettersPage
                 key={mailbox}
-                mailbox={mailbox}
+                mailbox={legacyLetterList ? "all" : mailbox}
+                initialList={legacyLetterList}
                 folderId={route[3] === "folders" ? route[4] : undefined}
                 letterId={route[5] === "letters" ? route[6] : undefined}
               />
@@ -178,8 +187,9 @@ function PrototypeApp() {
               />
             ) : route[1] === "replies" ? (
               <ReplyReviewPage
-                key={isReplyMailboxId(route[2]) ? route[2] : "intake"}
-                mailbox={isReplyMailboxId(route[2]) ? route[2] : "intake"}
+                key={replyMailbox}
+                mailbox={replyMailbox === "records" ? "review" : replyMailbox}
+                initialTab={replyMailbox === "records" ? "complete" : undefined}
                 replyId={
                   isReplyMailboxId(route[2])
                     ? route[3] === "items"
@@ -191,7 +201,11 @@ function PrototypeApp() {
             ) : route[1] === "assignments" ? (
               <AssignmentsPage />
             ) : route[1] === "discards" ? (
-              <IncomingLettersPage key="records" mailbox="records" />
+              <IncomingLettersPage
+                key="discards"
+                mailbox="all"
+                initialList="discarded"
+              />
             ) : (
               <Empty>
                 화면을 찾을 수 없습니다.{" "}

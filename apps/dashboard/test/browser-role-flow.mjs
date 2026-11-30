@@ -325,7 +325,7 @@ try {
     );
   await staff.call("Page.reload");
   await staff.waitFor(
-    "document.querySelector('h1')?.textContent==='발송 대기·처리 기록'",
+    "document.querySelector('h1')?.textContent==='답장 검수' && document.querySelector('[role=tab][aria-selected=true]')?.textContent.includes('처리 완료')",
   );
   assert.ok(
     (

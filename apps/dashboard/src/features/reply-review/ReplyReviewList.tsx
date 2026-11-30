@@ -16,6 +16,8 @@ export const unreadableReply = (r: Reply) =>
   r.recommendation === "unreadable" ||
   ["failed", "unreadable"].includes(r.processing.ocrStatus);
 
+export type ReplyReviewTab = "needs" | "complete";
+
 export function ReplyReviewList({
   replies,
   selected,
@@ -24,6 +26,7 @@ export function ReplyReviewList({
   onBulk,
   sort,
   onSort,
+  initialTab = "needs",
 }: {
   replies: Reply[];
   selected: string[];
@@ -32,8 +35,9 @@ export function ReplyReviewList({
   onBulk: () => void;
   sort: string;
   onSort: (sort: string) => void;
+  initialTab?: ReplyReviewTab;
 }) {
-  const [tab, setTab] = useState<"needs" | "complete">("needs");
+  const [tab, setTab] = useState<ReplyReviewTab>(initialTab);
   const needs = replies.filter((r) => r.status === "review");
   const complete = replies.filter((r) => r.status === "shipping");
   const visible = tab === "needs" ? needs : complete;

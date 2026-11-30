@@ -36,9 +36,8 @@ import {
   dateLabel,
 } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
-import { aiLabels, ocrLabels } from "../../shared/ui/ProcessingStatus";
+import { aiLabels } from "../../shared/ui/ProcessingStatus";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
-import { AdvancedFilters } from "../../shared/ui/AdvancedFilters";
 import { AnalysisOverview } from "../../shared/ui/AnalysisOverview";
 import {
   replyMailboxes,
@@ -50,25 +49,25 @@ import {
 import type { ReplyMailboxId } from "./mailboxes";
 import { useIntake } from "../prototype/useIntake";
 import { ReplyReviewList } from "./ReplyReviewList";
+import type { ReplyReviewTab } from "./ReplyReviewList";
 import { ReplyReviewDetail } from "./ReplyReviewDetail";
 export function ReplyReviewPage({
   replyId,
   mailbox = "intake",
+  initialTab,
 }: {
   replyId?: string;
   mailbox?: ReplyMailboxId;
+  initialTab?: ReplyReviewTab;
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
   const intake = useIntake("reply");
-  const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState(
     mailbox === "review" ? "priority" : "recent",
   );
-  const [ocr, setOcr] = useState("");
-  const [ai, setAi] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState(false);
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
@@ -87,9 +86,6 @@ export function ReplyReviewPage({
     search,
     status,
     sort,
-    recommendation: filter,
-    ocr,
-    ai,
   });
   const quickCount = matching.filter(canQuickReply).length;
   const replies =
@@ -189,6 +185,7 @@ export function ReplyReviewPage({
             onBulk={openBulk}
             sort={sort}
             onSort={setSort}
+            initialTab={initialTab}
           />
         </>
       )}
@@ -281,59 +278,6 @@ export function ReplyReviewPage({
               <option value="oldest">오래 기다린 순</option>
             </Select>
           </div>
-          <AdvancedFilters active={[filter, ocr, ai].filter(Boolean).length}>
-            <Select
-              label="AI 답장 검수 결과"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="">결과 전체</option>
-              {(["unreadable", "rewrite", "pass", "analyzing"] as const).map(
-                (k) => (
-                  <option key={k} value={k}>
-                    {analysisLabels[k]}
-                  </option>
-                ),
-              )}
-            </Select>
-            <Select
-              label="답장 OCR 상태"
-              value={ocr}
-              onChange={(e) => setOcr(e.target.value)}
-            >
-              <option value="">OCR 전체</option>
-              {Object.entries(ocrLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="AI 답장 검수 상태"
-              value={ai}
-              onChange={(e) => setAi(e.target.value)}
-            >
-              <option value="">AI 검수 전체</option>
-              {Object.entries(aiLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label
-                    .replace("분석", "답장 검수")
-                    .replace("판단", "답장 검수")}
-                </option>
-              ))}
-            </Select>
-            <Button
-              onClick={() => {
-                setSearch("");
-                setFilter("");
-                setStatus("");
-                setOcr("");
-                setAi("");
-              }}
-            >
-              필터 초기화
-            </Button>
-          </AdvancedFilters>
           {!!ids.length && (
             <div className="selection-bar">
               <strong>{ids.length}통 선택됨</strong>

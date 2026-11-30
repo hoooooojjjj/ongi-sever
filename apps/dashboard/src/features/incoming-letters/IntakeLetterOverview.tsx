@@ -4,7 +4,7 @@ import { isLetterUrgent } from "./folders";
 import { dateLabel } from "../../shared/ui/Primitives";
 import rightIcon from "../../assets/icons/figma-w02-right.svg";
 
-type List = "needs" | "complete" | "discarded";
+export type IntakeLetterList = "needs" | "complete" | "discarded";
 
 export function IntakeLetterOverview({
   letters,
@@ -12,14 +12,16 @@ export function IntakeLetterOverview({
   sort,
   onSort,
   onOpen,
+  initialList = "needs",
 }: {
   letters: Letter[];
   folders: Folder[];
   sort: string;
   onSort: (sort: string) => void;
   onOpen: (letter: Letter) => void;
+  initialList?: IntakeLetterList;
 }) {
-  const [list, setList] = useState<List>("needs");
+  const [list, setList] = useState<IntakeLetterList>(initialList);
   const needs = letters
     .filter((letter) => letter.status === "pending" || letter.status === "held")
     .sort(

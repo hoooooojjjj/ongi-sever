@@ -6,7 +6,6 @@ import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import {
   analysisLabels,
-  categories,
   pending,
   priority,
   statusLabels,
@@ -36,7 +35,6 @@ import {
 import { ocrLabels, aiLabels } from "../../shared/ui/ProcessingStatus";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { AnalysisOverview } from "../../shared/ui/AnalysisOverview";
-import { AdvancedFilters } from "../../shared/ui/AdvancedFilters";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import {
   mailboxes,
@@ -58,6 +56,7 @@ import {
 } from "./folders";
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
 import { IntakeLetterOverview } from "./IntakeLetterOverview";
+import type { IntakeLetterList } from "./IntakeLetterOverview";
 import { FolderLettersList } from "./FolderLettersList";
 import { LetterReviewDetail } from "./LetterReviewDetail";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -70,11 +69,13 @@ export function IncomingLettersPage({
   letterId,
   mailbox = "all",
   initialView,
+  initialList,
 }: {
   folderId?: string;
   letterId?: string;
   mailbox?: MailboxId;
   initialView?: "letters" | "folders";
+  initialList?: IntakeLetterList;
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
@@ -82,13 +83,9 @@ export function IncomingLettersPage({
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
   const [sort, setSort] = useState("priority");
-  const [tab, setTab] = useState("all");
   const [view, setView] = useState(initialView ?? "letters");
-  const [category, setCategory] = useState("");
   const [progress, setProgress] = useState("");
   const [classification, setClassification] = useState("");
-  const [ocr, setOcr] = useState("");
-  const [ai, setAi] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState<"normal" | "risk">();
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
@@ -109,12 +106,8 @@ export function IncomingLettersPage({
   useEffect(() => {
     setSearch("");
     setRegion("");
-    setCategory("");
     setProgress("");
     setClassification("");
-    setOcr("");
-    setAi("");
-    setTab("all");
     setSelected([]);
     if (!folderId && mailbox === "all") setView(initialView ?? "letters");
   }, [folderId, mailbox, initialView]);
@@ -127,12 +120,8 @@ export function IncomingLettersPage({
   const matching = selectMailbox(folderLetters, mailbox, {
     search,
     region,
-    category,
     progress,
     classification,
-    ocr,
-    ai,
-    tab,
     sort,
   });
   const quickCount = matching.filter(canQuickLetter).length;
@@ -146,12 +135,8 @@ export function IncomingLettersPage({
   const folders = selectIntakeFolders(state, mailbox, {
     search,
     region,
-    category,
     progress,
     classification,
-    ocr,
-    ai,
-    tab,
     sort,
   });
   const needsFolders = folders.filter((item) => item.classified < item.total);
@@ -221,13 +206,6 @@ export function IncomingLettersPage({
     );
     setBulk(decision);
   }
-  const activeFilters = [
-    region,
-    category,
-    ocr,
-    ai,
-    tab !== "all" ? tab : "",
-  ].filter(Boolean).length;
   function toggle(id: string) {
     setSelected(
       selected.includes(id)
@@ -313,37 +291,6 @@ export function IncomingLettersPage({
             </p>
           </div>
           <div className="header-toolbar">
-            <div className="intake-search-box">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12.0001 7.33317C12.0001 9.9105 9.91074 11.9998 7.33341 11.9998C4.75609 11.9998 2.66675 9.9105 2.66675 7.33317C2.66675 4.75584 4.75609 2.6665 7.33341 2.6665C9.91074 2.6665 12.0001 4.75584 12.0001 7.33317Z"
-                  stroke="#A8A49A"
-                  strokeWidth="1.33333"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M13.3334 13.3332L10.6667 10.6665"
-                  stroke="#A8A49A"
-                  strokeWidth="1.33333"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="편지 ID · 지역 검색"
-                aria-label="편지 ID · 지역 검색"
-              />
-            </div>
             <select
               className="intake-select intake-select-region"
               aria-label="지역 선택"
@@ -631,87 +578,6 @@ export function IncomingLettersPage({
             )}
           </div>
         )}
-      {(showLetters || folder || mailbox !== "all") && (
-        <AdvancedFilters active={activeFilters}>
-          <Select
-            label="지역"
-            value={region}
-            onChange={(e) => setRegion(e.target.value)}
-          >
-            <option value="">지역 전체</option>
-            {[...new Set(state.folders.map((f) => f.region))].map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </Select>
-          <Select
-            label="카테고리 필터"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">카테고리 전체</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </Select>
-          <Select
-            label="OCR 상태 필터"
-            value={ocr}
-            onChange={(e) => setOcr(e.target.value)}
-          >
-            <option value="">OCR 전체</option>
-            {Object.entries(ocrLabels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="AI 상태 필터"
-            value={ai}
-            onChange={(e) => setAi(e.target.value)}
-          >
-            <option value="">AI 사전 분석 전체</option>
-            {Object.entries(aiLabels).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label
-                  .replace("분석", "사전 분석")
-                  .replace("판단", "사전 분석")}
-              </option>
-            ))}
-          </Select>
-          <Select
-            label="검토 구분"
-            value={tab}
-            onChange={(e) => {
-              setTab(e.target.value);
-              setSelected([]);
-            }}
-          >
-            <option value="all">검토 구분 전체</option>
-            <option value="priority">우선 검토</option>
-            <option value="normal">AI 일반 추천</option>
-            <option value="discard">직원 답장 불필요 결정</option>
-          </Select>
-          <Button
-            onClick={() => {
-              setSearch("");
-              setRegion("");
-              setCategory("");
-              setOcr("");
-              setAi("");
-              setTab("all");
-              setProgress("");
-              setClassification("");
-            }}
-          >
-            필터 초기화
-          </Button>
-          <div className="filter-links">
-            <a href={"#/" + mailboxPath("processing")}>사전 분석 진행 목록</a>
-            <a href={"#/" + mailboxPath("records")}>분류 처리 기록</a>
-          </div>
-        </AdvancedFilters>
-      )}
       {mailbox === "records" && (
         <p className="notice">
           원 편지의 분류 종료 기록입니다.{" "}
@@ -734,6 +600,7 @@ export function IncomingLettersPage({
         <IntakeLetterOverview
           letters={filtered}
           folders={state.folders}
+          initialList={initialList}
           sort={sort}
           onSort={setSort}
           onOpen={(letter) =>

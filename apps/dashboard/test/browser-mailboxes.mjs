@@ -68,9 +68,9 @@ try {
     "demo tools start collapsed",
   );
   assert.equal(
-    await b.evaluate("document.querySelector('.advanced-filters').open"),
-    false,
-    "advanced filters start collapsed",
+    await b.evaluate("document.querySelector('.advanced-filters')"),
+    null,
+    "the Figma letter list has no advanced filters",
   );
   assert.ok(
     await b.evaluate("document.querySelectorAll('main .stat').length<=4"),
@@ -173,14 +173,10 @@ try {
   await act(
     "[...document.querySelectorAll('.review-modes button')].find(b=>b.textContent.startsWith('정밀 검토')).click()",
   );
-  await b.openAdvancedFilters();
-  await selectByLabel("OCR 상태 필터", "failed");
-  assert.equal((await rows()).length, 1);
-  assert.ok((await rows())[0].includes(batch[3].id));
-  await selectByLabel("OCR 상태 필터", "");
-  await selectByLabel("AI 상태 필터", "failed");
-  assert.equal((await rows()).length, 1);
-  assert.ok((await rows())[0].includes(batch[4].id));
+  assert.equal(
+    await b.evaluate("document.querySelector('.advanced-filters')"),
+    null,
+  );
   await route(path("review", folder.id, batch[0].id));
   await b.click("보류");
   await b.input("dialog textarea", "같은 상세에서 보류 후 재개 시연");
