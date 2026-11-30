@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Folder, Letter } from "../prototype/model";
-import { TRASH_RETENTION_MS } from "../prototype/trash";
+import { discardExpiryAt } from "../prototype/trash";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { meetingIndex } from "../meetings/meetingIndex";
 import { navigate } from "../../app/router";
@@ -125,11 +125,28 @@ export function TrashLettersPage({
                 at === undefined
                   ? undefined
                   : Math.ceil(
-                      (at + TRASH_RETENTION_MS - Date.now()) / 86400000,
+                      (discardExpiryAt(letter.discardedAt!) - Date.now()) /
+                        86400000,
                     );
               const canRestore = remaining !== undefined && remaining > 0;
+              const open = () =>
+                navigate(
+                  `staff/discards/letters/${encodeURIComponent(letter.id)}`,
+                );
               return (
-                <tr key={letter.id}>
+                <tr
+                  key={letter.id}
+                  tabIndex={0}
+                  aria-label={`${index.title} 편지 내용 보기`}
+                  onClick={open}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      open();
+                    }
+                  }}
+                >
                   <td>
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
@@ -163,7 +180,8 @@ export function TrashLettersPage({
                       className="trash-letter-restore"
                       disabled={task.busy || !canRestore}
                       aria-label={`${index.title} 복원`}
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.stopPropagation();
                         void task.run(
                           () => data.restoreDiscarded(letter.id),
                           "분류 필요 목록으로 복원했습니다.",
@@ -183,7 +201,7 @@ export function TrashLettersPage({
         )}
       </div>
       <p className="trash-letter-notice">
-        폐기된 편지는 30일 동안 보관돼요. 그 안에는 복원할 수 있어요.
+        폐기된 편지는 6개월 동안 보관돼요. 그 안에는 복원할 수 있어요.
       </p>
     </section>
   );

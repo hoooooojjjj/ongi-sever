@@ -2,7 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initialState } from "../src/features/prototype/fixtures";
 import { applyCommand } from "../src/features/prototype/transitions";
-import { purgeExpiredDiscards } from "../src/features/prototype/trash";
+import {
+  discardExpiryAt,
+  purgeExpiredDiscards,
+} from "../src/features/prototype/trash";
 import {
   createMockRepository,
   storageKey,
@@ -21,7 +24,18 @@ function discarded() {
   return { next, id: letter.id };
 }
 
-test("staff discard can be restored during 30 days, then requires a new decision", () => {
+test("six calendar months clamp month-end dates in UTC", () => {
+  assert.equal(
+    new Date(discardExpiryAt("2026-08-31T15:30:00.000Z")).toISOString(),
+    "2027-02-28T15:30:00.000Z",
+  );
+  assert.equal(
+    new Date(discardExpiryAt("2027-08-31T15:30:00.000Z")).toISOString(),
+    "2028-02-29T15:30:00.000Z",
+  );
+});
+
+test("staff discard can be restored during six calendar months, then requires a new decision", () => {
   const { next, id } = discarded();
   assert.equal(
     next.letters.find((item) => item.id === id)?.status,
@@ -40,7 +54,7 @@ test("expired discard removes its letter and material but retains other letters 
   const before = next.letters.find((item) => item.id === id)!;
   const purged = purgeExpiredDiscards(
     next,
-    Date.parse(before.discardedAt!) + 30 * 86400000,
+    discardExpiryAt(before.discardedAt!),
   );
   assert.equal(
     purged.letters.some((item) => item.id === id),
@@ -50,10 +64,7 @@ test("expired discard removes its letter and material but retains other letters 
   assert.deepEqual(purged.replies, next.replies);
   assert.equal(purged.letters.length, next.letters.length - 1);
   assert.equal(
-    purgeExpiredDiscards(
-      next,
-      Date.parse(before.discardedAt!) + 30 * 86400000 - 1,
-    ),
+    purgeExpiredDiscards(next, discardExpiryAt(before.discardedAt!) - 1),
     next,
   );
 });
@@ -61,7 +72,7 @@ test("expired discard removes its letter and material but retains other letters 
 test("legacy discard without timestamp and inconsistent discard with reply are protected", () => {
   const { next, id } = discarded();
   const letter = next.letters.find((item) => item.id === id)!;
-  const future = Date.parse(letter.discardedAt!) + 31 * 86400000;
+  const future = discardExpiryAt(letter.discardedAt!) + 1;
   const legacy = structuredClone(next);
   delete legacy.letters.find((item) => item.id === id)!.discardedAt;
   assert.equal(purgeExpiredDiscards(legacy, future), legacy);
@@ -73,7 +84,7 @@ test("legacy discard without timestamp and inconsistent discard with reply are p
 test("opening an isolated Mock store persists expiry without resetting other demo records", () => {
   const { next, id } = discarded();
   next.letters.find((item) => item.id === id)!.discardedAt = new Date(
-    Date.now() - 31 * 86400000,
+    Date.now() - 215 * 86400000,
   ).toISOString();
   const values = new Map([[storageKey, JSON.stringify(next)]]);
   const repository = createMockRepository({

@@ -22,6 +22,7 @@ import {
   resolveDisplayConfidence,
 } from "./undeterminedReason";
 import { isLetterUrgent } from "./folders";
+import { discardExpiryAt } from "../prototype/trash";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
 import rightIcon from "../../assets/icons/figma-detail-right.svg";
@@ -48,6 +49,7 @@ export function LetterReviewDetail({
   onNextProcessed,
   scopeFolderId,
   reviewOnly,
+  trashView = false,
   position,
   total,
 }: {
@@ -59,6 +61,7 @@ export function LetterReviewDetail({
   onNextProcessed: (letterId: string) => void;
   scopeFolderId?: string;
   reviewOnly: boolean;
+  trashView?: boolean;
   position: number;
   total: number;
 }) {
@@ -98,6 +101,12 @@ export function LetterReviewDetail({
     l.analysis.kind === "normal" && l.processing.aiStatus === "completed";
   const editable = l.status === "pending" && !l.decision;
   const finalized = !editable && !!l.decision;
+  const canRestore =
+    trashView &&
+    l.status === "discarded" &&
+    l.decision === "discard" &&
+    !!l.discardedAt &&
+    Date.now() < discardExpiryAt(l.discardedAt);
   const finalDecisionLabel =
     l.decision === "risk"
       ? "고위험군 회의 필요"
@@ -223,7 +232,10 @@ export function LetterReviewDetail({
           <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>고민 편지 분류&nbsp; › &nbsp;{index.title}</span>
+        <span>
+          {trashView ? "휴지통" : "고민 편지 분류"}&nbsp; › &nbsp;
+          {index.title}
+        </span>
       </nav>
       <header className="review-heading">
         <h1>{index.title}</h1>
@@ -703,6 +715,32 @@ export function LetterReviewDetail({
               )}
             </div>
           </fieldset>
+          {trashView && (
+            <div className="trash-detail-restore">
+              <p>
+                휴지통에 보관 중인 편지입니다. 원문과 분류 이력을 확인한 뒤
+                복원할 수 있어요.
+              </p>
+              <Button
+                variant="primary"
+                disabled={!canRestore || task.busy}
+                onClick={() => {
+                  void (async () => {
+                    const ok = await task.run(
+                      () => data.restoreDiscarded(l.id),
+                      "분류 필요 목록으로 복원했습니다.",
+                    );
+                    if (ok) onBack();
+                  })();
+                }}
+              >
+                {task.busy ? "복원 중…" : "분류 필요 목록으로 복원"}
+              </Button>
+              {!canRestore && (
+                <small>복원 가능 기간을 확인할 수 없습니다.</small>
+              )}
+            </div>
+          )}
           {!editable && !finalized && (
             <p className="review-muted">
               {statusLabels[l.status]} · 처리 완료된 편지입니다.
@@ -824,7 +862,7 @@ export function LetterReviewDetail({
                   <>
                     폐기 편지는 휴지통으로 이동합니다.
                     <br />
-                    30일 안에는 휴지통에서 복원할 수 있어요.
+                    6개월 안에는 휴지통에서 복원할 수 있어요.
                   </>
                 )}
               </p>

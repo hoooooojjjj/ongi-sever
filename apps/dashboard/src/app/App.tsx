@@ -183,6 +183,9 @@ function PrototypeApp() {
               <MeetingsPage
                 key={route.slice(2).join("/") || "list"}
                 mode={route[2] === "completed" ? "completed" : "pending"}
+                fromCompletedLetters={
+                  route[4] === "from" && route[5] === "records"
+                }
                 letterId={
                   route[2] === "items"
                     ? route[3]
@@ -211,6 +214,7 @@ function PrototypeApp() {
                 key="discards"
                 mailbox="all"
                 initialList="discarded"
+                letterId={route[2] === "letters" ? route[3] : undefined}
               />
             ) : (
               <Empty>

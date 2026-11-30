@@ -9258,10 +9258,14 @@ dialog.meeting-result-dialog:focus {
   width: 11.3%;
 }
 .trash-letter-table tbody tr {
-  cursor: default;
+  cursor: pointer;
 }
 .trash-letter-table tbody tr:hover {
-  background: #fff;
+  background: #fffdf5;
+}
+.trash-letter-table tbody tr:focus-visible {
+  outline: 2px solid #d9a900;
+  outline-offset: -2px;
 }
 .trash-letter-reason {
   display: inline-block;
@@ -9296,6 +9300,25 @@ dialog.meeting-result-dialog:focus {
 .trash-letter-restore:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.trash-detail-restore {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #e9e6dc;
+}
+.trash-detail-restore p {
+  margin: 0;
+  color: #6e6a60;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.trash-detail-restore .button {
+  width: 100%;
+}
+.trash-detail-restore small {
+  color: #9e2626;
 }
 .trash-letter-notice {
   margin: 0;

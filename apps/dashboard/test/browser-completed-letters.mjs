@@ -204,9 +204,26 @@ try {
   await browser.evaluate(`Array.from(document.querySelectorAll('.completed-letter-table tbody tr'))
     .find(row=>row.querySelector('.completed-letter-destination')?.textContent.includes('회의 안건으로 이동')).click()`);
   await browser.waitFor("location.hash.includes('/staff/meetings/items/')");
+  assert.equal(
+    await browser.evaluate("location.hash.endsWith('/from/records')"),
+    true,
+  );
   assert.ok(
     await browser.evaluate("!!document.querySelector('.meeting-item-detail')"),
   );
+  await browser.click("목록으로");
+  await browser.waitFor("location.hash==='#/staff/letters/records'");
+  assert.ok(
+    await browser.evaluate(
+      "!!document.querySelector('.completed-letter-table')",
+    ),
+  );
+  await browser.call("Page.navigate", {
+    url: `http://127.0.0.1:5173/dashboard/#/staff/meetings/items/${decisions.riskId}`,
+  });
+  await browser.waitFor("!!document.querySelector('.meeting-item-detail')");
+  await browser.click("목록으로");
+  await browser.waitFor("location.hash==='#/staff/meetings'");
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(
     browser.requests.filter((url) => /\/v1\//.test(url)),

@@ -167,6 +167,7 @@ try {
     const letter=state.letters.find(item=>item.status==='pending');
     if(!letter)throw new Error('No isolated Mock letter for trash');
     sessionStorage.setItem('testTrashId',letter.id);
+    sessionStorage.setItem('testTrashText',letter.text.split('\\n')[0]);
     letter.status='discarded';letter.decision='discard';
     letter.discardedAt=new Date(Date.now()-2*86400000).toISOString();
     letter.memo='광고 · 무관한 내용';
@@ -195,8 +196,14 @@ try {
   );
   assert.ok(
     await browser.evaluate(
-      "document.querySelector('.trash-letter-countdown')?.textContent.includes('D-28')",
+      "(()=>{const days=Number(document.querySelector('.trash-letter-countdown')?.textContent.replace('D-',''));return days>170&&days<190})()",
     ),
+  );
+  assert.match(
+    await browser.evaluate(
+      "document.querySelector('.trash-letter-notice')?.textContent",
+    ),
+    /6개월 동안 보관/,
   );
   await browser.screenshot(join(tmpdir(), "ongi-figma-w022-trash.png"));
   await browser.call("Emulation.setDeviceMetricsOverride", {
@@ -218,7 +225,28 @@ try {
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await browser.click("복원");
+  await browser.evaluate(
+    "document.querySelector('.trash-letter-table tbody tr').click()",
+  );
+  await browser.waitFor("location.hash.includes('/discards/letters/')");
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.review-document')?.textContent.includes(sessionStorage.getItem('testTrashText'))",
+    ),
+  );
+  assert.ok(
+    await browser.evaluate(
+      "!!document.querySelector('.review-final-decision.discard')",
+    ),
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('fieldset.review-form')?.disabled && ![...document.querySelectorAll('.review-detail button')].some(button=>button.textContent.trim()==='분류 확정')",
+    ),
+    true,
+  );
+  await browser.click("분류 필요 목록으로 복원");
+  await browser.waitFor("!!document.querySelector('.trash-letter-page')");
   await browser.waitFor("!document.querySelector('.trash-letter-reason')");
   assert.equal(
     await browser.evaluate(
