@@ -53,3 +53,4 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - 2차 Gemini OCR(`faithful-handwriting-contact-v4`)이 원본 이미지와 CLOVA 초안을 함께 확인해 `senderAddress`(주소 본문)와 `senderPostalCode`(우편번호 숫자)를 추출하고 정규화합니다.
 - 온기 표준 편지지 하단의 `편지 답장 받으실 주소:` / `(우편번호)` 배치는 참고 힌트로 전달하며, 자유 편지지에 적힌 경우에도 문맥상 회신 주소·우편번호를 추출합니다.
 - 추출된 주소·우편번호는 전사문(`text`) 맨 뒤에도 중복 없이 유지되며, `/v1/ocr/recognize` 및 `/v1/ocr/jobs/:jobId/result` 응답에 선택 필드로 포함됩니다.
+- `faithful-handwriting-contact-v5`에서는 `keywords`를 11개 표준 카테고리 Enum(`학업 및 학교생활`, `진로 및 취업`, `직장 및 사회생활`, `건강`, `가족`, `연애 및 이별`, `친구 및 대인관계`, `감정 및 마음건강`, `경제 및 생활`, `상실·애도`, `기타`) 중 1~3개(미해당 시 `기타`)로 제한·정규화합니다.

@@ -50,3 +50,4 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 ## 2026-11-30 고위험 분석 불확실 구간 강제 유보 덮어쓰기 제거
 
 - `segment.analyzer.ts`에서 `no_signal_detected` 결과를 `uncertain`/`[판독불가]` 존재만으로 무조건 `undetermined`로 덮어쓰던 후처리 규칙을 제거했습니다. OCR의 `uncertain`·`[판독불가]` 정보는 이미 모델에 함께 전달되므로, `risk-sentence-v3` 프롬프트 기준으로 문맥 파악이 실제로 막혀 판단할 수 없을 때만 Gemini가 `undetermined`를 반환합니다. 전체 텍스트가 판독 불가인 경우는 기존처럼 모델 호출 없이 `undetermined`를 반환합니다.
+- 답장 필요성 분석의 키워드 추출(`necessity-sentence-category-v5`)도 11개 표준 카테고리 Enum(1~3개, 미해당 시 `기타`)으로 통일했습니다.

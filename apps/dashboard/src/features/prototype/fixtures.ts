@@ -87,9 +87,7 @@ export function sampleLetter(
     text: texts[index % 5],
     category: categories[index % categories.length],
     keywords:
-      kind === "unreadable"
-        ? []
-        : [categories[index % categories.length], "고민", "일상"],
+      kind === "unreadable" ? [] : [categories[index % categories.length]],
     analysis: {
       kind,
       necessity:

@@ -8,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { MvpDocument, MvpRun } from "@ongi/contracts";
-import { AiGateway } from "../../ai/index";
+import { AiGateway, normalizeLetterCategories } from "../../ai/index";
 import { Config } from "../../../platform/config";
 import { CONFIG } from "../../../platform/common/tokens";
 import { MvpService } from "./service";
@@ -273,18 +273,21 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             if (document.letterId) {
               const letter = u.get("letters", document.letterId);
               if (letter && letter.documentId === document.id) {
-                letter.keywords = [
-                  ...new Set(
-                    result.pages.flatMap((page) => page.result?.keywords ?? []),
-                  ),
-                ].slice(0, 5);
-                const extracted = extractAddressFromOcrPages(result.pages);
                 const ocrReadable = document.pages.some(
                   (page) =>
                     page.text.trim().length > 0 &&
                     page.quality !== "no_text_detected" &&
                     page.quality !== "recapture_required",
                 );
+                const normalizedKeywords = normalizeLetterCategories(
+                  result.pages.flatMap((page) => page.result?.keywords ?? []),
+                  ocrReadable,
+                );
+                letter.keywords = normalizedKeywords;
+                if (normalizedKeywords[0]) {
+                  letter.category = normalizedKeywords[0];
+                }
+                const extracted = extractAddressFromOcrPages(result.pages);
                 if (extracted.senderAddress) {
                   letter.senderAddress = extracted.senderAddress;
                   if (extracted.senderPostalCode) {
@@ -357,7 +360,14 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             ) {
               const letter = u.get("letters", d.letterId);
               if (letter?.documentId === d.id && !letter.keywords?.length) {
-                letter.keywords = output.keywords;
+                const normalized = normalizeLetterCategories(
+                  Array.isArray(output.keywords)
+                    ? (output.keywords as string[])
+                    : [],
+                  true,
+                );
+                letter.keywords = normalized;
+                if (normalized[0]) letter.category = normalized[0];
                 u.put("letters", letter);
               }
             }

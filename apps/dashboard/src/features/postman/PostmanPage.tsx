@@ -28,6 +28,70 @@ import {
   PostmanCompleteView,
   PostmanSendingView,
 } from "./PostmanReplyCompleteView";
+import {
+  letterCategoryTags,
+  summarizeAvailableCategories,
+  summarizePostmanMine,
+} from "./summary";
+import { findAutoReleasedNotice, findPostmanReminder } from "./reminders";
+import { PostmanNoticeModal } from "./PostmanNoticeModal";
+
+const EXPIRED_ACK_STORAGE_KEY = "ongi.postman.expired-ack";
+const REMINDER_DISMISS_STORAGE_KEY = "ongi.postman.reminder-dismissed";
+const MAX_UNWRITTEN_LETTERS = 4;
+
+function readAcknowledgedExpiredKeys(): Set<string> {
+  try {
+    if (typeof window === "undefined") return new Set();
+    const raw = window.localStorage.getItem(EXPIRED_ACK_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === "string"))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeAcknowledgedExpiredKeys(keys: Set<string>) {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        EXPIRED_ACK_STORAGE_KEY,
+        JSON.stringify([...keys].slice(-100)),
+      );
+    }
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function readReminderDismissed(account: string): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    return (
+      window.sessionStorage.getItem(
+        `${REMINDER_DISMISS_STORAGE_KEY}:${account}`,
+      ) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function writeReminderDismissed(account: string) {
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(
+        `${REMINDER_DISMISS_STORAGE_KEY}:${account}`,
+        "1",
+      );
+    }
+  } catch {
+    /* ignore storage failures */
+  }
+}
 
 type ReplyCameraMode =
   | null
@@ -100,14 +164,6 @@ function ChevronRightIcon() {
     </svg>
   );
 }
-
-const DEFAULT_POSTMAN_CATEGORIES = [
-  "학교",
-  "가족",
-  "진로",
-  "인간관계",
-  "기타",
-] as const;
 
 function ChevronDownIcon() {
   return (
@@ -196,6 +252,16 @@ export function PostmanPage({ account }: { account: string }) {
     pageCount: number;
   } | null>(null);
   const [failure, setFailure] = useState(false);
+  const [fullModalOpen, setFullModalOpen] = useState(false);
+  const [ackExpiredKeys, setAckExpiredKeys] = useState<Set<string>>(() =>
+    readAcknowledgedExpiredKeys(),
+  );
+  const [reminderDismissed, setReminderDismissed] = useState<boolean>(() =>
+    readReminderDismissed(account),
+  );
+  useEffect(() => {
+    setReminderDismissed(readReminderDismissed(account));
+  }, [account]);
   const [drafts, save, error] = useStoredState<Record<string, Page[]>>(
     "ongi.prototype.reply-drafts",
     {},
@@ -239,17 +305,16 @@ export function PostmanPage({ account }: { account: string }) {
   };
 
   const availableForAccount = availableLetters(state, account);
-  const dynamicCategories = [
-    ...new Set(availableForAccount.flatMap((l) => l.keywords ?? [l.category])),
-  ].filter(
-    (c) =>
-      !(DEFAULT_POSTMAN_CATEGORIES as readonly string[]).includes(c) &&
-      Boolean(c),
-  );
-  const categoryOptions = [...DEFAULT_POSTMAN_CATEGORIES, ...dynamicCategories];
+  const categoryCounts = summarizeAvailableCategories(availableForAccount);
+  const effectiveCategory = categoryCounts.some((c) => c.name === category)
+    ? category
+    : "";
 
   const available = availableForAccount
-    .filter((l) => !category || (l.keywords ?? [l.category]).includes(category))
+    .filter(
+      (l) =>
+        !effectiveCategory || letterCategoryTags(l).includes(effectiveCategory),
+    )
     .sort((a, b) =>
       sort === "old"
         ? a.receivedAt.localeCompare(b.receivedAt)
@@ -263,6 +328,34 @@ export function PostmanPage({ account }: { account: string }) {
       if (diff !== 0) return diff;
       return b.receivedAt.localeCompare(a.receivedAt);
     });
+  const mineSummary = summarizePostmanMine(mine);
+  const effectiveNowIso = apiMode() ? new Date().toISOString() : state.now;
+  const autoReleasedNotice = findAutoReleasedNotice(
+    state.letters,
+    account,
+    ackExpiredKeys,
+  );
+  const reminderNotice = findPostmanReminder(
+    state.letters,
+    account,
+    effectiveNowIso,
+  );
+
+  function acknowledgeExpired(goToChoose: boolean) {
+    if (autoReleasedNotice) {
+      const next = new Set(ackExpiredKeys);
+      for (const key of autoReleasedNotice.keys) next.add(key);
+      writeAcknowledgedExpiredKeys(next);
+      setAckExpiredKeys(next);
+    }
+    if (goToChoose) setTab("choose");
+  }
+
+  function dismissReminder(goToMine: boolean) {
+    writeReminderDismissed(account);
+    setReminderDismissed(true);
+    if (goToMine) setTab("mine");
+  }
 
   const letter = state.letters.find((l) => l.id === selected);
   const uploadLetter = state.letters.find((l) => l.id === upload);
@@ -465,6 +558,10 @@ export function PostmanPage({ account }: { account: string }) {
               className="p02-claim-btn"
               disabled={task.busy}
               onClick={async () => {
+                if (mineSummary.toWrite >= MAX_UNWRITTEN_LETTERS) {
+                  setFullModalOpen(true);
+                  return;
+                }
                 if (
                   await task.run(
                     () =>
@@ -565,8 +662,13 @@ export function PostmanPage({ account }: { account: string }) {
 
               <ul className="p02-claimed-notes">
                 <li>· 다른 우체부에게는 더 이상 보이지 않아요</li>
-                <li>· 한 번에 1통만 담을 수 있어요</li>
-                <li>· 2주 동안 열어보지 않으면 자동으로 포기돼요</li>
+                <li>
+                  · 작성 필요한 편지는 한 번에 최대 4통까지 담을 수 있어요
+                </li>
+                <li>
+                  · 2주 뒤 리마인드, 3주 동안 답장하지 않으면 편지함으로
+                  돌아가요
+                </li>
               </ul>
 
               <button
@@ -582,6 +684,17 @@ export function PostmanPage({ account }: { account: string }) {
               </button>
             </div>
           </div>
+        )}
+        {fullModalOpen && (
+          <PostmanNoticeModal
+            kind="full"
+            onPrimary={() => {
+              setFullModalOpen(false);
+              setSelected("");
+              setTab("mine");
+            }}
+            onDismiss={() => setFullModalOpen(false)}
+          />
         )}
       </div>
     );
@@ -766,19 +879,23 @@ export function PostmanPage({ account }: { account: string }) {
             >
               <button
                 type="button"
-                className={`postman-filter-chip ${category === "" ? "active" : ""}`}
+                className={`postman-filter-chip ${effectiveCategory === "" ? "active" : ""}`}
                 onClick={() => setCategory("")}
               >
-                전체
+                <span>전체</span>
+                <span className="postman-filter-chip-count">
+                  {availableForAccount.length}
+                </span>
               </button>
-              {categoryOptions.map((c) => (
+              {categoryCounts.map(({ name, count }) => (
                 <button
-                  key={c}
+                  key={name}
                   type="button"
-                  className={`postman-filter-chip ${category === c ? "active" : ""}`}
-                  onClick={() => setCategory(c)}
+                  className={`postman-filter-chip ${effectiveCategory === name ? "active" : ""}`}
+                  onClick={() => setCategory(name)}
                 >
-                  {c}
+                  <span>{name}</span>
+                  <span className="postman-filter-chip-count">{count}</span>
                 </button>
               ))}
             </div>
@@ -812,7 +929,13 @@ export function PostmanPage({ account }: { account: string }) {
                     type="button"
                     key={l.id}
                     className="postman-letter-card"
-                    onClick={() => openLetterDetail(l.id)}
+                    onClick={() => {
+                      if (mineSummary.toWrite >= MAX_UNWRITTEN_LETTERS) {
+                        setFullModalOpen(true);
+                        return;
+                      }
+                      openLetterDetail(l.id);
+                    }}
                   >
                     <div className="postman-card-top">
                       <div className="postman-card-meta">
@@ -820,7 +943,7 @@ export function PostmanPage({ account }: { account: string }) {
                           {formatLetterDate(l.receivedAt)}
                         </strong>
                         <span className="postman-category-chip">
-                          {l.category}
+                          {letterCategoryTags(l)[0]}
                         </span>
                         {l.decision === "risk" && (
                           <Badge tone="warning">고위험군</Badge>
@@ -845,6 +968,32 @@ export function PostmanPage({ account }: { account: string }) {
                 손편지로 답장을
                 <br />써 주세요
               </h1>
+              <div
+                className="postman-mine-summary"
+                role="region"
+                aria-label="내 답장함 현황"
+              >
+                <div className="postman-mine-stat">
+                  <span className="postman-mine-stat-label">작성 필요</span>
+                  <strong
+                    className={`postman-mine-stat-value ${mineSummary.toWrite > 0 ? "accent" : ""}`}
+                  >
+                    {mineSummary.toWrite}통
+                  </strong>
+                </div>
+                <span
+                  className="postman-mine-stat-divider"
+                  aria-hidden="true"
+                />
+                <div className="postman-mine-stat">
+                  <span className="postman-mine-stat-label">작성 완료</span>
+                  <strong
+                    className={`postman-mine-stat-value ${mineSummary.completed > 0 ? "done" : ""}`}
+                  >
+                    {mineSummary.completed}통
+                  </strong>
+                </div>
+              </div>
             </header>
 
             <div className="postman-mine-content">
@@ -881,7 +1030,7 @@ export function PostmanPage({ account }: { account: string }) {
                               {formatLetterDate(l.receivedAt)}
                             </strong>
                             <span className="postman-mine-category-chip">
-                              {l.category}
+                              {letterCategoryTags(l)[0]}
                             </span>
                           </div>
                           {isDone ? (
@@ -1035,6 +1184,33 @@ export function PostmanPage({ account }: { account: string }) {
           </p>
         )}
       </div>
+
+      {fullModalOpen ? (
+        <PostmanNoticeModal
+          kind="full"
+          onPrimary={() => {
+            setFullModalOpen(false);
+            setSelected("");
+            setTab("mine");
+          }}
+          onDismiss={() => setFullModalOpen(false)}
+        />
+      ) : !release && autoReleasedNotice ? (
+        <PostmanNoticeModal
+          kind="expired"
+          count={autoReleasedNotice.count}
+          onPrimary={() => acknowledgeExpired(true)}
+          onDismiss={() => acknowledgeExpired(false)}
+        />
+      ) : !release && reminderNotice && !reminderDismissed ? (
+        <PostmanNoticeModal
+          kind="reminder"
+          remainingDays={reminderNotice.remainingDays}
+          count={reminderNotice.count}
+          onPrimary={() => dismissReminder(true)}
+          onDismiss={() => dismissReminder(false)}
+        />
+      ) : null}
 
       {release && (
         <Modal title="답장 작성을 그만둘까요?" onClose={() => setRelease("")}>

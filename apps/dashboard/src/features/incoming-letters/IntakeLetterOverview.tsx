@@ -167,7 +167,9 @@ export function IntakeLetterOverview({
                     {folder?.volunteer || "수거자 정보 없음"}
                   </td>
                   <td>
-                    {letter.keywords?.length ? (
+                    {analyzing ? (
+                      "—"
+                    ) : letter.keywords?.length ? (
                       letter.keywords.map((keyword) => (
                         <span className="intake-category-chip" key={keyword}>
                           {keyword}

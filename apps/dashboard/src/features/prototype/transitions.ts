@@ -362,6 +362,15 @@ export function applyCommand(
     case "claim": {
       const l = letter(command.id);
       requireValue(command.postmanId.trim(), "시연 계정을 선택해 주세요.");
+      const unwrittenCount = s.letters.filter(
+        (x) =>
+          x.postmanId === command.postmanId &&
+          ["claimed", "assignment_pending", "revision"].includes(x.status),
+      ).length;
+      requireValue(
+        unwrittenCount < 4,
+        "내 답장함에 편지가 가득 찼어요. 이미 네 통의 편지가 담겨 있어요.",
+      );
       requireValue(
         (l.status === "available" ||
           (l.status === "meeting" && l.decision === "risk") ||
@@ -731,12 +740,13 @@ export function applyCommand(
         Date.parse(s.now) + command.days * 86400000,
       ).toISOString();
       const nowMs = Date.parse(s.now);
-      const expiryMs = 14 * 86400000;
+      const expiryMs = 21 * 86400000;
       for (const l of s.letters) {
         if (l.status !== "claimed") continue;
-        const ref = l.lastOpenedAt ?? l.selectedAt ?? l.assignedAt;
+        const ref = l.selectedAt ?? l.assignedAt ?? l.lastOpenedAt;
         const refMs = ref ? Date.parse(ref) : NaN;
         if (!Number.isNaN(refMs) && nowMs - refMs >= expiryMs) {
+          const prevPostmanId = l.postmanId;
           l.status = "available";
           delete l.postmanId;
           delete l.assignedAt;
@@ -745,7 +755,7 @@ export function applyCommand(
           record(
             l,
             "자동 포기",
-            "2주 동안 열어보지 않아 자동으로 포기되었습니다.",
+            `${prevPostmanId ? `[${prevPostmanId}] ` : ""}3주 동안 답장이 작성되지 않아 편지함으로 자동 반환되었습니다.`,
             "시스템",
           );
         }

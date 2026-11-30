@@ -4,6 +4,10 @@ import { z } from "zod";
 import { ServiceError } from "../../../platform/common/service-error";
 import { analyzerSpec, validateResult } from "./analyzers";
 import type { Transcript } from "./analysis.types";
+import {
+  STANDARD_LETTER_CATEGORIES,
+  normalizeLetterCategories,
+} from "../letter-categories";
 const output = z
   .object({
     recommendation: z.enum([
@@ -87,6 +91,17 @@ export async function judgeSegments(
     ? z.toJSONSchema(schema)
     : JSON.parse(JSON.stringify(responseSchema));
   delete requestSchema.$schema;
+  if (policy.extractKeywords && requestSchema.properties?.keywords) {
+    requestSchema.properties.keywords = {
+      type: "array",
+      items: {
+        type: "string",
+        enum: [...STANDARD_LETTER_CATEGORIES],
+      },
+      minItems: 1,
+      maxItems: 3,
+    };
+  }
   requestSchema.properties.recommendation.enum =
     kind === "risk"
       ? ["priority_review", "no_signal_detected", "undetermined"]
@@ -169,7 +184,7 @@ export async function judgeSegments(
     analyzer: spec,
     result,
     ...(policy.extractKeywords
-      ? { keywords: [...new Set(keywords ?? [])] }
+      ? { keywords: normalizeLetterCategories(keywords, true) }
       : {}),
   };
 }
