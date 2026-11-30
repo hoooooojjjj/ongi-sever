@@ -8,7 +8,9 @@ import { connectBrowser } from "./browser-helpers.mjs";
 const b = await connectBrowser();
 const key = "ongi.prototype.v1";
 const screenshots = {
-  desktop: join(tmpdir(), "ongi-w041-desktop.png"),
+  risk: join(tmpdir(), "ongi-w041-risk.png"),
+  normal: join(tmpdir(), "ongi-w041-normal.png"),
+  discard: join(tmpdir(), "ongi-w041-discard.png"),
   mobile: join(tmpdir(), "ongi-w041-mobile.png"),
 };
 
@@ -45,7 +47,7 @@ async function confirmAndRead() {
     "!!document.querySelector('dialog.letter-result-dialog[open]')",
   );
   return b.evaluate(
-    `(()=>{const d=document.querySelector('dialog.letter-result-dialog');return {text:d.innerText,summary:[...d.querySelectorAll('dd')].map(x=>x.textContent.trim()),nextDisabled:[...d.querySelectorAll('button')].find(x=>x.textContent.includes('다음 편지'))?.disabled}})()`,
+    `(()=>{const d=document.querySelector('dialog.letter-result-dialog');const modal=d.querySelector('.modal');const h=d.querySelector('h2');const icon=d.querySelector('.reply-result-icon');const r=d.getBoundingClientRect();return {text:d.innerText,summary:[...d.querySelectorAll('dd')].map(x=>x.textContent.trim()),labels:[...d.querySelectorAll('dt')].map(x=>x.textContent.trim()),nextDisabled:[...d.querySelectorAll('button')].find(x=>x.textContent.includes('다음 편지'))?.disabled,title:h.innerText,titleColor:getComputedStyle(h.querySelector('span')).color,iconWidth:icon.naturalWidth,width:r.width,height:r.height,summaryHeight:d.querySelector('.reply-result-summary').getBoundingClientRect().height,buttonHeight:d.querySelector('.reply-result-actions button').getBoundingClientRect().height,padding:getComputedStyle(modal).padding,titleSize:getComputedStyle(h).fontSize}})()`,
   );
 }
 
@@ -66,23 +68,77 @@ try {
   const target = pending.find((letter) => letter.analysis.kind === "risk");
   assert.ok(target, "a pending high risk fixture is required");
   const preCount = pending.length;
+  const urgentCount = pending.filter(
+    (letter) =>
+      letter.analysis.kind === "risk" ||
+      (!!letter.riskSignal && letter.riskSignal !== "-") ||
+      letter.analysis.kind === "unreadable" ||
+      letter.processing.ocrStatus === "unreadable",
+  ).length;
 
   for (const choice of ["risk", "normal", "discard"]) {
     await loadFixture(structuredClone(baseline), target.id);
+    const code = await b.evaluate(
+      "document.querySelector('.review-letter-code').textContent.trim()",
+    );
     await chooseDecision(choice);
     const result = await confirmAndRead();
-    assert.match(result.text, /분류가 확정됐어요/);
-    if (choice === "discard") assert.match(result.text, /30일 이내 복원/);
-    assert.equal(result.summary[0], target.id);
-    assert.equal(result.summary[2], `${preCount - 1}통`);
+    assert.match(result.title, /편지로 확정되었습니다/);
+    assert.match(
+      result.text,
+      {
+        risk: /고위험군 편지는 회의 안건으로 이동합니다/,
+        normal: /일반 편지는 우체부에게 이동합니다/,
+        discard: /폐기 편지는 휴지통으로 이동합니다/,
+      }[choice],
+    );
+    if (choice === "discard")
+      assert.match(result.text, /30일 안에는 휴지통에서 복원/);
+    assert.equal(result.summary[0], code);
+    assert.equal(
+      result.summary[2],
+      `${choice === "risk" ? urgentCount - 1 : preCount - 1}통`,
+    );
+    assert.equal(
+      result.labels[2],
+      choice === "risk" ? "남은 우선 검토" : "남은 분류 필요",
+    );
     assert.equal(
       result.summary[1],
       {
         risk: "고위험군 회의 필요",
-        normal: "일반 편지",
-        discard: "답장 불필요",
+        normal: "일반 편지 · 우체부 앱 등록",
+        discard: "폐기 · 답장 불필요",
       }[choice],
     );
+    assert.equal(
+      result.titleColor,
+      {
+        risk: "rgb(158, 38, 38)",
+        normal: "rgb(30, 122, 70)",
+        discard: "rgb(122, 75, 30)",
+      }[choice],
+    );
+    assert.equal(result.iconWidth, 48);
+    assert.equal(result.width, 520);
+    assert.ok(
+      Math.abs(result.height - (choice === "discard" ? 445 : 422)) <= 5,
+      `Figma popup height: ${result.height}`,
+    );
+    assert.ok(
+      Math.abs(result.summaryHeight - 118) <= 3,
+      `Figma summary height: ${result.summaryHeight}`,
+    );
+    assert.equal(result.buttonHeight, 40);
+    assert.equal(result.padding, "32px");
+    assert.equal(result.titleSize, "26px");
+    await b.call("Emulation.setDeviceMetricsOverride", {
+      width: 1440,
+      height: 1061,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await b.screenshot(screenshots[choice]);
     const saved = JSON.parse(
       await b.evaluate(`localStorage.getItem(${JSON.stringify(key)})`),
     );
@@ -95,13 +151,6 @@ try {
     assert.equal(changed.history.length, target.history.length + 1);
 
     if (choice === "risk") {
-      await b.call("Emulation.setDeviceMetricsOverride", {
-        width: 1440,
-        height: 900,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
-      await b.screenshot(screenshots.desktop);
       await b.call("Emulation.setDeviceMetricsOverride", {
         width: 390,
         height: 900,

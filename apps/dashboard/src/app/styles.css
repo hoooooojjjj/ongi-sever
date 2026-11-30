@@ -3834,6 +3834,61 @@ dialog.reply-result-dialog,
 dialog.letter-result-dialog {
   width: min(520px, calc(100% - 28px));
 }
+dialog.letter-result-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+html:has(dialog.letter-result-dialog[open]),
+body:has(dialog.letter-result-dialog[open]) {
+  overflow: hidden;
+}
+dialog.letter-result-dialog:focus {
+  outline: none;
+}
+.letter-result-dialog .letter-classification-result {
+  gap: 18px;
+}
+.letter-classification-result .reply-result-copy h2 {
+  font-size: 26px;
+  line-height: 1.3;
+}
+.letter-classification-result.risk .reply-result-copy h2 span,
+.letter-classification-result.risk .reply-result-summary div:nth-child(2) dd {
+  color: #9e2626;
+}
+.letter-classification-result.normal .reply-result-copy h2 span,
+.letter-classification-result.normal .reply-result-summary div:nth-child(2) dd {
+  color: #1e7a46;
+}
+.letter-classification-result.discard .reply-result-copy h2 span,
+.letter-classification-result.discard
+  .reply-result-summary
+  div:nth-child(2)
+  dd {
+  color: #7a4b1e;
+}
+.letter-classification-result .reply-result-copy p,
+.letter-classification-result .reply-result-summary {
+  font-size: 18px;
+}
+.letter-classification-result .reply-result-copy p {
+  line-height: 1.25;
+}
+.letter-classification-result .reply-result-summary {
+  line-height: 1.2;
+}
+.letter-classification-result .reply-result-summary dt {
+  flex: none;
+}
+.letter-classification-result .reply-result-actions .button {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.letter-classification-result .reply-result-actions .secondary {
+  background: #fff;
+  color: #4a463e;
+}
 .reply-result-modal {
   display: grid;
   gap: 18px;

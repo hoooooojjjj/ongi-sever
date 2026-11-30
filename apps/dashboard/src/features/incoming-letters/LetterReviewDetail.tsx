@@ -19,7 +19,9 @@ import { isLetterUrgent } from "./folders";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
 import rightIcon from "../../assets/icons/figma-detail-right.svg";
-import successIcon from "../../assets/icons/figma-letter-success.svg";
+import riskResultIcon from "../../assets/icons/figma-w041-risk-check.svg";
+import normalResultIcon from "../../assets/icons/figma-w041-normal-check.svg";
+import discardResultIcon from "../../assets/icons/figma-w041-discard-check.svg";
 import removeLabelIcon from "../../assets/icons/figma-w04-label-remove.svg";
 import addLabelIcon from "../../assets/icons/figma-w04-label-add.svg";
 
@@ -27,6 +29,7 @@ type Decision = "normal" | "risk" | "discard";
 type ClassificationResult = {
   decision: Decision;
   remaining?: number;
+  priorityRemaining?: number;
   nextId?: string;
 };
 export function LetterReviewDetail({
@@ -161,6 +164,9 @@ export function LetterReviewDetail({
       setProcessed({
         decision: value,
         remaining: refreshed ? scope.length : undefined,
+        priorityRemaining: refreshed
+          ? scope.filter(isLetterUrgent).length
+          : undefined,
         nextId: nextLetter?.id,
       });
     } else {
@@ -569,25 +575,54 @@ export function LetterReviewDetail({
         <Modal
           title="분류 확정 결과"
           showHeader={false}
+          focusDialog
           className="letter-result-dialog"
           onClose={() => {}}
         >
-          <div className="reply-result-modal">
-            <img className="reply-result-icon" src={successIcon} alt="" />
-            <div className="reply-result-copy">
-              <h2>분류가 확정됐어요</h2>
-              <p>
-                {processed.decision === "risk"
-                  ? "고위험군으로 판단되어 회의 안건에 올라갔어요."
+          <div
+            className={`reply-result-modal letter-classification-result ${processed.decision}`}
+          >
+            <img
+              className="reply-result-icon"
+              src={
+                processed.decision === "risk"
+                  ? riskResultIcon
                   : processed.decision === "normal"
-                    ? "일반 편지로 확정되어 우체부 선택 목록에 등록됐어요."
-                    : "답장 대상에서 제외하고 휴지통에 보관했어요. 30일 이내 복원할 수 있어요."}
+                    ? normalResultIcon
+                    : discardResultIcon
+              }
+              alt=""
+            />
+            <div className="reply-result-copy">
+              <h2>
+                <span>
+                  {processed.decision === "risk"
+                    ? "고위험군"
+                    : processed.decision === "normal"
+                      ? "일반"
+                      : "폐기"}
+                </span>
+                <br />
+                편지로 확정되었습니다.
+              </h2>
+              <p>
+                {processed.decision === "risk" ? (
+                  "고위험군 편지는 회의 안건으로 이동합니다."
+                ) : processed.decision === "normal" ? (
+                  "일반 편지는 우체부에게 이동합니다."
+                ) : (
+                  <>
+                    폐기 편지는 휴지통으로 이동합니다.
+                    <br />
+                    30일 안에는 휴지통에서 복원할 수 있어요.
+                  </>
+                )}
               </p>
             </div>
             <dl className="reply-result-summary">
               <div>
                 <dt>편지</dt>
-                <dd>{l.id}</dd>
+                <dd>{index.code}</dd>
               </div>
               <div>
                 <dt>분류</dt>
@@ -595,16 +630,22 @@ export function LetterReviewDetail({
                   {processed.decision === "risk"
                     ? "고위험군 회의 필요"
                     : processed.decision === "normal"
-                      ? "일반 편지"
-                      : "답장 불필요"}
+                      ? "일반 편지 · 우체부 앱 등록"
+                      : "폐기 · 답장 불필요"}
                 </dd>
               </div>
               <div>
-                <dt>남은 분류 필요</dt>
+                <dt>
+                  {processed.decision === "risk"
+                    ? "남은 우선 검토"
+                    : "남은 분류 필요"}
+                </dt>
                 <dd>
-                  {processed.remaining === undefined
+                  {(processed.decision === "risk"
+                    ? processed.priorityRemaining
+                    : processed.remaining) === undefined
                     ? "확인 필요"
-                    : `${processed.remaining}통${scopeFolderId ? " (이 폴더)" : ""}`}
+                    : `${processed.decision === "risk" ? processed.priorityRemaining : processed.remaining}통`}
                 </dd>
               </div>
             </dl>

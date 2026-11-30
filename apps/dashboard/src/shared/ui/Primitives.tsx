@@ -124,6 +124,7 @@ export function Modal({
   className,
   closeIcon,
   showHeader = true,
+  focusDialog = false,
 }: {
   title: string;
   children: ReactNode;
@@ -131,12 +132,14 @@ export function Modal({
   className?: string;
   closeIcon?: string;
   showHeader?: boolean;
+  focusDialog?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.showModal();
+    if (focusDialog) ref.current?.focus();
     return () => {
       previous?.focus();
     };
@@ -145,6 +148,7 @@ export function Modal({
     <dialog
       ref={ref}
       className={className}
+      tabIndex={focusDialog ? -1 : undefined}
       aria-labelledby={showHeader ? id : undefined}
       aria-label={showHeader ? undefined : title}
       onCancel={(e) => {
