@@ -67,6 +67,9 @@ export interface Letter {
   reviewPreference?: ReviewPreference;
   processing: ProcessingJob;
   id: string;
+  /** Optional sender contact for display; never inferred from OCR or the region. */
+  senderAddress?: string;
+  senderEmail?: string;
   folderId: string;
   pages: Page[];
   region: string;
@@ -78,6 +81,8 @@ export interface Letter {
   keywords?: string[];
   status: LetterStatus;
   decision?: "normal" | "risk" | "discard";
+  /** Set only when staff confirms disposal; legacy entries without this date are not purged. */
+  discardedAt?: string;
   memo: string;
   riskSignal: string;
   holdReason?: string;
@@ -239,6 +244,7 @@ export type Command =
     }
   | { type: "updateHeld"; id: string; reason: string; memo: string }
   | { type: "resumeReview"; id: string }
+  | { type: "restoreDiscarded"; id: string }
   | { type: "claim"; id: string; postmanId: string }
   | { type: "openLetter"; id: string; postmanId: string }
   | { type: "assign"; id: string; postmanId: string; approve: boolean }
@@ -265,6 +271,7 @@ export type Command =
   | { type: "startMeeting" }
   | { type: "saveMeeting"; letterId: string; decision: MeetingDecision }
   | { type: "finishMeeting" }
+  | { type: "recordMeeting"; letterId: string; decision: MeetingDecision }
   | { type: "advanceTime"; days: number }
   | {
       type: "processingTick";

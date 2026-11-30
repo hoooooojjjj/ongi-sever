@@ -3,10 +3,8 @@ import { shortCode } from "../../shared/code";
 import type { Folder, Letter } from "../prototype/model";
 import { isLetterUrgent, isLetterDiscarded, summarizeFolder } from "./folders";
 import { formatFolderDisplayTitle } from "./IntakeFoldersTable";
-import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { Modal, Button, TaskFeedback } from "../../shared/ui/Primitives";
+import { usePrototype } from "../prototype/PrototypeContext";
 import chevronDownIcon from "../../assets/icons/figma-down.svg";
-import checkIcon from "../../assets/icons/check-icon.svg";
 import figmaTrashIcon from "../../assets/icons/figma-w03-trash.svg";
 import figmaCheckIcon from "../../assets/icons/figma-w03-check.svg";
 
@@ -53,9 +51,7 @@ export function FolderLettersList({
   onBack: () => void;
   onOpenLetter: (letterId: string, navigationIds: string[]) => void;
 }) {
-  const { state, data } = usePrototype();
-  const task = useTask();
-
+  const { state } = usePrototype();
   const folderSummary = useMemo(
     () => summarizeFolder(folder, letters, state.inbox.folderIds, now),
     [folder, letters, state.inbox.folderIds, now],
@@ -91,15 +87,6 @@ export function FolderLettersList({
     "all" | "urgent" | "normal" | "discard" | "complete"
   >("all");
   const [sort, setSort] = useState<"urgent" | "recent" | "code">("urgent");
-  const [selected, setSelected] = useState<string[]>([]);
-
-  // Confirmation modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState("");
-  const [modalMessage, setModalMessage] = useState("");
-  const [modalAction, setModalAction] = useState<() => Promise<void>>(
-    () => async () => {},
-  );
 
   const folderTitle = formatFolderDisplayTitle(
     folder.collectedAt,
@@ -130,133 +117,6 @@ export function FolderLettersList({
       return 0;
     });
   }, [letters, tab, urgentLetters, normalLetters, discardLetters, sort]);
-
-  const selectables = useMemo(() => {
-    if (tab === "discard") return [];
-    return filteredLetters.filter(
-      (l) =>
-        l.status === "pending" &&
-        !l.decision &&
-        !isLetterDiscarded(l) &&
-        l.processing.aiStatus === "completed" &&
-        ["completed", "skipped"].includes(l.processing.ocrStatus) &&
-        l.analysis.kind !== "unreadable",
-    );
-  }, [tab, filteredLetters]);
-
-  const activeIds = useMemo(
-    () => selected.filter((id) => selectables.some((l) => l.id === id)),
-    [selected, selectables],
-  );
-
-  const isAllSelected =
-    selectables.length > 0 && activeIds.length === selectables.length;
-
-  function toggleAll() {
-    if (isAllSelected) {
-      setSelected([]);
-    } else {
-      setSelected(selectables.map((l) => l.id));
-    }
-  }
-
-  function toggleSelect(id: string) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  }
-
-  // Handle single dropdown change
-  async function handleClassifySingle(
-    letter: Letter,
-    newDecision: "normal" | "risk" | "discard",
-  ) {
-    const isUrgent = isLetterUrgent(letter) || letter.analysis.kind === "risk";
-
-    if (newDecision === "normal" && isUrgent) {
-      // Need confirmation modal
-      setModalTitle("고위험 의심 편지 확정 확인");
-      setModalMessage(
-        `해당 편지(#${letter.id})는 AI가 고위험 의심으로 분류했습니다. 정말 일반 편지로 확정하시겠습니까?\n확정 시 우체부 앱에 즉시 등록됩니다.`,
-      );
-      setModalAction(() => async () => {
-        await task.run(() =>
-          data.classify({
-            ids: [letter.id],
-            decision: "normal",
-            memo: letter.memo,
-            riskSignal: letter.riskSignal,
-            manualReview: true,
-          }),
-        );
-        setModalOpen(false);
-      });
-      setModalOpen(true);
-      return;
-    }
-
-    await task.run(() =>
-      data.classify({
-        ids: [letter.id],
-        decision: newDecision,
-        memo: letter.memo,
-        riskSignal: letter.riskSignal,
-        manualReview: true,
-      }),
-    );
-  }
-
-  // Handle bulk action: 회의 안건으로
-  async function handleBulkRisk() {
-    if (!activeIds.length) return;
-    await task.run(() =>
-      data.classify({
-        ids: activeIds,
-        decision: "risk",
-        manualReview: true,
-      }),
-    );
-    setSelected([]);
-  }
-
-  // Handle bulk action: 일반 편지로 확정
-  async function handleBulkNormal() {
-    if (!activeIds.length) return;
-
-    const urgentCountInSelected = activeIds.filter((id) => {
-      const l = letters.find((x) => x.id === id);
-      return l && (isLetterUrgent(l) || l.analysis.kind === "risk");
-    }).length;
-
-    if (urgentCountInSelected > 0) {
-      setModalTitle("고위험 의심 편지 일괄 확정 확인");
-      setModalMessage(
-        `선택한 편지 중 고위험 의심 편지가 ${urgentCountInSelected}통 포함되어 있습니다. 정말 일반 편지로 확정하시겠습니까?\n확정 시 우체부 앱에 즉시 등록됩니다.`,
-      );
-      setModalAction(() => async () => {
-        await task.run(() =>
-          data.classify({
-            ids: activeIds,
-            decision: "normal",
-            manualReview: true,
-          }),
-        );
-        setSelected([]);
-        setModalOpen(false);
-      });
-      setModalOpen(true);
-      return;
-    }
-
-    await task.run(() =>
-      data.classify({
-        ids: activeIds,
-        decision: "normal",
-        manualReview: true,
-      }),
-    );
-    setSelected([]);
-  }
 
   return (
     <div className="folder-detail-page">
@@ -293,8 +153,6 @@ export function FolderLettersList({
         </div>
       </div>
 
-      <TaskFeedback {...task} />
-
       {/* 3. Tabs & Sort Toolbar */}
       <div className="folder-tabs-toolbar">
         <div className="folder-pill-tabs" role="tablist" aria-label="편지 필터">
@@ -305,7 +163,6 @@ export function FolderLettersList({
             className={`folder-pill-tab ${tab === "all" ? "active" : ""}`}
             onClick={() => {
               setTab("all");
-              setSelected([]);
             }}
           >
             전체 {counts.all}
@@ -317,7 +174,6 @@ export function FolderLettersList({
             className={`folder-pill-tab ${tab === "urgent" ? "active" : ""}`}
             onClick={() => {
               setTab("urgent");
-              setSelected([]);
             }}
           >
             우선 검토 {counts.urgent}
@@ -329,7 +185,6 @@ export function FolderLettersList({
             className={`folder-pill-tab ${tab === "normal" ? "active" : ""}`}
             onClick={() => {
               setTab("normal");
-              setSelected([]);
             }}
           >
             일반 {counts.normal}
@@ -341,10 +196,9 @@ export function FolderLettersList({
             className={`folder-pill-tab ${tab === "discard" ? "active" : ""}`}
             onClick={() => {
               setTab("discard");
-              setSelected([]);
             }}
           >
-            <img src={figmaTrashIcon} alt="" /> 폐기·미충족 {counts.discard}
+            <img src={figmaTrashIcon} alt="" /> 휴지통 {counts.discard}
           </button>
           <button
             type="button"
@@ -353,7 +207,6 @@ export function FolderLettersList({
             className={`folder-pill-tab ${tab === "complete" ? "active" : ""}`}
             onClick={() => {
               setTab("complete");
-              setSelected([]);
             }}
           >
             <img src={figmaCheckIcon} alt="" /> 처리 완료{" "}
@@ -383,66 +236,15 @@ export function FolderLettersList({
         </div>
       </div>
 
-      {/* 4. Bulk Action Bar */}
-      {tab !== "discard" && activeIds.length > 0 && (
-        <div
-          className="folder-bulk-bar"
-          role="region"
-          aria-label="선택 편지 일괄 처리"
-        >
-          <div className="bulk-left">
-            <span className="bulk-check-box" aria-hidden="true">
-              <img src={checkIcon} alt="" width="12" height="12" />
-            </span>
-            <strong className="bulk-count-text">
-              {activeIds.length}통 선택됨
-            </strong>
-          </div>
-          <div className="bulk-actions">
-            <button
-              type="button"
-              className="bulk-btn-outline"
-              disabled={task.busy}
-              onClick={handleBulkRisk}
-            >
-              고위험군으로 확정
-            </button>
-            <button
-              type="button"
-              className="bulk-btn-primary"
-              disabled={task.busy}
-              onClick={handleBulkNormal}
-            >
-              일반 편지로 확정 · 우체부 앱 등록
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* 5. Letters Table */}
       <div className="folder-letters-table-wrap">
         <table className="folder-letters-table" aria-label="폴더 편지 목록">
           <thead>
             <tr>
-              <th className="th-checkbox">
-                {tab !== "discard" && selectables.length > 0 && (
-                  <button
-                    type="button"
-                    className={`table-checkbox-btn ${isAllSelected ? "checked" : ""}`}
-                    onClick={toggleAll}
-                    aria-label={isAllSelected ? "전체 선택 해제" : "전체 선택"}
-                  >
-                    {isAllSelected && (
-                      <img src={checkIcon} alt="" width="12" height="12" />
-                    )}
-                  </button>
-                )}
-              </th>
               <th className="th-code">인덱스</th>
               <th className="th-category">카테고리</th>
               <th className="th-ai">AI 판단</th>
               <th className="th-status">상태</th>
-              <th className="th-classify">분류</th>
             </tr>
           </thead>
           <tbody>
@@ -455,14 +257,13 @@ export function FolderLettersList({
               const isRisk =
                 l.analysis.kind === "risk" ||
                 (!!l.riskSignal && l.riskSignal !== "-");
-              const isDiscard = isLetterDiscarded(l);
-              const isSelected = activeIds.includes(l.id);
-              const canClassify = selectables.some((item) => item.id === l.id);
+              const recommendedDiscard =
+                l.analysis.kind === "unnecessary" ||
+                l.analysis.necessity === "unnecessary";
 
               const rowClassName = [
                 "folder-letter-row",
                 isUrgent ? "row-urgent" : "",
-                isSelected ? "row-selected" : "",
               ]
                 .filter(Boolean)
                 .join(" ");
@@ -471,6 +272,17 @@ export function FolderLettersList({
                 <tr
                   key={l.id}
                   className={rowClassName}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onOpenLetter(
+                        l.id,
+                        filteredLetters.map((item) => item.id),
+                      );
+                    }
+                  }}
                   onClick={() =>
                     onOpenLetter(
                       l.id,
@@ -478,28 +290,6 @@ export function FolderLettersList({
                     )
                   }
                 >
-                  {/* 1. 체크박스 */}
-                  <td
-                    className="td-checkbox"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {!canClassify ? (
-                      <span className="td-spacer-bar" aria-hidden="true" />
-                    ) : (
-                      <button
-                        type="button"
-                        className={`table-checkbox-btn ${isSelected ? "checked" : ""}`}
-                        onClick={() => toggleSelect(l.id)}
-                        aria-label={`편지 #${l.id} 선택`}
-                        aria-pressed={isSelected}
-                      >
-                        {isSelected && (
-                          <img src={checkIcon} alt="" width="12" height="12" />
-                        )}
-                      </button>
-                    )}
-                  </td>
-
                   {/* 주소가 제공되지 않는 현재 계약에서는 실제 편지 코드를 인덱스로 사용한다. */}
                   <td className="td-code">
                     <strong>편지 #{shortCode(l.id)}</strong>
@@ -529,8 +319,8 @@ export function FolderLettersList({
                       <span className="chip-ai-dashed">
                         판독 불가 · 직접 확인
                       </span>
-                    ) : isDiscard ? (
-                      <span className="chip-ai-discard">답장 미충족</span>
+                    ) : recommendedDiscard ? (
+                      <span className="chip-ai-discard">답장 불필요 추천</span>
                     ) : l.analysis.kind === "normal" ? (
                       <span className="text-ai-normal">일반</span>
                     ) : (
@@ -571,63 +361,6 @@ export function FolderLettersList({
                       </span>
                     )}
                   </td>
-
-                  {/* 7. 분류 */}
-                  <td
-                    className="td-classify"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {tab === "discard" ? (
-                      <button
-                        type="button"
-                        className="btn-view-original"
-                        onClick={() =>
-                          onOpenLetter(
-                            l.id,
-                            filteredLetters.map((item) => item.id),
-                          )
-                        }
-                      >
-                        원본 보기
-                      </button>
-                    ) : (
-                      <div className="folder-classify-dropdown-wrap">
-                        <select
-                          className={`folder-classify-dropdown ${
-                            !l.decision ? "unselected" : "selected"
-                          }`}
-                          value={l.decision || ""}
-                          onChange={(e) => {
-                            const val = e.target.value as
-                              "normal" | "risk" | "discard";
-                            if (val) handleClassifySingle(l, val);
-                          }}
-                          aria-label={`편지 #${l.id} 분류`}
-                          disabled={task.busy || !canClassify}
-                          title={
-                            !canClassify
-                              ? "분류가 완료되었거나 상세 검토가 필요합니다"
-                              : undefined
-                          }
-                        >
-                          <option value="" disabled hidden>
-                            분류 선택
-                          </option>
-                          <option value="normal">
-                            일반 편지 (우체부 앱 즉시 등록)
-                          </option>
-                          <option value="risk">고위험군</option>
-                          <option value="discard">폐기</option>
-                        </select>
-                        <img
-                          src={chevronDownIcon}
-                          alt=""
-                          className="classify-chevron-icon"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    )}
-                  </td>
                 </tr>
               );
             })}
@@ -640,25 +373,6 @@ export function FolderLettersList({
           </div>
         )}
       </div>
-
-      {/* 6. Confirmation Modal */}
-      {modalOpen && (
-        <Modal title={modalTitle} onClose={() => setModalOpen(false)}>
-          <div className="confirm-modal-body">
-            <p className="modal-description">{modalMessage}</p>
-            <div className="modal-actions-row">
-              <Button onClick={() => setModalOpen(false)}>취소</Button>
-              <Button
-                variant="primary"
-                disabled={task.busy}
-                onClick={modalAction}
-              >
-                일반 편지로 확정
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }

@@ -4,6 +4,10 @@ export interface EvidencePosition {
   end: number;
   quote: string;
 }
+export interface EvidenceNote {
+  title: string;
+  text?: string;
+}
 /** Map stored page-local Unicode offsets to the displayed text. */
 export function evidencePositions(
   text: string,
@@ -92,11 +96,11 @@ export function EvidenceText({
   positions?: EvidencePosition[];
   numberedEvidence?: boolean;
   analysisNotes?: string[];
-  evidenceNotes?: Record<string, string>;
+  evidenceNotes?: Record<string, string | EvidenceNote | EvidenceNote[]>;
 }) {
   const ranges = evidenceRanges(text, evidence, positions);
-  const firstHighlightedAt =
-    numberedEvidence && analysisNotes.length > 0 ? ranges[0]?.start : undefined;
+  const alignedSignals =
+    numberedEvidence && analysisNotes.length === evidence.length;
   let offset = 0;
   return (
     <article className="paper">
@@ -142,26 +146,46 @@ export function EvidenceText({
         parts.push(text.slice(cursor, end));
         const linkedNotes = ranges
           .filter((range) => range.start >= start && range.start < end)
-          .map((range) => evidenceNotes[text.slice(range.start, range.end)])
-          .filter((note): note is string => !!note);
+          .flatMap((range) => {
+            const quote = text.slice(range.start, range.end);
+            const number = evidence.indexOf(quote) + 1;
+            const linked = evidenceNotes[quote];
+            const notes = linked
+              ? Array.isArray(linked)
+                ? linked
+                : [linked]
+              : alignedSignals && number > 0 && analysisNotes[number - 1]
+                ? [{ title: analysisNotes[number - 1] }]
+                : range === ranges[0] && analysisNotes.length > 0
+                  ? [{ title: "AI 분석", text: analysisNotes.join(" · ") }]
+                  : [];
+            return notes.map((note) => ({
+              number,
+              note:
+                typeof note === "string"
+                  ? { title: "AI 분석", text: note }
+                  : note,
+            }));
+          });
         return (
           <div className="paper-line" key={index}>
             <p>{parts}</p>
-            {firstHighlightedAt !== undefined &&
-              firstHighlightedAt >= start &&
-              firstHighlightedAt < end && (
-                <div className="document-analysis-note">
-                  <strong>AI 분석</strong>
-                  <span>{analysisNotes.join(" · ")}</span>
-                </div>
-              )}
-            {linkedNotes.map((note, noteIndex) => (
+            {linkedNotes.map(({ number, note }, noteIndex) => (
               <div
                 className="document-analysis-note"
                 key={`${index}:${noteIndex}`}
               >
-                <strong>AI 분석</strong>
-                <span>{note}</span>
+                <div className="document-analysis-note-heading">
+                  {number > 0 && (
+                    <strong className="document-evidence-badge">
+                      근거 {number}
+                    </strong>
+                  )}
+                  <strong className="document-evidence-title">
+                    {note.title}
+                  </strong>
+                </div>
+                {note.text && <p>{note.text}</p>}
               </div>
             ))}
           </div>

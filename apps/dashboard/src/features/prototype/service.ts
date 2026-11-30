@@ -104,6 +104,7 @@ export interface PrototypeDataService {
     memo: string;
   }): Promise<void>;
   resumeReview(id: string): Promise<void>;
+  restoreDiscarded(id: string): Promise<void>;
   requestDetailedReview(input: DetailedReviewInput): Promise<void>;
   listAvailableLetters(account: string): Promise<Letter[]>;
   requestLetter(input: LetterSelectionInput): Promise<void>;
@@ -119,4 +120,8 @@ export interface PrototypeDataService {
     decision: MeetingDecision;
   }): Promise<void>;
   finishMeeting(): Promise<void>;
+  recordMeetingDecision(input: {
+    letterId: string;
+    decision: MeetingDecision;
+  }): Promise<void>;
 }

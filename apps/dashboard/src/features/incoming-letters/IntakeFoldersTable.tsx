@@ -45,7 +45,7 @@ export function IntakeFoldersTable({
             <th className="col-letters">편지</th>
             <th className="col-urgent">우선 검토</th>
             <th className="col-normal">일반</th>
-            <th className="col-discard">폐기·미충족</th>
+            <th className="col-discard">휴지통</th>
             <th className="col-status">상태</th>
             <th className="col-action" aria-label="이동"></th>
           </tr>
@@ -76,12 +76,15 @@ export function IntakeFoldersTable({
                 key={folder.id}
                 className={`folder-row ${
                   isHighlightRow ? "folder-row-highlight" : ""
-                } ${isClassified ? "folder-row-completed" : ""}`}
-                onClick={() => onOpen(folder.id)}
-                role="button"
-                tabIndex={0}
+                } ${isClassified ? "folder-row-completed" : ""} ${isAnalyzing ? "folder-row-disabled" : ""}`}
+                onClick={() => {
+                  if (!isAnalyzing) onOpen(folder.id);
+                }}
+                role={isAnalyzing ? undefined : "button"}
+                aria-disabled={isAnalyzing || undefined}
+                tabIndex={isAnalyzing ? -1 : 0}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
+                  if (!isAnalyzing && (e.key === "Enter" || e.key === " ")) {
                     e.preventDefault();
                     onOpen(folder.id);
                   }
@@ -146,7 +149,7 @@ export function IntakeFoldersTable({
                   </span>
                 </td>
 
-                {/* 기존 판정 집계에는 직원 폐기와 AI 미충족 추천이 함께 포함된다. */}
+                {/* 직원이 답장 불필요로 확정한 편지만 휴지통에 집계한다. */}
                 <td className="col-discard">
                   <span className="cell-count">
                     {isAnalyzing ? "—" : discardCount}

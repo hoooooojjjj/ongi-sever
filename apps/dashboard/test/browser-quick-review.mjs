@@ -200,12 +200,13 @@ try {
     "document.querySelectorAll('input[name=reply-decision]')[1].click()",
   );
   await b.click("처리 확정");
-  await act(
-    "document.querySelectorAll('dialog[open] input[type=checkbox]')[2].click()",
+  await b.input(
+    "dialog[open] textarea",
+    "상담 안내 QR을 동봉한 뒤 다시 보내 주세요.",
   );
   await b.click("수정 요청 보내기");
   const revised = (await state()).replies.find((r) => r.id === "R-QUICK-FORCE");
-  assert.equal(revised.message, "");
+  assert.equal(revised.message, "상담 안내 QR을 동봉한 뒤 다시 보내 주세요.");
   assert.equal(revised.status, "revision");
   await role("postman");
   await act(
@@ -214,7 +215,7 @@ try {
   assert.ok(
     (
       await b.evaluate("document.querySelector('.mobile-frame').innerText")
-    ).includes("상담 안내 QR 미동봉"),
+    ).includes("상담 안내 QR을 동봉한 뒤 다시 보내 주세요."),
   );
   await act(
     `(()=>{const c=[...document.querySelectorAll('.mobile-frame .card')].find(c=>c.textContent.includes(${JSON.stringify(revised.letterId)}));[...c.querySelectorAll('button')].find(b=>b.textContent==='다시 등록해서 보내기').click();})()`,
@@ -246,7 +247,6 @@ try {
     "document.querySelectorAll('input[name=reply-decision]')[0].click()",
   );
   await b.click("처리 확정");
-  await b.click("통과 최종 확정");
   assert.equal(
     (await state()).replies.find((r) => r.id === "R-QUICK-FORCE")
       .approvedVersion,
@@ -260,7 +260,6 @@ try {
     "document.querySelectorAll('input[name=reply-decision]')[2].click()",
   );
   await b.click("처리 확정");
-  await b.click("반려하기");
   const released = (await state()).letters.find(
     (l) => l.id === rejection.letterId,
   );

@@ -198,7 +198,7 @@ export interface paths {
     put?: never;
     /**
      * 검증된 업무 명령 실행
-     * @description intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.
+     * @description intake / classify / updateHeld / resumeReview / requestDetailedReview / claim / release / submitReply / review / acknowledgeIntake / recordMeeting / startMeeting / saveMeeting / finishMeeting / retry. requestId는 중복 방지 UUID, versions는 snapshot의 대상 행 버전입니다. 접수·제출 입력은 content.text 또는 content.pages[{assetId}] 중 하나입니다.
      */
     post: operations["MvpController_command"];
     delete?: never;
@@ -1447,6 +1447,18 @@ export interface operations {
               args: {
                 /** Format: uuid */
                 id: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
                 reason?: string;
                 /** @enum {string} */
                 target: "letter" | "reply";
@@ -1601,6 +1613,30 @@ export interface operations {
           | {
               actor: string;
               args: Record<string, never>;
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                decision: {
+                  /** @enum {string} */
+                  action:
+                    | "전문 상담가 답장"
+                    | "외부 기관 연계"
+                    | "일반 편지로 전환"
+                    | "재논의";
+                  assignee: string;
+                  memo: string;
+                  reason: string;
+                  todo: string;
+                };
+                /** Format: uuid */
+                letterId: string;
+              };
               /** Format: uuid */
               requestId: string;
               versions: {

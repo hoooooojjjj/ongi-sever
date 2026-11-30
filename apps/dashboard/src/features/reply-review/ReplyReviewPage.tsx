@@ -5,10 +5,7 @@ import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import {
-  guidelineItems as mockGuidelineItems,
-  revisionOptions,
-} from "../prototype/fixtures";
+import { guidelineItems as mockGuidelineItems } from "../prototype/fixtures";
 import { analysisLabels, statusLabels } from "../prototype/model";
 import type { Letter, Reply, ReviewConfirmation } from "../prototype/model";
 import {
@@ -19,10 +16,7 @@ import {
 import { QuickReviewCards } from "../prototype/QuickReviewCards";
 import { ReviewModeTabs } from "../../shared/ui/ReviewModeTabs";
 import type { ReviewMode } from "../../shared/ui/ReviewModeTabs";
-import {
-  requiresRevisionMessage,
-  revisionRequestError,
-} from "../prototype/revision-feedback";
+import { revisionRequestError } from "../prototype/revision-feedback";
 import {
   Badge,
   Button,
@@ -36,9 +30,8 @@ import {
   dateLabel,
 } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
-import { aiLabels, ocrLabels } from "../../shared/ui/ProcessingStatus";
+import { aiLabels } from "../../shared/ui/ProcessingStatus";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
-import { AdvancedFilters } from "../../shared/ui/AdvancedFilters";
 import { AnalysisOverview } from "../../shared/ui/AnalysisOverview";
 import {
   replyMailboxes,
@@ -50,25 +43,26 @@ import {
 import type { ReplyMailboxId } from "./mailboxes";
 import { useIntake } from "../prototype/useIntake";
 import { ReplyReviewList } from "./ReplyReviewList";
+import { sortReplyReview } from "./replyReviewOrder";
+import type { ReplyReviewTab } from "./ReplyReviewList";
 import { ReplyReviewDetail } from "./ReplyReviewDetail";
 export function ReplyReviewPage({
   replyId,
   mailbox = "intake",
+  initialTab,
 }: {
   replyId?: string;
   mailbox?: ReplyMailboxId;
+  initialTab?: ReplyReviewTab;
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
   const intake = useIntake("reply");
-  const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState(
     mailbox === "review" ? "priority" : "recent",
   );
-  const [ocr, setOcr] = useState("");
-  const [ai, setAi] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState(false);
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
@@ -87,30 +81,16 @@ export function ReplyReviewPage({
     search,
     status,
     sort,
-    recommendation: filter,
-    ocr,
-    ai,
   });
   const quickCount = matching.filter(canQuickReply).length;
   const replies =
     mailbox === "review"
-      ? selectReplies(state.replies, "intake", { sort })
-          .filter((r) => r.status === "review" || r.status === "shipping")
-          .sort((a, b) => {
-            if (sort !== "priority") return 0;
-            const rank = (r: Reply) =>
-              r.status === "shipping"
-                ? 4
-                : r.recommendation === "unreadable" ||
-                    ["failed", "unreadable"].includes(r.processing.ocrStatus)
-                  ? 0
-                  : r.recommendation === "rewrite"
-                    ? 1
-                    : r.recommendation === "pass"
-                      ? 2
-                      : 3;
-            return rank(a) - rank(b);
-          })
+      ? sortReplyReview(
+          selectReplies(state.replies, "intake", { sort }).filter((r) =>
+            ["review", "shipping", "revision", "rejected"].includes(r.status),
+          ),
+          sort,
+        )
       : matching;
   const reply = state.replies.find((r) => r.id === replyId);
   const navigation =
@@ -183,12 +163,13 @@ export function ReplyReviewPage({
           <TaskFeedback {...task} />
           <ReplyReviewList
             replies={replies}
-            selected={ids}
-            onSelect={setSelected}
+            letters={state.letters}
+            folders={state.folders}
+            totalSubmitted={state.replies.length}
             onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
-            onBulk={openBulk}
             sort={sort}
             onSort={setSort}
+            initialTab={initialTab}
           />
         </>
       )}
@@ -281,59 +262,6 @@ export function ReplyReviewPage({
               <option value="oldest">오래 기다린 순</option>
             </Select>
           </div>
-          <AdvancedFilters active={[filter, ocr, ai].filter(Boolean).length}>
-            <Select
-              label="AI 답장 검수 결과"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="">결과 전체</option>
-              {(["unreadable", "rewrite", "pass", "analyzing"] as const).map(
-                (k) => (
-                  <option key={k} value={k}>
-                    {analysisLabels[k]}
-                  </option>
-                ),
-              )}
-            </Select>
-            <Select
-              label="답장 OCR 상태"
-              value={ocr}
-              onChange={(e) => setOcr(e.target.value)}
-            >
-              <option value="">OCR 전체</option>
-              {Object.entries(ocrLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="AI 답장 검수 상태"
-              value={ai}
-              onChange={(e) => setAi(e.target.value)}
-            >
-              <option value="">AI 검수 전체</option>
-              {Object.entries(aiLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label
-                    .replace("분석", "답장 검수")
-                    .replace("판단", "답장 검수")}
-                </option>
-              ))}
-            </Select>
-            <Button
-              onClick={() => {
-                setSearch("");
-                setFilter("");
-                setStatus("");
-                setOcr("");
-                setAi("");
-              }}
-            >
-              필터 초기화
-            </Button>
-          </AdvancedFilters>
           {!!ids.length && (
             <div className="selection-bar">
               <strong>{ids.length}통 선택됨</strong>
@@ -555,7 +483,6 @@ export function LegacyReplyDetail({
     "",
   );
   const [modal, setModal] = useState(false);
-  const [issues, setIssues] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [evaluation, setEvaluation] = useState<(boolean | undefined)[]>(
     Array(4).fill(undefined),
@@ -578,7 +505,7 @@ export function LegacyReplyDetail({
           ids: [r.id],
           decision,
           memo,
-          issues,
+          issues: [],
           message,
           evaluation: manualMode ? (evaluation as boolean[]) : [],
           manualReview,
@@ -821,44 +748,16 @@ export function LegacyReplyDetail({
         >
           {decision === "revision" ? (
             <>
-              <p>
-                간단한 수정 항목만 선택하세요. 어조·내용 문제는 반려로
-                처리합니다.
-              </p>
-              {revisionOptions.map((i) => (
-                <label className="check" key={i}>
-                  <input
-                    type="checkbox"
-                    checked={issues.includes(i)}
-                    onChange={(e) =>
-                      setIssues(
-                        e.target.checked
-                          ? [...issues, i]
-                          : issues.filter((x) => x !== i),
-                      )
-                    }
-                  />
-                  {i}
-                </label>
-              ))}
-              <Field label="추가 메시지 (선택)">
+              <Field label="수정 요청 내용 (필수)">
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  required={requiresRevisionMessage(issues)}
-                  aria-describedby={
-                    requiresRevisionMessage(issues)
-                      ? "revision-message-help"
-                      : undefined
-                  }
+                  required
+                  maxLength={4000}
+                  placeholder="우체부가 고쳐야 할 내용을 구체적으로 입력해 주세요."
                 />
               </Field>
-              {requiresRevisionMessage(issues) && (
-                <p id="revision-message-help" className="muted">
-                  ‘기타’를 선택한 경우 구체적인 수정 내용을 추가 메시지에 반드시
-                  입력해 주세요. 공백만 입력할 수 없습니다.
-                </p>
-              )}
+              <p className="muted">입력한 내용은 같은 우체부에게 전달됩니다.</p>
             </>
           ) : (
             <p>
@@ -876,8 +775,7 @@ export function LegacyReplyDetail({
               variant={decision === "reject" ? "danger" : "primary"}
               disabled={
                 task.busy ||
-                (decision === "revision" &&
-                  !!revisionRequestError(issues, message))
+                (decision === "revision" && !!revisionRequestError([], message))
               }
               onClick={() => {
                 void review();

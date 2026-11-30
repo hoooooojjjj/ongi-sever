@@ -59,13 +59,6 @@ export function StaffNavigation({
             xmlns="http://www.w3.org/2000/svg"
           >
             <rect width="24" height="18" rx="3" fill="#FDD509" />
-            <path
-              d="M3 4L12 11L21 4"
-              stroke="#1A1A1A"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
           </svg>
         </span>
         <span className="sidebar-title">온기 관리자</span>

@@ -79,17 +79,24 @@ test("detail evidence numbers appear only for exact source quotes", () => {
       text,
       evidence: ["실제 근거 문장.", "없는 근거"],
       numberedEvidence: true,
-      analysisNotes: ["저장된 위험 신호"],
+      analysisNotes: ["저장된 위험 신호", "없는 근거의 신호"],
     }),
   );
   assert.equal((markup.match(/data-evidence-number=/g) ?? []).length, 1);
   assert.ok(markup.includes('data-evidence-number="근거 1"'));
+  assert.ok(markup.includes('class="document-evidence-badge">근거 1</strong>'));
+  assert.ok(
+    markup.includes(
+      'class="document-evidence-title">저장된 위험 신호</strong>',
+    ),
+  );
   assert.ok(
     markup.indexOf("저장된 위험 신호") > markup.indexOf("실제 근거 문장."),
   );
   assert.ok(
     markup.indexOf("저장된 위험 신호") < markup.indexOf("마지막 문장."),
   );
+  assert.ok(!markup.includes("없는 근거의 신호"));
   const withoutEvidence = renderToStaticMarkup(
     h(EvidenceText, {
       text,
@@ -110,12 +117,17 @@ test("reply explanation appears only beside a linked, highlighted quote", () => 
       evidence: ["실제 답장 근거."],
       numberedEvidence: true,
       evidenceNotes: {
-        "실제 답장 근거.": "저장된 가이드라인 설명",
+        "실제 답장 근거.": {
+          title: "W3 비난·훈계·강요 방지 · 미충족",
+          text: "저장된 가이드라인 설명",
+        },
         "없는 문장": "표시하면 안 되는 설명",
       },
     }),
   );
   assert.ok(markup.includes("저장된 가이드라인 설명"));
+  assert.ok(markup.includes("W3 비난·훈계·강요 방지 · 미충족"));
+  assert.ok(markup.includes('class="document-evidence-badge">근거 1</strong>'));
   assert.ok(
     markup.indexOf("저장된 가이드라인 설명") >
       markup.indexOf("실제 답장 근거."),

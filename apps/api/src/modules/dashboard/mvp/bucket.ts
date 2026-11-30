@@ -42,6 +42,12 @@ export class SupabaseMvpBucket implements Bucket {
       throw new ServiceUnavailableException("MVP_STORAGE_UNAVAILABLE");
     return Buffer.from(await data.arrayBuffer());
   }
+  async remove(path: string) {
+    await this.privateBucket();
+    const { error } = await this.db.storage.from(this.name).remove([path]);
+    if (error) throw new ServiceUnavailableException("MVP_STORAGE_UNAVAILABLE");
+    this.urls.delete(path);
+  }
   async url(path: string) {
     await this.privateBucket();
     const cached = this.urls.get(path);

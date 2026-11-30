@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Page } from "../../features/prototype/model";
 import { Button, Tabs } from "./Primitives";
 import { EvidenceText } from "./EvidenceText";
-import type { EvidencePosition } from "./EvidenceText";
+import type { EvidenceNote, EvidencePosition } from "./EvidenceText";
+import zoomIcon from "../../assets/icons/figma-w05-zoom.svg";
 type ViewerTab = "image" | "text" | "original" | "original-text";
 
 export function DocumentViewer({
@@ -18,8 +19,10 @@ export function DocumentViewer({
   numberedEvidence = false,
   analysisNotes = [],
   evidenceNotes = {},
+  focusEvidence,
   textFirst = false,
   originalAsAction = false,
+  compactTools = false,
 }: {
   pages: Page[];
   text: string;
@@ -37,9 +40,11 @@ export function DocumentViewer({
   evidencePositions?: EvidencePosition[];
   numberedEvidence?: boolean;
   analysisNotes?: string[];
-  evidenceNotes?: Record<string, string>;
+  evidenceNotes?: Record<string, string | EvidenceNote | EvidenceNote[]>;
+  focusEvidence?: { quote: string; nonce: number };
   textFirst?: boolean;
   originalAsAction?: boolean;
+  compactTools?: boolean;
 }) {
   const [tab, setTab] = useState<ViewerTab>(
     initialTab ?? (pages.some((p) => p.src) ? "image" : "text"),
@@ -48,6 +53,8 @@ export function DocumentViewer({
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
   const userSelectedTab = useRef(false);
+  const viewerRef = useRef<HTMLDivElement>(null);
+  const focusedEvidenceNonce = useRef<number | undefined>(undefined);
   const documentKey = pages.map((p) => p.id).join("|");
   useEffect(() => {
     userSelectedTab.current = false;
@@ -61,11 +68,27 @@ export function DocumentViewer({
       setTab(initialTab);
     }
   }, [initialTab, unreadable]);
+  useEffect(() => {
+    if (!focusEvidence || focusedEvidenceNonce.current === focusEvidence.nonce)
+      return;
+    if (tab !== "text") {
+      setTab("text");
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const match = Array.from(
+        viewerRef.current?.querySelectorAll("mark.evidence-highlight") ?? [],
+      ).find((item) => item.textContent === focusEvidence.quote);
+      match?.scrollIntoView({ behavior: "smooth", block: "center" });
+      focusedEvidenceNonce.current = focusEvidence.nonce;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusEvidence, tab]);
   const active = tab === "original" && original ? original.pages : pages;
   const index = Math.min(page, active.length - 1);
   const showingOriginal = tab === "original" || tab === "original-text";
   return (
-    <div className="document-viewer">
+    <div className="document-viewer" ref={viewerRef}>
       <div className="document-viewer-header">
         <Tabs
           value={tab}
@@ -136,37 +159,87 @@ export function DocumentViewer({
         </div>
       ) : (
         <>
-          <div className="row wrap viewer-tools">
-            <Button disabled={index <= 0} onClick={() => setPage(index - 1)}>
-              이전 장
-            </Button>
-            <span>
-              {index + 1} / {active.length}장
-            </span>
-            <Button
-              disabled={index >= active.length - 1}
-              onClick={() => setPage(index + 1)}
-            >
-              다음 장
-            </Button>
-            <Button
-              aria-label="확대"
-              disabled={zoom >= 200}
-              onClick={() => setZoom(zoom + 25)}
-            >
-              ＋
-            </Button>
-            <Button
-              aria-label="축소"
-              disabled={zoom <= 50}
-              onClick={() => setZoom(zoom - 25)}
-            >
-              －
-            </Button>
-            <span>{zoom}%</span>
-            <Button onClick={() => setRotation((rotation + 90) % 360)}>
-              회전
-            </Button>
+          <div
+            className={`row wrap viewer-tools ${compactTools ? "viewer-tools-compact" : ""}`}
+          >
+            {!compactTools ? (
+              <>
+                <Button
+                  disabled={index <= 0}
+                  onClick={() => setPage(index - 1)}
+                >
+                  이전 장
+                </Button>
+                <span>
+                  {index + 1} / {active.length}장
+                </span>
+                <Button
+                  disabled={index >= active.length - 1}
+                  onClick={() => setPage(index + 1)}
+                >
+                  다음 장
+                </Button>
+                <Button
+                  aria-label="확대"
+                  disabled={zoom >= 200}
+                  onClick={() => setZoom(zoom + 25)}
+                >
+                  ＋
+                </Button>
+                <Button
+                  aria-label="축소"
+                  disabled={zoom <= 50}
+                  onClick={() => setZoom(zoom - 25)}
+                >
+                  －
+                </Button>
+                <span>{zoom}%</span>
+                <Button onClick={() => setRotation((rotation + 90) % 360)}>
+                  회전
+                </Button>
+              </>
+            ) : (
+              <>
+                {active.length > 1 && (
+                  <>
+                    <Button
+                      disabled={index <= 0}
+                      onClick={() => setPage(index - 1)}
+                    >
+                      이전 장
+                    </Button>
+                    <span>
+                      {index + 1} / {active.length}장
+                    </span>
+                    <Button
+                      disabled={index >= active.length - 1}
+                      onClick={() => setPage(index + 1)}
+                    >
+                      다음 장
+                    </Button>
+                  </>
+                )}
+                <Button
+                  aria-label="확대"
+                  disabled={zoom >= 200}
+                  onClick={() => setZoom(zoom + 25)}
+                >
+                  <img src={zoomIcon} alt="" />
+                </Button>
+                {zoom > 100 && (
+                  <Button aria-label="축소" onClick={() => setZoom(zoom - 25)}>
+                    －
+                  </Button>
+                )}
+                <span>{zoom}%</span>
+                <Button onClick={() => setRotation((rotation + 90) % 360)}>
+                  회전
+                </Button>
+                <span className="viewer-download-unavailable">
+                  원본 다운로드 불가
+                </span>
+              </>
+            )}
           </div>
           <div className="document-canvas">
             <img

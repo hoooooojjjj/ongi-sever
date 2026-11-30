@@ -2,6 +2,7 @@ import type { Command, DemoState } from "./model";
 import { initialState } from "./fixtures";
 import { applyCommand } from "./transitions";
 import { migrateDemoState } from "./migrations";
+import { purgeExpiredDiscards } from "./trash";
 export const storageKey = "ongi.prototype.v1";
 export interface StorageAdapter {
   getItem(key: string): string | null;
@@ -18,7 +19,7 @@ export interface PrototypeRepository {
 }
 type ReadResult =
   | { kind: "missing"; raw: null }
-  | { kind: "ready"; raw: string; state: DemoState }
+  | { kind: "ready"; raw: string; state: DemoState; purged: boolean }
   | { kind: "error"; message: string };
 const readError =
   "저장된 시연 데이터를 읽지 못했습니다. 기존 저장값은 변경하지 않았습니다. 저장소 접근이나 데이터 복구 후 다시 읽거나, 직접 초기화를 선택해 주세요. 변경·저장과 가상 분석을 중단했습니다.";
@@ -49,11 +50,21 @@ export function createMockRepository(
       // Always read storage first; the cache must never hide access errors.
       // Reuse a successful migration while its raw value is unchanged, so a
       // read-only recovery cannot regenerate legacy job IDs before first save.
-      if (migrated?.raw === raw) return migrated;
+      if (migrated?.raw === raw) {
+        const state = purgeExpiredDiscards(migrated.state, Date.now());
+        return {
+          ...migrated,
+          state,
+          purged: migrated.purged || state !== migrated.state,
+        };
+      }
+      const legacy = migrateDemoState(JSON.parse(raw));
+      const state = purgeExpiredDiscards(legacy, Date.now());
       migrated = {
         kind: "ready",
         raw,
-        state: migrateDemoState(JSON.parse(raw)),
+        state,
+        purged: state !== legacy,
       };
       return migrated;
     } catch {
@@ -112,6 +123,16 @@ export function createMockRepository(
     const result = read();
     if (result.kind === "error") throw block(result.message);
     if (result.kind === "missing") throw block(missingError);
+    const serialized = JSON.stringify(result.state);
+    if (result.purged && serialized !== result.raw) {
+      try {
+        if (backing.getItem(storageKey) !== result.raw)
+          throw new Error("changed");
+        backing.setItem(storageKey, serialized);
+      } catch {
+        throw block(writeError);
+      }
+    }
     accept(result.state);
   };
   const onStorage = (e: StorageEvent) => {

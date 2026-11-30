@@ -9,6 +9,7 @@ import {
 } from "./processing";
 import { needsDirectReview } from "./processing-model";
 import { revisionRequestError } from "./revision-feedback";
+import { discardExpired, purgeExpiredDiscards } from "./trash";
 import {
   canQuickLetter,
   canQuickReply,
@@ -285,6 +286,7 @@ export function applyCommand(
           l.holdReason = reason;
           l.heldAt = s.now;
           delete l.decision;
+          delete l.discardedAt;
         } else {
           l.decision = command.decision;
           l.status =
@@ -293,6 +295,11 @@ export function applyCommand(
               : command.decision === "risk"
                 ? "meeting"
                 : "discarded";
+          if (command.decision === "discard")
+            l.discardedAt = new Date(
+              Math.max(Date.parse(s.now), at),
+            ).toISOString();
+          else delete l.discardedAt;
         }
         record(
           l,
@@ -334,6 +341,22 @@ export function applyCommand(
         "보류 해제 · 분류 검토 재개",
         l.holdReason ?? "이전 보류 사유 기록 없음",
       );
+      break;
+    }
+    case "restoreDiscarded": {
+      const l = letter(command.id);
+      requireValue(
+        l.status === "discarded" && l.decision === "discard",
+        "휴지통의 편지만 복원할 수 있습니다.",
+      );
+      requireValue(
+        l.discardedAt && !discardExpired(l, Math.max(Date.parse(s.now), at)),
+        "복원 기간이 지났거나 폐기 시각을 확인할 수 없습니다.",
+      );
+      l.status = "pending";
+      delete l.decision;
+      delete l.discardedAt;
+      record(l, "휴지통에서 복원");
       break;
     }
     case "claim": {
@@ -665,6 +688,38 @@ export function applyCommand(
       m.finishedAt = s.now;
       break;
     }
+    case "recordMeeting": {
+      requireValue(
+        !s.meetings.some((m) => !m.finishedAt),
+        "진행 중인 기존 회의를 먼저 마무리해 주세요.",
+      );
+      const l = letter(command.letterId);
+      requireValue(l.status === "meeting", "현재 회의 안건이 아닙니다.");
+      const d = command.decision;
+      requireValue(d.assignee.trim(), "담당자를 입력해 주세요.");
+      s.meetings.push({
+        id: `M-${crypto.randomUUID().slice(0, 8)}`,
+        startedAt: s.now,
+        finishedAt: s.now,
+        letterIds: [l.id],
+        decisions: { [l.id]: d },
+        rounds: { [l.id]: l.round },
+      });
+      record(
+        l,
+        `회의 ${l.round}차: ${d.action}`,
+        [d.assignee, d.memo, d.reason, d.todo].filter(Boolean).join(" · "),
+      );
+      if (d.action === "재논의") l.round++;
+      else if (d.action === "일반 편지로 전환") {
+        l.status = "available";
+        l.decision = "normal";
+      } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+        l.status = "available";
+        l.decision = "risk";
+      } else l.status = "resolved";
+      break;
+    }
     case "advanceTime": {
       requireValue(
         Number.isInteger(command.days) &&
@@ -698,5 +753,5 @@ export function applyCommand(
       break;
     }
   }
-  return s;
+  return purgeExpiredDiscards(s, Date.parse(s.now));
 }

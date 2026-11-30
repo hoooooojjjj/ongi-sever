@@ -346,7 +346,7 @@ test("reply detailed preference and feedback survive revision/resubmission, whil
     decision: "revision",
     quickReview: undefined,
     issues: ["상담 안내 QR 미동봉"],
-    message: "",
+    message: "상담 안내 QR을 동봉해 주세요.",
   });
   next = applyCommand(next, {
     type: "submitReply",

@@ -43,6 +43,20 @@ const confirmations = z
   )
   .optional();
 const category = z.enum(["학교", "가족", "진로", "관계", "건강", "기타"]);
+const meetingDecision = z
+  .object({
+    action: z.enum([
+      "전문 상담가 답장",
+      "외부 기관 연계",
+      "일반 편지로 전환",
+      "재논의",
+    ]),
+    assignee: short,
+    memo,
+    reason: memo,
+    todo: memo,
+  })
+  .strict();
 export const commands = {
   intake: z
     .object({
@@ -67,6 +81,7 @@ export const commands = {
     .strict(),
   updateHeld: z.object({ id: uuid, reason: short, memo }).strict(),
   resumeReview: z.object({ id: uuid }).strict(),
+  restoreDiscarded: z.object({ id: uuid }).strict(),
   requestDetailedReview: z
     .object({
       id: uuid,
@@ -114,23 +129,13 @@ export const commands = {
   saveMeeting: z
     .object({
       letterId: uuid,
-      decision: z
-        .object({
-          action: z.enum([
-            "전문 상담가 답장",
-            "외부 기관 연계",
-            "일반 편지로 전환",
-            "재논의",
-          ]),
-          assignee: short,
-          memo: short,
-          reason: memo,
-          todo: memo,
-        })
-        .strict(),
+      decision: meetingDecision.extend({ memo: short }),
     })
     .strict(),
   finishMeeting: z.object({}).strict(),
+  recordMeeting: z
+    .object({ letterId: uuid, decision: meetingDecision })
+    .strict(),
   retry: z.object({ target: z.enum(["letter", "reply"]), id: uuid }).strict(),
 };
 export const commandEnvelope = z
@@ -468,6 +473,7 @@ export function execute(
         l.holdReason = a.holdReason;
         l.heldAt = new Date().toISOString();
         delete l.decision;
+        delete l.discardedAt;
       } else {
         l.decision = a.decision;
         l.status =
@@ -476,10 +482,32 @@ export function execute(
             : a.decision === "risk"
               ? "meeting"
               : "discarded";
+        if (a.decision === "discard") l.discardedAt = new Date().toISOString();
+        else delete l.discardedAt;
       }
       record(u, l, actor, "직원 분류: " + a.decision, a.memo);
       u.put("letters", l);
     }
+  } else if (name === "restoreDiscarded") {
+    const l = get(a.id);
+    fail(
+      l.status === "discarded" && l.decision === "discard",
+      "MVP_NOT_DISCARDED",
+    );
+    const at = l.discardedAt ? Date.parse(l.discardedAt) : NaN;
+    fail(
+      Number.isFinite(at) && Date.now() < at + 30 * 86400000,
+      "MVP_RESTORE_PERIOD_ENDED",
+    );
+    fail(
+      !u.list("replies", (r) => r.letterId === l.id).length,
+      "MVP_DISCARD_HAS_REPLY",
+    );
+    l.status = "pending";
+    delete l.decision;
+    delete l.discardedAt;
+    record(u, l, actor, "휴지통에서 복원");
+    u.put("letters", l);
   } else if (name === "updateHeld" || name === "resumeReview") {
     const l = get(a.id);
     fail(l.status === "held");
@@ -624,11 +652,7 @@ export function execute(
     return reply;
   } else if (name === "review") {
     if (a.decision === "revision")
-      fail(
-        a.issues.length &&
-          (!a.issues.includes("기타 (간단한 것)") || a.message.trim()),
-        "MVP_FEEDBACK_REQUIRED",
-      );
+      fail(a.message.trim(), "MVP_FEEDBACK_REQUIRED");
     for (const id of new Set<string>(a.ids)) {
       const reply = requireEntity(u, "replies", id, expected),
         l = get(reply.letterId),
@@ -653,7 +677,7 @@ export function execute(
         );
       Object.assign(reply, {
         memo: a.memo,
-        message: a.message,
+        message: a.decision === "revision" ? a.message.trim() : a.message,
         feedbackIssues: a.issues,
         evaluation: a.evaluation,
         status:
@@ -748,6 +772,33 @@ export function execute(
     }
     m.finishedAt = new Date().toISOString();
     u.put("meetings", m);
+  } else if (name === "recordMeeting") {
+    fail(
+      !u.list("meetings", (m) => !m.finishedAt).length,
+      "MVP_MEETING_ALREADY_OPEN",
+    );
+    const l = get(a.letterId);
+    fail(l.status === "meeting", "MVP_NOT_MEETING_ITEM");
+    const d = a.decision;
+    const now = new Date().toISOString();
+    u.put("meetings", {
+      id: randomUUID(),
+      startedAt: now,
+      finishedAt: now,
+      letterIds: [l.id],
+      decisions: { [l.id]: d },
+      rounds: { [l.id]: l.round },
+    });
+    if (d.action === "재논의") l.round++;
+    else if (d.action === "일반 편지로 전환") {
+      l.status = "available";
+      l.decision = "normal";
+    } else if (["전문 상담가 답장", "외부 기관 연계"].includes(d.action)) {
+      l.status = "available";
+      l.decision = "risk";
+    } else l.status = "resolved";
+    record(u, l, actor, "회의 결정", JSON.stringify(d));
+    u.put("letters", l);
   } else if (name === "retry") {
     const entity = requireEntity(
       u,

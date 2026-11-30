@@ -89,6 +89,19 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
   }
   async tick(): Promise<boolean> {
     if (
+      this.service.store.expiredDiscards &&
+      this.service.store.purgeExpiredDiscard
+    ) {
+      const expired = await this.service.store.expiredDiscards();
+      if (expired.length) {
+        const candidate = expired[0];
+        for (const path of candidate.paths)
+          await this.service.bucket.remove(path);
+        await this.service.store.purgeExpiredDiscard(candidate.id);
+        return true;
+      }
+    }
+    if (
       this.service.store.hasPendingWork &&
       !(await this.service.store.hasPendingWork())
     ) {
