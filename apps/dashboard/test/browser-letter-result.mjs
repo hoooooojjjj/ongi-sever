@@ -29,7 +29,7 @@ async function loadFixture(state, id) {
   await b.waitFor("document.readyState === 'complete'");
   await loginIfNeeded();
   await b.waitFor(
-    `document.querySelector('.review-detail')?.textContent.includes(${JSON.stringify(id)})`,
+    `location.hash.includes(${JSON.stringify(id)}) && document.querySelector('.review-detail .review-letter-code')?.textContent.startsWith('W-')`,
   );
 }
 
@@ -72,6 +72,7 @@ try {
     await chooseDecision(choice);
     const result = await confirmAndRead();
     assert.match(result.text, /분류가 확정됐어요/);
+    if (choice === "discard") assert.match(result.text, /30일 이내 복원/);
     assert.equal(result.summary[0], target.id);
     assert.equal(result.summary[2], `${preCount - 1}통`);
     assert.equal(

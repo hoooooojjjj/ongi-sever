@@ -22,6 +22,7 @@ const allowed = new Set([
   "browser-figma-list-entrypoints.mjs",
   "browser-letter-result.mjs",
   "browser-completed-letters.mjs",
+  "browser-w04-detail.mjs",
 ]);
 const journeys = process.argv.length > 2 ? process.argv.slice(2) : defaults;
 if (journeys.some((name) => !allowed.has(name)))

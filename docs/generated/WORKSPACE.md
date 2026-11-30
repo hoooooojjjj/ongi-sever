@@ -117,6 +117,8 @@
 - [apps/dashboard/src/assets/icons/figma-w021-back.svg](../../apps/dashboard/src/assets/icons/figma-w021-back.svg)
 - [apps/dashboard/src/assets/icons/figma-w03-check.svg](../../apps/dashboard/src/assets/icons/figma-w03-check.svg)
 - [apps/dashboard/src/assets/icons/figma-w03-trash.svg](../../apps/dashboard/src/assets/icons/figma-w03-trash.svg)
+- [apps/dashboard/src/assets/icons/figma-w04-label-add.svg](../../apps/dashboard/src/assets/icons/figma-w04-label-add.svg)
+- [apps/dashboard/src/assets/icons/figma-w04-label-remove.svg](../../apps/dashboard/src/assets/icons/figma-w04-label-remove.svg)
 - [apps/dashboard/src/assets/icons/groups.svg](../../apps/dashboard/src/assets/icons/groups.svg)
 - [apps/dashboard/src/assets/icons/mailbox.svg](../../apps/dashboard/src/assets/icons/mailbox.svg)
 - [apps/dashboard/src/assets/icons/mark_as_unread.svg](../../apps/dashboard/src/assets/icons/mark_as_unread.svg)

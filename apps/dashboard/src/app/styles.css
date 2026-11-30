@@ -8945,6 +8945,167 @@ dialog:has(.compact-upload) {
   background: #fff;
   border: 1px solid #dbd9d4;
 }
+/* W-04: latest Figma detail typography, evidence and staff controls. */
+.review-detail .review-crumb {
+  border: 0;
+  background: transparent;
+  margin-bottom: 12px;
+}
+.review-detail .review-crumb > span {
+  color: #a8a49a;
+  font-size: 18px;
+}
+.review-detail .review-heading h1 {
+  max-width: min(42%, 470px);
+  font-size: 32px;
+}
+.review-detail .review-letter-code {
+  overflow: hidden;
+  max-width: 28%;
+  color: #6e6b61;
+  text-overflow: ellipsis;
+}
+.review-detail .review-columns {
+  min-height: 895px;
+}
+.review-detail {
+  padding-right: 20px;
+}
+.review-detail .review-document .paper {
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 22px;
+  line-height: 1.5;
+}
+.review-detail .review-document {
+  padding: 20px;
+}
+.review-detail .review-panel {
+  padding-right: 24px;
+  padding-left: 20px;
+}
+.review-detail .review-document .document-analysis-note {
+  color: #9e2924;
+  font-size: 16px;
+  margin-right: 24px;
+  margin-left: 24px;
+}
+.review-detail .review-document .tabs button {
+  font-size: 18px;
+}
+.review-detail .review-panel h2 {
+  font-size: 20px;
+}
+.review-detail-risk .review-result.risk {
+  background: #ffebe8;
+}
+.review-detail-risk .review-result.risk > strong {
+  color: #e5484d;
+  font-size: 24px;
+}
+.review-detail-risk .review-confidence,
+.review-detail-risk .review-confidence strong,
+.review-detail-risk .review-panel > .review-label,
+.review-detail-risk .review-evidence-badge {
+  color: #9e2626;
+}
+.review-detail .review-confidence {
+  font-size: 18px;
+}
+.review-detail .review-label {
+  font-size: 18px;
+}
+.review-detail .review-panel blockquote {
+  font-size: 18px;
+}
+.review-detail .review-risk-signals span {
+  font-size: 16px;
+}
+.review-evidence-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.review-evidence-link:focus-visible {
+  outline: 2px solid #d94038;
+  outline-offset: 3px;
+}
+.review-detail-risk .review-evidence-badge {
+  background: #d94038;
+  color: #fff;
+  font-size: 14px;
+}
+.review-detail .review-labels .review-category-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px 4px 11px;
+  background: #ffeaa0;
+  color: #6b4f00;
+  font-size: 16px;
+}
+.review-detail .review-labels .review-category-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #e9e9e7;
+  font-size: 16px;
+}
+.review-category-label img,
+.review-category-add img {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.review-detail .review-decisions label {
+  min-height: 112px;
+  padding: 12px;
+}
+.review-detail .review-decisions label.selected {
+  padding: 11px;
+}
+.review-detail .review-decisions strong {
+  font-size: 18px;
+}
+.review-detail .review-decisions small {
+  font-size: 15px;
+}
+.review-detail .review-classification textarea {
+  min-height: 72px;
+  font-size: 16px;
+}
+.review-detail .review-actions .button {
+  font-size: 16px;
+}
+.review-detail .review-actions .button:first-child {
+  min-width: 72px;
+}
+@media (max-width: 800px) {
+  .review-detail .review-columns {
+    min-height: 0;
+  }
+}
+@media (max-width: 480px) {
+  .review-detail {
+    padding-right: 16px;
+  }
+  .review-detail .review-letter-code {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .review-detail .review-heading h1 {
+    max-width: 100%;
+  }
+}
 @media (max-width: 700px) {
   .intake-letter-overview-heading {
     align-items: stretch;

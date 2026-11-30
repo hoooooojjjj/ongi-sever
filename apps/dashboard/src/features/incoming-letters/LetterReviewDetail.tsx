@@ -14,10 +14,14 @@ import { evidencePositions } from "../../shared/ui/EvidenceText";
 import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { HeldLetterPanel } from "./HeldLetterPanel";
+import { meetingIndex } from "../meetings/meetingIndex";
+import { isLetterUrgent } from "./folders";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
 import rightIcon from "../../assets/icons/figma-detail-right.svg";
 import successIcon from "../../assets/icons/figma-letter-success.svg";
+import removeLabelIcon from "../../assets/icons/figma-w04-label-remove.svg";
+import addLabelIcon from "../../assets/icons/figma-w04-label-add.svg";
 
 type Decision = "normal" | "risk" | "discard";
 type ClassificationResult = {
@@ -48,13 +52,15 @@ export function LetterReviewDetail({
   position: number;
   total: number;
 }) {
-  const { data } = usePrototype();
-  const document = latestMvp?.documents.find((d) => d.letterId === l.id);
-  const records = document
+  const { state, data } = usePrototype();
+  const folder = state.folders.find((item) => item.id === l.folderId);
+  const index = meetingIndex(l, folder);
+  const mvpDocument = latestMvp?.documents.find((d) => d.letterId === l.id);
+  const records = mvpDocument
     ? latestMvp?.runs
         .filter(
           (run) =>
-            run.documentId === document.id &&
+            run.documentId === mvpDocument.id &&
             run.status === "completed" &&
             run.kind !== "ocr",
         )
@@ -63,6 +69,10 @@ export function LetterReviewDetail({
   const task = useTask();
   const submitting = useRef(false);
   const [processed, setProcessed] = useState<ClassificationResult>();
+  const [focusEvidence, setFocusEvidence] = useState<{
+    quote: string;
+    nonce: number;
+  }>();
   const unreadable =
     ["unreadable", "failed"].includes(l.processing.ocrStatus) ||
     l.analysis.kind === "unreadable";
@@ -88,7 +98,10 @@ export function LetterReviewDetail({
   useEffect(() => {
     if (!memoEdited) setMemo(l.memo);
   }, [l.memo, memoEdited]);
-  const [decision, setDecision] = useState<Decision | "">("");
+  // The AI recommendation is only a starting selection; staff must still confirm it.
+  const [decision, setDecision] = useState<Decision | "">(
+    l.analysis.kind === "risk" ? "risk" : "",
+  );
   const [confirm, setConfirm] = useState<"hold">();
   const [holdReason, setHoldReason] = useState(l.holdReason ?? "");
   useEffect(() => {
@@ -168,16 +181,23 @@ export function LetterReviewDetail({
           <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>고민 편지 분류&nbsp; › &nbsp;편지</span>
+        <span>고민 편지 분류&nbsp; › &nbsp;{index.title}</span>
       </nav>
       <header className="review-heading">
-        <h1>{l.id}</h1>
-        <span className="review-chip">{l.region}</span>
+        <h1>{index.title}</h1>
+        <span className="review-letter-code">{index.code}</span>
         <span className="review-chip">
-          {new Date(l.receivedAt).toLocaleDateString("ko-KR", {
-            month: "2-digit",
-            day: "2-digit",
-          })}{" "}
+          {l.region || folder?.region || "지역 정보 없음"} · 수거{" "}
+          {folder?.volunteer || "수거자 정보 없음"}
+        </span>
+        <span className="review-chip">
+          {new Date(l.receivedAt)
+            .toLocaleDateString("en-US", {
+              timeZone: "Asia/Seoul",
+              month: "2-digit",
+              day: "2-digit",
+            })
+            .replace("/", ".")}{" "}
           접수
         </span>
         <div className="review-navigation">
@@ -189,7 +209,7 @@ export function LetterReviewDetail({
             <img src={leftIcon} alt="" />
           </button>
           <span>
-            우선 검토 {position} / {total}
+            {isLetterUrgent(l) ? "우선 검토" : "편지"} {position} / {total}
           </span>
           <button
             aria-label="다음 편지"
@@ -214,10 +234,11 @@ export function LetterReviewDetail({
             textFirst={!unreadable}
             evidence={l.analysis.evidence}
             evidencePositions={
-              document && records
-                ? evidencePositions(l.text, document.pages, records)
+              mvpDocument && records
+                ? evidencePositions(l.text, mvpDocument.pages, records)
                 : undefined
             }
+            focusEvidence={focusEvidence}
             initialTab={unreadable ? "image" : "text"}
             showEvidenceList={false}
             numberedEvidence={!unreadable}
@@ -272,12 +293,28 @@ export function LetterReviewDetail({
                   원문과 근거를 확인하고 직원이 분류해 주세요.
                 </p>
               )}
-              <p className="review-label">근거 문장</p>
+              <p className="review-label">
+                {risk ? "고위험 근거" : "근거 문장"}
+              </p>
               {l.analysis.evidence.length ? (
                 l.analysis.evidence.map((e, i) => (
                   <blockquote key={i}>
-                    <span className="review-evidence-badge">근거 {i + 1}</span>
-                    <span>“{e}”</span>
+                    <button
+                      type="button"
+                      className="review-evidence-link"
+                      title="원문에서 근거 보기"
+                      onClick={() =>
+                        setFocusEvidence((current) => ({
+                          quote: e,
+                          nonce: (current?.nonce ?? 0) + 1,
+                        }))
+                      }
+                    >
+                      <span className="review-evidence-badge">
+                        근거 {i + 1}
+                      </span>
+                      <span>“{e}”</span>
+                    </button>
                   </blockquote>
                 ))
               ) : (
@@ -353,23 +390,25 @@ export function LetterReviewDetail({
                 .map((label) => (
                   <button
                     key={label}
-                    className="review-chip"
-                    onClick={() =>
-                      editing &&
-                      (setLabelsEdited(true),
-                      setLabels(labels.filter((v) => v !== label)))
-                    }
-                    aria-label={editing ? `${label} 삭제` : label}
+                    type="button"
+                    className="review-chip review-category-label"
+                    onClick={() => {
+                      setLabelsEdited(true);
+                      setLabels(labels.filter((value) => value !== label));
+                    }}
+                    aria-label={`${label} 삭제`}
                   >
                     {label}
-                    {editing ? " ×" : ""}
+                    <img src={removeLabelIcon} alt="" />
                   </button>
                 ))}
               <button
-                className="review-chip outline"
+                type="button"
+                className="review-chip outline review-category-add"
                 onClick={() => setEditing(!editing)}
               >
-                {unreadable ? "+ 직접 입력" : "+ 라벨 수정"}
+                {!editing && <img src={addLabelIcon} alt="" />}
+                {editing ? "닫기" : unreadable ? "직접 입력" : "라벨 추가"}
               </button>
             </div>
             {editing && (
@@ -437,6 +476,7 @@ export function LetterReviewDetail({
                     <input
                       type="radio"
                       name="decision"
+                      value={value}
                       checked={decision === value}
                       onChange={() => setDecision(value)}
                     />
@@ -459,7 +499,11 @@ export function LetterReviewDetail({
               ) : (
                 <textarea
                   aria-label="직원 메모"
-                  placeholder="직원 메모 (선택) · 회의 안건에 함께 표시돼요"
+                  placeholder={
+                    decision === "risk"
+                      ? "회의 안건에 함께 표시돼요 (선택)"
+                      : "내부 검토 메모 (선택)"
+                  }
                   value={memo}
                   onChange={(e) => {
                     setMemoEdited(true);
@@ -484,17 +528,17 @@ export function LetterReviewDetail({
               {statusLabels[l.status]} · 처리 완료된 편지입니다.
             </p>
           )}
-          <details className="review-history">
-            <summary>분류·수정 이력 {l.history.length}건</summary>
-            {l.history.map((h, i) => (
-              <p key={i}>
-                {h.action}
-                <small>{h.note}</small>
-              </p>
-            ))}
-          </details>
         </section>
       </div>
+      <details className="review-history">
+        <summary>분류·수정 이력 {l.history.length}건</summary>
+        {l.history.map((h, i) => (
+          <p key={i}>
+            {h.action}
+            <small>{h.note}</small>
+          </p>
+        ))}
+      </details>
       {confirm === "hold" && (
         <Modal
           title="편지를 보류할까요?"
@@ -537,7 +581,7 @@ export function LetterReviewDetail({
                   ? "고위험군으로 판단되어 회의 안건에 올라갔어요."
                   : processed.decision === "normal"
                     ? "일반 편지로 확정되어 우체부 선택 목록에 등록됐어요."
-                    : "답장 불필요로 기록됐어요. 편지와 처리 이력은 보존돼요."}
+                    : "답장 대상에서 제외하고 휴지통에 보관했어요. 30일 이내 복원할 수 있어요."}
               </p>
             </div>
             <dl className="reply-result-summary">

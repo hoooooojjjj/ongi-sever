@@ -18,6 +18,7 @@ export function DocumentViewer({
   numberedEvidence = false,
   analysisNotes = [],
   evidenceNotes = {},
+  focusEvidence,
   textFirst = false,
   originalAsAction = false,
 }: {
@@ -38,6 +39,7 @@ export function DocumentViewer({
   numberedEvidence?: boolean;
   analysisNotes?: string[];
   evidenceNotes?: Record<string, string>;
+  focusEvidence?: { quote: string; nonce: number };
   textFirst?: boolean;
   originalAsAction?: boolean;
 }) {
@@ -48,6 +50,8 @@ export function DocumentViewer({
   const [zoom, setZoom] = useState(100);
   const [rotation, setRotation] = useState(0);
   const userSelectedTab = useRef(false);
+  const viewerRef = useRef<HTMLDivElement>(null);
+  const focusedEvidenceNonce = useRef<number | undefined>(undefined);
   const documentKey = pages.map((p) => p.id).join("|");
   useEffect(() => {
     userSelectedTab.current = false;
@@ -61,11 +65,27 @@ export function DocumentViewer({
       setTab(initialTab);
     }
   }, [initialTab, unreadable]);
+  useEffect(() => {
+    if (!focusEvidence || focusedEvidenceNonce.current === focusEvidence.nonce)
+      return;
+    if (tab !== "text") {
+      setTab("text");
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const match = Array.from(
+        viewerRef.current?.querySelectorAll("mark.evidence-highlight") ?? [],
+      ).find((item) => item.textContent === focusEvidence.quote);
+      match?.scrollIntoView({ behavior: "smooth", block: "center" });
+      focusedEvidenceNonce.current = focusEvidence.nonce;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusEvidence, tab]);
   const active = tab === "original" && original ? original.pages : pages;
   const index = Math.min(page, active.length - 1);
   const showingOriginal = tab === "original" || tab === "original-text";
   return (
-    <div className="document-viewer">
+    <div className="document-viewer" ref={viewerRef}>
       <div className="document-viewer-header">
         <Tabs
           value={tab}
