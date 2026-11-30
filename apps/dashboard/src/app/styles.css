@@ -8558,6 +8558,217 @@ dialog:has(.compact-upload) {
   width: 18px;
   height: 18px;
 }
+/* W-02-1: classification history. */
+.workspace-main:has(.completed-letter-page) {
+  min-height: 100vh;
+  padding: 28px 36px;
+  background: #fcfcfb;
+}
+.completed-letter-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.completed-letter-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.completed-letter-header h1 {
+  margin: 0;
+  color: #1a1a1a;
+  font-size: 32px;
+  line-height: 1.15;
+}
+.completed-letter-header .intake-select {
+  width: 120px;
+  height: 36px;
+  background-color: #e9e9e7;
+  font-size: 18px;
+}
+.completed-letter-navigation button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #8a877e;
+  font-size: 18px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+.completed-letter-navigation img {
+  width: 18px;
+  height: 18px;
+}
+.completed-letter-page h2 {
+  margin: -8px 0 2px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.completed-letter-table-wrap {
+  overflow: hidden;
+  border: 1px solid #eceae4;
+  border-radius: 16px;
+  background: #fff;
+}
+.completed-letter-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.completed-letter-table th {
+  padding: 11px 16px;
+  background: #fbfbf9;
+  color: #a8a49a;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+}
+.completed-letter-table td {
+  padding: 13px 16px;
+  border-top: 1px solid #f2f2f1;
+  color: #4a463e;
+  font-size: 18px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.completed-letter-table th:first-child {
+  width: 26.5%;
+}
+.completed-letter-table th:nth-child(2) {
+  width: 15%;
+}
+.completed-letter-table th:nth-child(3) {
+  width: 17.75%;
+}
+.completed-letter-table th:nth-child(4) {
+  width: 19.5%;
+}
+.completed-letter-table th:nth-child(5) {
+  width: 14.25%;
+}
+.completed-letter-table th:last-child {
+  width: 7%;
+}
+.completed-letter-table th:first-child,
+.completed-letter-table td:first-child {
+  padding-left: 24px;
+}
+.completed-letter-table th:last-child,
+.completed-letter-table td:last-child {
+  padding-right: 20px;
+  text-align: right;
+}
+.completed-letter-table td:first-child strong,
+.completed-letter-table td:first-child small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.completed-letter-table td:first-child strong {
+  color: #1a1a1a;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.completed-letter-table td:first-child small {
+  margin-top: 3px;
+  color: #8a877e;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.completed-letter-table td:nth-child(2) {
+  overflow: hidden;
+  padding-right: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.completed-letter-table tbody tr {
+  cursor: pointer;
+}
+.completed-letter-table tbody tr:hover {
+  background: #fffdf5;
+}
+.completed-letter-result {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.completed-letter-result.risk {
+  background: #ffebe8;
+  color: #d94038;
+}
+.completed-letter-result.normal {
+  background: #e8f5ec;
+  color: #2e7d4f;
+}
+.completed-letter-result.held {
+  background: #fff6c7;
+  color: #8a5a00;
+}
+.completed-letter-destination {
+  color: #1a1a1a !important;
+  font-weight: 500;
+}
+.completed-letter-date {
+  color: #6e6a60 !important;
+  white-space: nowrap;
+}
+.completed-letter-table td:last-child img {
+  width: 16px;
+  height: 16px;
+}
+.completed-letter-empty {
+  margin: 0;
+  padding: 32px;
+  color: #6e6a60;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .workspace-main:has(.completed-letter-page) {
+    padding: 20px 14px;
+  }
+  .completed-letter-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .completed-letter-table,
+  .completed-letter-table tbody,
+  .completed-letter-table tr,
+  .completed-letter-table td {
+    display: block;
+    width: 100%;
+  }
+  .completed-letter-table thead {
+    display: none;
+  }
+  .completed-letter-table tr {
+    position: relative;
+    padding: 14px 38px 14px 16px;
+    border-bottom: 1px solid #eceae4;
+  }
+  .completed-letter-table td,
+  .completed-letter-table td:first-child {
+    padding: 3px 0;
+    border: 0;
+  }
+  .completed-letter-table td:last-child {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    width: 16px;
+    padding: 0;
+  }
+}
 .meeting-agenda-table th:first-child,
 .meeting-agenda-table td:first-child {
   width: 28%;

@@ -56,6 +56,7 @@ import {
 import { IntakeFoldersTable } from "./IntakeFoldersTable";
 import { IntakeLetterOverview } from "./IntakeLetterOverview";
 import type { IntakeLetterList } from "./IntakeLetterOverview";
+import { CompletedLettersPage } from "./CompletedLettersPage";
 import { FolderLettersList } from "./FolderLettersList";
 import { LetterReviewDetail } from "./LetterReviewDetail";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -220,10 +221,16 @@ export function IncomingLettersPage({
           if (mailbox === "review")
             setReviewMode(canQuickLetter(l) ? "quick" : "detailed");
           navigate(
-            mailboxPath(mailbox, mailbox === "all" ? undefined : folderId),
+            initialList === "complete"
+              ? mailboxPath("records")
+              : mailboxPath(mailbox, mailbox === "all" ? undefined : folderId),
           );
         }}
       />
+    );
+  if (initialList === "complete" && !folderId)
+    return (
+      <CompletedLettersPage letters={state.letters} folders={state.folders} />
     );
   if (folder && !letterId)
     return (
@@ -577,6 +584,7 @@ export function IncomingLettersPage({
           initialList={initialList}
           sort={sort}
           onSort={setSort}
+          onOpenCompleted={() => navigate(mailboxPath("records"))}
           onOpenDiscardLog={() => setShowDiscardLog(true)}
           onOpen={(letter) =>
             navigate(mailboxPath("all", letter.folderId, letter.id))

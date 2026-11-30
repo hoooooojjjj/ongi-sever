@@ -171,7 +171,13 @@ function PrototypeApp() {
                 mailbox={legacyLetterList ? "all" : mailbox}
                 initialList={legacyLetterList}
                 folderId={route[3] === "folders" ? route[4] : undefined}
-                letterId={route[5] === "letters" ? route[6] : undefined}
+                letterId={
+                  route[3] === "letters"
+                    ? route[4]
+                    : route[5] === "letters"
+                      ? route[6]
+                      : undefined
+                }
               />
             ) : route[1] === "meetings" ? (
               <MeetingsPage

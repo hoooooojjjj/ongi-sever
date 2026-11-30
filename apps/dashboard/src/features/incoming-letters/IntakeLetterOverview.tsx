@@ -16,6 +16,7 @@ export function IntakeLetterOverview({
   sort,
   onSort,
   onOpen,
+  onOpenCompleted,
   onOpenDiscardLog,
   initialList = "needs",
 }: {
@@ -24,6 +25,7 @@ export function IntakeLetterOverview({
   sort: string;
   onSort: (sort: string) => void;
   onOpen: (letter: Letter) => void;
+  onOpenCompleted: () => void;
   onOpenDiscardLog: () => void;
   initialList?: IntakeLetterList;
 }) {
@@ -40,9 +42,8 @@ export function IntakeLetterOverview({
     );
   const complete = letters.filter(
     (letter) =>
-      !!letter.decision &&
-      letter.status !== "held" &&
-      letter.status !== "discarded",
+      letter.status === "held" ||
+      (!!letter.decision && letter.status !== "discarded"),
   );
   const discarded = letters.filter((letter) => letter.status === "discarded");
   const visible =
@@ -248,14 +249,14 @@ export function IntakeLetterOverview({
           aria-current={list === "discarded" ? "page" : undefined}
           onClick={() => setList("discarded")}
         >
-          <img src={trashIcon} alt="" /> 휴지통 {discarded.length}
+          <img src={trashIcon} alt="" /> 휴지통
         </button>
         <button
           type="button"
           aria-current={list === "complete" ? "page" : undefined}
-          onClick={() => setList("complete")}
+          onClick={onOpenCompleted}
         >
-          <img src={checkIcon} alt="" /> 분류 완료된 편지 {complete.length}
+          <img src={checkIcon} alt="" /> 분류 완료된 편지
         </button>
         {list !== "needs" && (
           <button type="button" onClick={() => setList("needs")}>

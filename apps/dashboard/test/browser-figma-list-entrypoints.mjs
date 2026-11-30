@@ -139,10 +139,22 @@ try {
   await route("staff/letters/records");
   assert.equal(
     await browser.evaluate(
-      "document.querySelector('.intake-letter-overview')?.getAttribute('aria-label')",
+      "document.querySelector('.completed-letter-page')?.getAttribute('aria-label')",
     ),
     "분류 완료된 편지",
   );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.completed-letter-table')?.textContent.includes('우체부 앱에 등록')",
+    ),
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w021-completed.png"));
+  await browser.evaluate(
+    "document.querySelector('.completed-letter-table tbody tr').click()",
+  );
+  await browser.waitFor("location.hash.includes('/records/letters/')");
+  await browser.click("목록으로");
+  await browser.waitFor("!!document.querySelector('.completed-letter-page')");
   await route("staff/discards");
   assert.equal(
     await browser.evaluate(

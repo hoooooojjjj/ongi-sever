@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connectBrowser } from "./browser-helpers.mjs";
 
-const b = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9247));
+const b = await connectBrowser();
 const key = "ongi.prototype.v1";
 const screenshots = {
   desktop: join(tmpdir(), "ongi-w041-desktop.png"),
@@ -50,6 +50,10 @@ async function confirmAndRead() {
 }
 
 try {
+  await b.call("Page.navigate", {
+    url: "http://127.0.0.1:5173/dashboard/#/staff/letters/all",
+  });
+  await b.waitFor("document.readyState === 'complete'");
   await loginIfNeeded();
   const baseline = JSON.parse(
     await b.evaluate(
@@ -117,6 +121,20 @@ try {
     } else if (choice === "normal") {
       await b.click("목록으로 돌아가기");
       await b.waitFor(`location.hash.endsWith('/letters/all')`);
+      await b.evaluate("location.hash='#/staff/letters/records'");
+      await b.waitFor("!!document.querySelector('.completed-letter-table')");
+      assert.equal(
+        await b.evaluate(
+          "document.querySelector('.completed-letter-table tbody tr .completed-letter-date')?.title",
+        ),
+        changed.history.at(-1).at,
+      );
+      assert.equal(
+        await b.evaluate(
+          "document.querySelector('.completed-letter-table tbody tr .completed-letter-result')?.textContent.trim()",
+        ),
+        "일반 편지",
+      );
     }
   }
 
@@ -176,11 +194,12 @@ try {
   await b.evaluate(
     "[...document.querySelectorAll('.intake-letter-links button')].find(button=>button.textContent.includes('분류 완료된 편지')).click()",
   );
-  assert.equal(
+  await b.waitFor("!!document.querySelector('.completed-letter-page')");
+  assert.match(
     await b.evaluate(
-      `document.querySelector('.intake-letter-table')?.innerText.includes(${JSON.stringify(target.id)})`,
+      "document.querySelector('.completed-letter-table').innerText",
     ),
-    false,
+    /보류.*분류 대기 · 사유: 추가 확인 필요/s,
   );
 
   await loadFixture(structuredClone(baseline), target.id);
