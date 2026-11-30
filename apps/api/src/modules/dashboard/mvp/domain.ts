@@ -11,6 +11,7 @@ import {
   normalizeSingleLetterCategory,
 } from "../../ai/index";
 import { UnitOfWork } from "./store";
+import { discardExpiryAt } from "./retention";
 export const actors = [
   { id: "staff", role: "staff", name: "시연 직원" },
   { id: "volunteer", role: "volunteer", name: "시연 봉사자" },
@@ -518,7 +519,7 @@ export function execute(
     );
     const at = l.discardedAt ? Date.parse(l.discardedAt) : NaN;
     fail(
-      Number.isFinite(at) && Date.now() < at + 30 * 86400000,
+      Number.isFinite(at) && Date.now() < discardExpiryAt(l.discardedAt!),
       "MVP_RESTORE_PERIOD_ENDED",
     );
     fail(

@@ -93,7 +93,7 @@ try {
       }[choice],
     );
     if (choice === "discard")
-      assert.match(result.text, /30일 안에는 휴지통에서 복원/);
+      assert.match(result.text, /6개월 안에는 휴지통에서 복원/);
     assert.equal(result.summary[0], code);
     assert.equal(
       result.summary[2],

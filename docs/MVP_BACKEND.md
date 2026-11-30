@@ -4,7 +4,7 @@
 
 이 기능은 하나의 공유 테스트 공간입니다. 로그인 없이 역할을 골라 사용하므로 참여자 식별자는 인증이 아닙니다. 기본 Mock 개발과 기존 서버 API 인증은 유지됩니다.
 
-1. 기존 DB 이력 다음에 `supabase/migrations/202611180001_service_mvp.sql`, `202611180002_deployment_readiness.sql`, `202611180003_fourth_postman.sql`, `202611300001_discard_retention.sql`을 순서대로 검토하고 테스트용 Supabase에 적용합니다. 이 작업은 저장소에서 자동으로 원격 적용하지 않습니다. 마지막 마이그레이션이 없으면 새 MVP API는 준비 상태가 되지 않습니다.
+1. 기존 DB 이력 다음에 `supabase/migrations/202611180001_service_mvp.sql`, `202611180002_deployment_readiness.sql`, `202611180003_fourth_postman.sql`, `202611300001_discard_retention.sql`, `202612010001_discard_six_month_retention.sql`을 순서대로 검토하고 테스트용 Supabase에 적용합니다. 이 작업은 저장소에서 자동으로 원격 적용하지 않습니다. 마지막 마이그레이션이 없으면 휴지통의 6개월 정책이 적용되지 않습니다.
 2. Supabase Storage에 `service-private` **비공개** 버킷을 만듭니다. 기존 `ocr-private`과 반드시 분리합니다. 별도 버킷 이름은 `MVP_STORAGE_BUCKET`으로 설정할 수 있습니다. 공개 버킷으로 만들지 않습니다.
 3. 루트 `.env`에서 기존 Supabase·CLOVA·Gemini 설정을 유지하고 다음을 설정합니다. 키를 화면 환경변수로 복사하지 않습니다.
 
@@ -37,7 +37,7 @@ WORKER_ENABLED=true
 
 `화면 → PrototypeDataService의 HTTP/캐시 어댑터 → 업무 명령/조회 → 도메인 규칙 → 트랜잭션 저장소`로 연결합니다. AI는 `AiGateway`의 스냅샷 판단만 사용하며 AI 공급자/저장소를 업무 모듈에서 import하지 않습니다.
 
-업무 테이블은 폴더·편지·선택 회차·답장·문서 버전·제출 버전·분석 실행·업무 이벤트·회의·접수 확인·요청 중복 방지·사진 업로드 명세로 분리합니다. 기능 payload는 JSONB이며 관계/버전/활성 선택은 PostgreSQL FK·고유 인덱스·행 버전으로 검사합니다. 전체 상태 JSON 한 행에 저장하지 않습니다. 완료 문서·업무 이벤트·제출 버전은 덮어쓰지 않습니다. 예외로 직원이 답장 불필요로 확정한 편지는 30일 보관 후 Worker가 원본 이미지와 편지 관련 행을 영구 삭제합니다. Worker가 꺼져 있으면 자동 삭제가 실행되지 않습니다.
+업무 테이블은 폴더·편지·선택 회차·답장·문서 버전·제출 버전·분석 실행·업무 이벤트·회의·접수 확인·요청 중복 방지·사진 업로드 명세로 분리합니다. 기능 payload는 JSONB이며 관계/버전/활성 선택은 PostgreSQL FK·고유 인덱스·행 버전으로 검사합니다. 전체 상태 JSON 한 행에 저장하지 않습니다. 완료 문서·업무 이벤트·제출 버전은 덮어쓰지 않습니다. 예외로 직원이 답장 불필요로 확정한 편지는 6개월 보관 후 Worker가 원본 이미지와 편지 관련 행을 영구 삭제합니다. Worker가 꺼져 있으면 자동 삭제가 실행되지 않습니다.
 
 - 내부 ID는 UUID, 사람용 편지 코드는 별도로 보관합니다.
 - `revision`은 DB 충돌 방지용, 답장 `version`은 제출 버전입니다. 서로 다른 의미입니다.

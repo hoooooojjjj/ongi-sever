@@ -1,5 +1,6 @@
 import { ConflictException, ServiceUnavailableException } from "@nestjs/common";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { discardExpiryAt } from "./retention";
 export const tables = [
   "assets",
   "folders",
@@ -151,7 +152,7 @@ export class MemoryMvpStore implements Store {
           row.data.decision === "discard" &&
           row.data.discardedAt &&
           Number.isFinite(Date.parse(row.data.discardedAt)) &&
-          Date.now() >= Date.parse(row.data.discardedAt) + 30 * 86400000,
+          Date.now() >= discardExpiryAt(row.data.discardedAt),
       )
       .filter(
         (row) =>
