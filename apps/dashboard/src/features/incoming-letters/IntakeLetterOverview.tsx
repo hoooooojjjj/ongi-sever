@@ -1,8 +1,11 @@
 import { useState } from "react";
 import type { Folder, Letter } from "../prototype/model";
 import { isLetterUrgent } from "./folders";
-import { dateLabel } from "../../shared/ui/Primitives";
+import { meetingIndex } from "../meetings/meetingIndex";
+import { processingActive } from "../prototype/processing-model";
 import rightIcon from "../../assets/icons/figma-w02-right.svg";
+import trashIcon from "../../assets/icons/figma-w03-trash.svg";
+import checkIcon from "../../assets/icons/figma-w03-check.svg";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 
 export type IntakeLetterList = "needs" | "complete" | "discarded";
@@ -13,6 +16,7 @@ export function IntakeLetterOverview({
   sort,
   onSort,
   onOpen,
+  onOpenDiscardLog,
   initialList = "needs",
 }: {
   letters: Letter[];
@@ -20,6 +24,7 @@ export function IntakeLetterOverview({
   sort: string;
   onSort: (sort: string) => void;
   onOpen: (letter: Letter) => void;
+  onOpenDiscardLog: () => void;
   initialList?: IntakeLetterList;
 }) {
   const { data } = usePrototype();
@@ -29,9 +34,7 @@ export function IntakeLetterOverview({
     .filter((letter) => letter.status === "pending" || letter.status === "held")
     .sort(
       (a, b) =>
-        (sort === "priority"
-          ? Number(isLetterUrgent(b)) - Number(isLetterUrgent(a))
-          : 0) ||
+        (sort === "priority" ? priorityRank(a) - priorityRank(b) : 0) ||
         a.receivedAt.localeCompare(b.receivedAt) ||
         a.id.localeCompare(b.id),
     );
@@ -67,6 +70,7 @@ export function IntakeLetterOverview({
             <button
               type="button"
               className={sort === "priority" ? "active" : ""}
+              aria-pressed={sort === "priority"}
               onClick={() => onSort("priority")}
             >
               중요도 순
@@ -74,6 +78,7 @@ export function IntakeLetterOverview({
             <button
               type="button"
               className={sort !== "priority" ? "active" : ""}
+              aria-pressed={sort !== "priority"}
               onClick={() => onSort("deadline")}
             >
               오래된 순
@@ -98,15 +103,16 @@ export function IntakeLetterOverview({
               const folder = folders.find(
                 (item) => item.id === letter.folderId,
               );
-              const analyzing = ["pending", "processing"].includes(
-                letter.processing.aiStatus,
-              );
+              const index = meetingIndex(letter, folder);
+              const analyzing =
+                letter.status === "pending" &&
+                processingActive(letter.processing);
               const unreadable =
                 letter.analysis.kind === "unreadable" ||
                 ["failed", "unreadable"].includes(letter.processing.ocrStatus);
               const risk = isLetterUrgent(letter);
               const recommendation = analyzing
-                ? "AI 분석 중"
+                ? "AI 분석 중 · 클릭 불가"
                 : unreadable
                   ? "판독 불가 · 직접 확인"
                   : letter.analysis.kind === "risk"
@@ -134,11 +140,15 @@ export function IntakeLetterOverview({
                 <tr
                   key={letter.id}
                   className={`${risk && list === "needs" ? "priority" : ""} ${analyzing ? "analyzing" : ""}`}
-                  tabIndex={0}
-                  aria-label={`${letter.id} 편지 상세 보기`}
-                  onClick={() => onOpen(letter)}
+                  tabIndex={analyzing ? -1 : 0}
+                  aria-disabled={analyzing}
+                  aria-label={`${index.title} 편지 상세 보기`}
+                  onClick={() => {
+                    if (!analyzing) onOpen(letter);
+                  }}
                   onKeyDown={(event) => {
-                    if (event.target !== event.currentTarget) return;
+                    if (analyzing || event.target !== event.currentTarget)
+                      return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       onOpen(letter);
@@ -146,12 +156,12 @@ export function IntakeLetterOverview({
                   }}
                 >
                   <td>
-                    <strong>{letter.id}</strong>
-                    <small>{dateLabel(letter.receivedAt)}</small>
+                    <strong>{index.title}</strong>
+                    <small>{index.code}</small>
                   </td>
                   <td>
-                    {letter.region || "지역 정보 없음"}
-                    <small>{folder?.volunteer || "수거자 정보 없음"}</small>
+                    {letter.region || folder?.region || "지역 정보 없음"} ·{" "}
+                    {folder?.volunteer || "수거자 정보 없음"}
                   </td>
                   <td>
                     {letter.keywords?.length ? (
@@ -169,27 +179,41 @@ export function IntakeLetterOverview({
                     )}
                   </td>
                   <td>
-                    <span
-                      className={`intake-ai-chip ${risk ? "risk" : letter.analysis.kind === "normal" ? "normal" : ""} ${unreadable ? "unreadable" : ""}`}
-                    >
-                      {recommendation}
-                    </span>
+                    {analyzing ? (
+                      <span className="intake-analyzing-label">
+                        <span
+                          aria-hidden="true"
+                          className="intake-analyzing-icon"
+                        />
+                        {recommendation}
+                      </span>
+                    ) : (
+                      <span
+                        className={`intake-ai-chip ${risk ? "risk" : letter.analysis.kind === "normal" ? "normal" : ""} ${unreadable ? "unreadable" : ""}`}
+                      >
+                        {recommendation}
+                      </span>
+                    )}
                   </td>
                   <td>
-                    <span
-                      className={`intake-state-chip ${letter.status === "pending" ? "pending" : letter.status === "held" ? "held" : ""}`}
-                    >
-                      {status}
-                    </span>
+                    {analyzing ? (
+                      "—"
+                    ) : (
+                      <span
+                        className={`intake-state-chip ${letter.status === "pending" ? `pending ${risk ? "risk" : ""}` : letter.status === "held" ? "held" : ""}`}
+                      >
+                        {status}
+                      </span>
+                    )}
                     {letter.status === "held" && letter.holdReason && (
                       <small>{letter.holdReason}</small>
                     )}
                   </td>
                   <td>
-                    {list === "discarded" &&
-                    letter.discardedAt &&
-                    Date.now() <
-                      Date.parse(letter.discardedAt) + 30 * 86400000 ? (
+                    {analyzing ? null : list === "discarded" &&
+                      letter.discardedAt &&
+                      Date.now() <
+                        Date.parse(letter.discardedAt) + 30 * 86400000 ? (
                       <button
                         type="button"
                         disabled={task.busy}
@@ -214,19 +238,24 @@ export function IntakeLetterOverview({
         )}
       </div>
       <nav className="intake-letter-links" aria-label="다른 편지 목록">
+        {list === "discarded" && (
+          <button type="button" onClick={onOpenDiscardLog}>
+            처리 근거 보기
+          </button>
+        )}
         <button
           type="button"
           aria-current={list === "discarded" ? "page" : undefined}
           onClick={() => setList("discarded")}
         >
-          휴지통 {discarded.length}
+          <img src={trashIcon} alt="" /> 휴지통 {discarded.length}
         </button>
         <button
           type="button"
           aria-current={list === "complete" ? "page" : undefined}
           onClick={() => setList("complete")}
         >
-          분류 완료된 편지 {complete.length}
+          <img src={checkIcon} alt="" /> 분류 완료된 편지 {complete.length}
         </button>
         {list !== "needs" && (
           <button type="button" onClick={() => setList("needs")}>
@@ -236,4 +265,12 @@ export function IntakeLetterOverview({
       </nav>
     </section>
   );
+}
+
+function priorityRank(letter: Letter) {
+  if (isLetterUrgent(letter)) return 0;
+  if (letter.status === "held") return 3;
+  if (letter.analysis.kind === "normal") return 1;
+  if (letter.analysis.kind === "unnecessary") return 2;
+  return 3;
 }

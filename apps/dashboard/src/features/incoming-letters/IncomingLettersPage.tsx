@@ -81,6 +81,7 @@ export function IncomingLettersPage({
   const intake = useIntake("letter");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
+  const [collector, setCollector] = useState("");
   const [sort, setSort] = useState("priority");
   const [view, setView] = useState(initialView ?? "letters");
   const [progress, setProgress] = useState("");
@@ -98,6 +99,7 @@ export function IncomingLettersPage({
   useEffect(() => {
     setSearch("");
     setRegion("");
+    setCollector("");
     setProgress("");
     setClassification("");
     if (!folderId && mailbox === "all") setView(initialView ?? "letters");
@@ -108,13 +110,20 @@ export function IncomingLettersPage({
       !folderId || (mailbox === "all" && !!letterId) || l.folderId === folderId,
   );
   const box = mailboxes.find((m) => m.id === mailbox)!;
-  const matching = selectMailbox(folderLetters, mailbox, {
+  const mailboxMatching = selectMailbox(folderLetters, mailbox, {
     search,
     region,
     progress,
     classification,
     sort,
   });
+  const matching = collector
+    ? mailboxMatching.filter(
+        (letter) =>
+          state.folders.find((item) => item.id === letter.folderId)
+            ?.volunteer === collector,
+      )
+    : mailboxMatching;
   const quickCount = matching.filter(canQuickLetter).length;
   const filtered =
     mailbox === "review"
@@ -144,6 +153,14 @@ export function IncomingLettersPage({
   const regions = Array.from(
     new Set(state.folders.map((f) => f.region)),
   ).filter(Boolean);
+  const collectorOptions = Array.from(
+    new Map(
+      state.folders.map((item) => [
+        JSON.stringify([item.region, item.volunteer]),
+        item,
+      ]),
+    ).values(),
+  );
   const folderSummary =
     folder && summarizeFolder(folder, state.letters, state.inbox.folderIds);
   const l = folderLetters.find((l) => l.id === letterId);
@@ -236,15 +253,34 @@ export function IncomingLettersPage({
           </div>
           <div className="header-toolbar">
             <select
-              className="intake-select intake-select-region"
-              aria-label="지역 선택"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
+              className={`intake-select intake-select-region ${collector ? "with-collector" : ""}`}
+              aria-label="지역 · 수거자 선택"
+              value={collector ? JSON.stringify([region, collector]) : region}
+              onChange={(e) => {
+                if (e.target.value.startsWith("[")) {
+                  const [nextRegion, nextCollector] = JSON.parse(
+                    e.target.value,
+                  ) as [string, string];
+                  setRegion(nextRegion);
+                  setCollector(nextCollector);
+                } else {
+                  setRegion(e.target.value);
+                  setCollector("");
+                }
+              }}
             >
               <option value="">지역 전체</option>
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {r}
+                </option>
+              ))}
+              {collectorOptions.map((item) => (
+                <option
+                  key={`${item.region}-${item.volunteer}`}
+                  value={JSON.stringify([item.region, item.volunteer])}
+                >
+                  {item.region} · {item.volunteer}
                 </option>
               ))}
             </select>
@@ -363,6 +399,7 @@ export function IncomingLettersPage({
               <img src={mailIcon} alt="" /> 일반 편지
             </div>
             <div className="kpi-value">{kpi.normal.total}통</div>
+            <div className="kpi-desc">AI 일반 판정 · 분류 필요</div>
           </div>
           <div
             className={`intake-kpi-card intake-kpi-card-discard ${pendingDiscard ? "has-items" : ""}`}
@@ -371,14 +408,7 @@ export function IncomingLettersPage({
               <img src={trashIcon} alt="" /> 폐기 추천
             </div>
             <div className="kpi-value">{pendingDiscard}통</div>
-            <button
-              type="button"
-              className="kpi-link-btn"
-              onClick={() => setShowDiscardLog(true)}
-              aria-label="휴지통 기록 보기"
-            >
-              기록 보기
-            </button>
+            <div className="kpi-desc">AI 답장 불필요 추천 · 분류 필요</div>
           </div>
         </div>
       ) : mailbox === "review" ? (
@@ -547,6 +577,7 @@ export function IncomingLettersPage({
           initialList={initialList}
           sort={sort}
           onSort={setSort}
+          onOpenDiscardLog={() => setShowDiscardLog(true)}
           onOpen={(letter) =>
             navigate(mailboxPath("all", letter.folderId, letter.id))
           }

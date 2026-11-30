@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { connectBrowser } from "./browser-helpers.mjs";
 
-const browser = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9261));
+const browser = await connectBrowser();
 async function route(path) {
   await browser.evaluate(`location.hash=${JSON.stringify("#/" + path)}`);
   await browser.sleep(200);
@@ -26,6 +26,57 @@ try {
   )
     await browser.click("시연용 로그인");
   await browser.waitFor("!!document.querySelector('.intake-letter-overview')");
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.intake-letter-table tbody tr td:first-child strong')?.textContent.includes('가상구 시연로')",
+    ),
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.intake-letter-table tbody tr td:first-child small')?.textContent.startsWith('W-')",
+    ),
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.intake-letter-sort button.active')?.textContent.trim()",
+    ),
+    "중요도 순",
+  );
+  await browser.click("오래된 순");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.intake-letter-sort button.active')?.textContent.trim()",
+    ),
+    "오래된 순",
+  );
+  await browser.click("중요도 순");
+  assert.equal(
+    await browser.evaluate(
+      "getComputedStyle(document.querySelector('.intake-page-header .header-subtitle')).display",
+    ),
+    "none",
+  );
+  assert.ok(
+    await browser.evaluate(
+      "[...document.querySelectorAll('.intake-select-region option')].some(option=>option.textContent.includes('· 시연 봉사자'))",
+    ),
+  );
+  const collectorValue = await browser.evaluate(
+    "[...document.querySelectorAll('.intake-select-region option')].find(option=>option.textContent.includes('· 시연 봉사자')).value",
+  );
+  await browser.input(".intake-select-region", collectorValue);
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.intake-select-region').value",
+    ),
+    collectorValue,
+  );
+  await browser.input(".intake-select-region", "");
+  await browser.evaluate(
+    "document.querySelector('.intake-letter-table tbody tr').click()",
+  );
+  await browser.waitFor("location.hash.includes('/letters/')");
+  await route("staff/letters/all");
   assert.equal(
     await browser.evaluate("document.querySelector('.advanced-filters')"),
     null,
@@ -35,6 +86,48 @@ try {
     null,
   );
   await browser.screenshot(join(tmpdir(), "ongi-figma-w02-list-cleanup.png"));
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await browser.sleep(200);
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w02-list-mobile.png"));
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await browser.evaluate(`(()=>{
+    const key='ongi.prototype.v1';
+    const state=JSON.parse(localStorage.getItem(key));
+    const letter=state.letters.find(item=>item.status==='pending');
+    letter.processing={...letter.processing,ocrStatus:'completed',aiStatus:'processing',aiStartedAt:Date.now()-1000,aiFinishedAt:Date.now()+60000};
+    localStorage.setItem(key,JSON.stringify(state));
+    location.reload();
+  })()`);
+  await browser.waitFor(
+    "!!document.querySelector('.intake-letter-table tr.analyzing')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.intake-letter-table tr.analyzing').getAttribute('aria-disabled')",
+    ),
+    "true",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "(()=>{const before=location.hash;document.querySelector('.intake-letter-table tr.analyzing').click();return location.hash===before})()",
+    ),
+    true,
+  );
 
   await route("staff/letters/processing");
   assert.equal(
@@ -57,6 +150,9 @@ try {
     ),
     "휴지통",
   );
+  await browser.click("처리 근거 보기");
+  await browser.waitFor("!!document.querySelector('.discard-log-wrap')");
+  await browser.click("닫기");
 
   await route("staff/replies/review");
   await browser.waitFor("!!document.querySelector('.reply-review-list')");

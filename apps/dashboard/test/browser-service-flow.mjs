@@ -19,6 +19,7 @@ const allowed = new Set([
   "browser-details.mjs",
   "browser-processing.mjs",
   "browser-policy-smoke.mjs",
+  "browser-figma-list-entrypoints.mjs",
 ]);
 const journeys = process.argv.length > 2 ? process.argv.slice(2) : defaults;
 if (journeys.some((name) => !allowed.has(name)))
