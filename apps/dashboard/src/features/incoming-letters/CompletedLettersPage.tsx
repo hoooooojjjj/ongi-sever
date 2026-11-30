@@ -138,9 +138,9 @@ export function CompletedLettersPage({
               const open = () =>
                 navigate(
                   meetingPending
-                    ? `staff/meetings/items/${encodeURIComponent(letter.id)}`
+                    ? `staff/meetings/items/${encodeURIComponent(letter.id)}/from/records`
                     : meetingCompleted
-                      ? `staff/meetings/completed/${encodeURIComponent(letter.id)}`
+                      ? `staff/meetings/completed/${encodeURIComponent(letter.id)}/from/records`
                       : `staff/letters/records/letters/${encodeURIComponent(letter.id)}`,
                 );
               return (

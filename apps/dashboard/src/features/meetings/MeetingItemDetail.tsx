@@ -41,11 +41,13 @@ export function MeetingItemDetail({
   folder,
   record,
   completed,
+  fromCompletedLetters = false,
 }: {
   letter: Letter;
   folder?: Folder;
   record?: CompletedMeetingRecord;
   completed: boolean;
+  fromCompletedLetters?: boolean;
 }) {
   const { data, state } = usePrototype();
   const task = useTask();
@@ -68,12 +70,11 @@ export function MeetingItemDetail({
       )
     : selectMeetingAgenda(state.letters).map((item) => item.id);
   const position = sequence.indexOf(letter.id);
+  const detailPath = (id: string, showCompleted = completed) =>
+    `staff/meetings/${showCompleted ? "completed" : "items"}/${encodeURIComponent(id)}${fromCompletedLetters ? "/from/records" : ""}`;
   const move = (offset: number) => {
     const id = sequence[position + offset];
-    if (id)
-      navigate(
-        `staff/meetings/${completed ? "completed/" : "items/"}${encodeURIComponent(id)}`,
-      );
+    if (id) navigate(detailPath(id));
   };
   const confidence =
     letter.processing.aiStatus === "completed"
@@ -83,7 +84,13 @@ export function MeetingItemDetail({
     .reverse()
     .find((entry) => entry.action.includes("분류"));
   const back = () =>
-    navigate(completed ? "staff/meetings/completed" : "staff/meetings");
+    navigate(
+      fromCompletedLetters
+        ? "staff/letters/records"
+        : completed
+          ? "staff/meetings/completed"
+          : "staff/meetings",
+    );
   if (completed && !record)
     return (
       <Empty>
@@ -125,7 +132,10 @@ export function MeetingItemDetail({
           <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>회의 안건&nbsp; › &nbsp;{index.title}</span>
+        <span>
+          {fromCompletedLetters ? "분류 완료된 편지" : "회의 안건"}&nbsp; ›
+          &nbsp;{index.title}
+        </span>
       </nav>
       <header className="meeting-item-heading">
         <h1>{index.title}</h1>
@@ -309,9 +319,7 @@ export function MeetingItemDetail({
                           <button
                             type="button"
                             onClick={() =>
-                              navigate(
-                                `staff/meetings/completed/${encodeURIComponent(item.letter.id)}`,
-                              )
+                              navigate(detailPath(item.letter.id, true))
                             }
                             aria-label={`${relatedIndex.title}의 이전 회의 결과 보기`}
                           >
@@ -381,17 +389,17 @@ export function MeetingItemDetail({
               </div>
             </dl>
             <div className="reply-result-actions">
-              <Button onClick={() => navigate("staff/meetings")}>
-                회의 안건 목록으로
+              <Button onClick={back}>
+                {fromCompletedLetters
+                  ? "분류 완료 목록으로"
+                  : "회의 안건 목록으로"}
               </Button>
               <Button
                 variant="primary"
                 disabled={!processed.nextId}
                 onClick={() =>
                   processed.nextId &&
-                  navigate(
-                    `staff/meetings/items/${encodeURIComponent(processed.nextId)}`,
-                  )
+                  navigate(detailPath(processed.nextId, false))
                 }
               >
                 다음 안건 보기 →
