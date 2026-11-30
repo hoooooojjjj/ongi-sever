@@ -363,10 +363,19 @@ export function ReplyReviewDetail({
               const check = result?.checks?.find(
                 (c) => c.criterionId === `W${i + 1}`,
               );
+              const mockChecksComplete =
+                r.processing.aiStatus === "completed" &&
+                r.issues.every((issue) =>
+                  checks.some((item) => item.title === issue),
+                ) &&
+                ((r.recommendation === "pass" && r.issues.length === 0) ||
+                  (r.recommendation === "rewrite" && r.issues.length > 0));
               const status = apiMode()
                 ? check?.status
-                : r.issues.includes(g.title)
-                  ? "needs_revision"
+                : mockChecksComplete
+                  ? r.issues.includes(g.title)
+                    ? "needs_revision"
+                    : "met"
                   : undefined;
               const evidenceNumbers = !manual
                 ? (check?.evidence ?? []).flatMap((item) => {

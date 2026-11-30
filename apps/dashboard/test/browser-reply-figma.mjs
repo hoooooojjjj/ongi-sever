@@ -120,6 +120,12 @@ try {
     ),
     true,
   );
+  assert.deepEqual(
+    await browser.evaluate(
+      "[...document.querySelectorAll('.reply-guidelines .reply-guideline > strong')].map(node=>node.textContent.trim())",
+    ),
+    ["충족", "충족", "충족", "미충족"],
+  );
   assert.equal(
     await browser.evaluate(
       "[...document.querySelectorAll('input[name=reply-decision]')].some(input=>input.checked)",
@@ -307,6 +313,12 @@ try {
     `staff/replies/review/items/${encodeURIComponent(passCandidate.id)}`,
   );
   await browser.waitFor("!!document.querySelector('.review-classification')");
+  assert.deepEqual(
+    await browser.evaluate(
+      "[...document.querySelectorAll('.reply-guidelines .reply-guideline > strong')].map(node=>node.textContent.trim())",
+    ),
+    ["충족", "충족", "충족", "충족"],
+  );
   await browser.evaluate(
     "document.querySelector('input[name=reply-decision][value=reject]').click()",
   );
