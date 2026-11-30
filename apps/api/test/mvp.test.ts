@@ -743,11 +743,9 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
     assert.equal(create, 1);
     assert.equal(view.state.letters[0].text, "첫째\n\n둘째");
     assert.deepEqual(view.state.letters[0].keywords, [
-      "학교",
-      "관계",
-      "진로",
-      "가족",
-      "고민",
+      "학업 및 학교생활",
+      "친구 및 대인관계",
+      "진로 및 취업",
     ]);
     assert.deepEqual(
       view.documents[0].pages.map((p) => p.id),
@@ -1152,7 +1150,7 @@ test("MVP classify accepts omitted or undefined category and preserves default v
   });
   const afterServerOnly = (await f.service.snapshot()).state.letters[0];
   assert.equal(afterServerOnly.status, "available");
-  assert.equal(afterServerOnly.category, "기타");
+  assert.equal(afterServerOnly.category, "친구 및 대인관계");
 
   const receipt2 = await f.intake();
   const id2 = receipt2.letterIds[0];

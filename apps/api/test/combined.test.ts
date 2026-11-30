@@ -86,7 +86,7 @@ test("combined adapter sends identical image with CLOVA draft, preserves source 
   const result = await provider.recognize(image, "p1");
   assert.equal(calls, 2);
   assert.equal(result.provider, "clova_gemini");
-  assert.deepEqual(result.keywords, ["학교", "관계", "고립감", "일상", "고민"]);
+  assert.deepEqual(result.keywords, ["학업 및 학교생활", "친구 및 대인관계"]);
   assert.equal(result.quality, "needs_review");
   assert.equal(result.sourceOcr!.text, "오인식 초안");
   assert.deepEqual(result.sourceOcr!.regions[0].vertices, [{ x: 12, y: 23 }]);
