@@ -499,7 +499,7 @@ test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, re
     assert.deepEqual(new Set(f.seen), new Set(["risk", "replyNecessity"]));
     let view = await f.service.snapshot();
     assert.equal(view.state.letters[0].processing.aiStatus, "completed");
-    assert.deepEqual(view.state.letters[0].keywords, ["관계", "고민"]);
+    assert.deepEqual(view.state.letters[0].keywords, ["친구 및 대인관계"]);
     assert.equal(view.state.letters[0].analysis.confidence, null);
     assert.equal(view.state.letters[0].status, "pending");
     await f.command("classify", {
@@ -960,6 +960,47 @@ test("MVP failed risk retains completed necessity and retries only the failed ta
   assert.equal(
     snapshot.runs.find((r) => r.kind === "replyNecessity")!.attempt,
     1,
+  );
+});
+
+test("MVP worker auto-retries recoverable AI output error once and stops on second failure", async () => {
+  const f = await fixture();
+  await f.intake();
+  let riskCalls = 0;
+  let necCalls = 0;
+  const ai = {
+    analyzeSnapshot: async (kind: string) => {
+      if (kind === "risk") {
+        riskCalls++;
+        if (riskCalls === 1) throw new Error("ANALYSIS_INVALID_OUTPUT");
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "no_signal_detected",
+            summary: "ok on retry",
+            confidence: 90,
+            evidence: [],
+          },
+        };
+      }
+      necCalls++;
+      throw new Error("ANALYSIS_INVALID_OUTPUT");
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  // 1st attempt risk (fails -> auto-queued), 1st attempt necessity (fails -> auto-queued),
+  // 2nd attempt risk (succeeds), 2nd attempt necessity (fails -> marked failed)
+  for (let i = 0; i < 5; i++) await worker.tick();
+  assert.equal(riskCalls, 2);
+  assert.equal(necCalls, 2);
+  const snapshot = await f.service.snapshot();
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "risk")!.status,
+    "completed",
+  );
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "replyNecessity")!.status,
+    "failed",
   );
 });
 

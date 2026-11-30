@@ -18,6 +18,28 @@ import {
   buildLetterDisplayIndex,
   extractAddressFromOcrPages,
 } from "./display-index";
+const AUTO_RETRY_OCR_CODES = new Set([
+  "GEMINI_INVALID_OUTPUT",
+  "GEMINI_TRUNCATED",
+  "GEMINI_RATE_OR_QUOTA",
+  "MVP_OCR_INCOMPLETE",
+  "PROVIDER_BAD_RESPONSE",
+  "PROVIDER_UNAVAILABLE",
+  "PROVIDER_RATE_LIMIT",
+]);
+
+const AUTO_RETRY_ANALYSIS_CODES = new Set([
+  "ANALYSIS_INVALID_OUTPUT",
+  "ANALYSIS_INVALID_EVIDENCE",
+  "ANALYSIS_EVIDENCE_SEGMENT_UNKNOWN",
+  "ANALYSIS_BLOCKED_OR_TRUNCATED",
+  "ANALYSIS_PROVIDER_ERROR",
+  "ANALYSIS_RATE_OR_QUOTA",
+  "ANALYSIS_NETWORK",
+]);
+
+const MAX_AUTO_RETRIES = 1;
+
 @Injectable()
 export class MvpWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setTimeout>;
@@ -380,18 +402,39 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         error instanceof Error && /^[A-Z0-9_]+$/.test(error.message)
           ? error.message
           : "MVP_PROCESSING_FAILED";
+      const prevAutoRetries = Number((run as any).autoRetries ?? 0);
+      const canAutoRetry =
+        code !== "ANALYSIS_BUSY" &&
+        prevAutoRetries < MAX_AUTO_RETRIES &&
+        (run.kind === "ocr"
+          ? AUTO_RETRY_OCR_CODES.has(code)
+          : AUTO_RETRY_ANALYSIS_CODES.has(code));
       await this.finish(
         run,
         (u, live) => {
-          if (code !== "ANALYSIS_BUSY") live.error = code;
-          else live.attempt--;
-          if (run.kind === "ocr" && code !== "ANALYSIS_BUSY") {
+          if (code === "ANALYSIS_BUSY") {
+            live.attempt--;
+            return;
+          }
+          if (canAutoRetry) {
+            (live as any).autoRetries = prevAutoRetries + 1;
+            live.error = code;
+            if (run.kind === "ocr") {
+              const d = u.get<MvpDocument>("documents", run.documentId)!;
+              delete d.ocrJobId;
+              d.status = "queued";
+              u.put("documents", d);
+            }
+            return;
+          }
+          live.error = code;
+          if (run.kind === "ocr") {
             const d = u.get<MvpDocument>("documents", run.documentId)!;
             d.status = "failed";
             u.put("documents", d);
           }
         },
-        code === "ANALYSIS_BUSY"
+        code === "ANALYSIS_BUSY" || canAutoRetry
           ? "queued"
           : code === "GUIDELINE_NOT_CONFIGURED"
             ? "blocked"

@@ -64,3 +64,4 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - `MvpWorker`와 `domain.ts`는 11개 표준 카테고리 체계를 지원하며, AI가 추출한 표준 카테고리를 `letter.category`와 `letter.keywords`에 동기화하고 직원의 자유 라벨 입력도 그대로 보존합니다.
 - 우체부 편지 담기(`selectedAt`) 기준 21일(3주) 이상 미작성 시 `domain.ts` 및 `service.ts`(`snapshot` 조회 시)에서 `available`로 자동 반환하고 이전 우체부 식별자를 이력에 기록합니다.
 - 우체부가 작성 필요한 편지(`claimed`, `assignment_pending`, `revision`)를 4통 보유한 경우 추가 `claim`을 `MVP_POSTMAN_CLAIM_LIMIT`으로 차단합니다.
+- `MvpWorker`는 OCR 출력/일시 오류(`GEMINI_INVALID_OUTPUT`, `MVP_OCR_INCOMPLETE` 등)와 AI 분석 출력/근거/일시 오류(`ANALYSIS_INVALID_OUTPUT`, `ANALYSIS_INVALID_EVIDENCE`, `ANALYSIS_PROVIDER_ERROR`, `ANALYSIS_NETWORK` 등)에 대해 세대당 최대 1회 자동 재시도를 수행하며, 2회 실패 시 `failed`로 남겨 직원이 수동 `retry`할 수 있게 합니다.

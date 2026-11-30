@@ -848,6 +848,7 @@ export function execute(
     for (const run of failed) {
       run.status = "queued";
       (run as any).generation = ((run as any).generation ?? 1) + 1;
+      (run as any).autoRetries = 0;
       delete run.error;
       delete run.leaseToken;
       delete run.leaseUntil;
