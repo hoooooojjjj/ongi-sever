@@ -15,7 +15,10 @@ import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { HeldLetterPanel } from "./HeldLetterPanel";
 import { meetingIndex } from "../meetings/meetingIndex";
-import { buildUndeterminedDetails } from "./undeterminedReason";
+import {
+  buildUndeterminedDetails,
+  resolveDisplayConfidence,
+} from "./undeterminedReason";
 import { isLetterUrgent } from "./folders";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
@@ -137,7 +140,11 @@ export function LetterReviewDetail({
   useEffect(() => {
     setHoldReason((prev) => (prev ? prev : (l.holdReason ?? "")));
   }, [l.holdReason]);
-  const confidence = l.analysis.confidence;
+  const confidence = resolveDisplayConfidence(
+    l.analysis.confidence,
+    mvpDocument,
+    latestMvp?.runs,
+  );
   async function save(value: Decision | "hold") {
     if (submitting.current || processed) return;
     submitting.current = true;
@@ -331,9 +338,7 @@ export function LetterReviewDetail({
                     <div className="review-confidence">
                       고위험 가능성 {risk ? "높음" : "낮음"} · 신뢰도{" "}
                       <strong>
-                        {confidence != null && confidence < 100
-                          ? `${confidence}%`
-                          : "미제공"}
+                        {confidence != null ? `${confidence}%` : "미제공"}
                       </strong>
                     </div>
                   )}

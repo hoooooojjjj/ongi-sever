@@ -112,7 +112,7 @@ test("risk engine returns confidence score when provided by model", async () => 
   assert.equal(out.result.confidence, 82);
   assert.equal(out.result.recommendation, "priority_review");
 });
-test("risk no-signal is not blocked by generic review quality but becomes undetermined with unreadable or uncertain content", async () => {
+test("risk no-signal is not blocked by generic review quality and respects Gemini judgment for partial unreadable or uncertain content", async () => {
   const clean = input("친구와 다퉈서 고민입니다.");
   assert.equal(
     (
@@ -140,6 +140,18 @@ test("risk no-signal is not blocked by generic review quality but becomes undete
           "gemini-test",
           new AbortController().signal,
           provider("no_signal_detected"),
+        )
+      ).result.recommendation,
+      "no_signal_detected",
+    );
+    assert.equal(
+      (
+        await judgeRisk(
+          [t],
+          "key",
+          "gemini-test",
+          new AbortController().signal,
+          provider("undetermined"),
         )
       ).result.recommendation,
       "undetermined",

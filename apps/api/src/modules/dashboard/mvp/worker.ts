@@ -490,8 +490,19 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         e.processing.ocrStatus === "completed" &&
         e.addressStatus === "missing";
       const isRisk = risk?.recommendation === "priority_review";
+      const confidences = (
+        [risk?.confidence, necessity?.confidence] as unknown[]
+      ).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      const averageConfidence = confidences.length
+        ? Math.min(
+            99,
+            Math.round(
+              confidences.reduce((sum, v) => sum + v, 0) / confidences.length,
+            ),
+          )
+        : null;
       e.analysis = {
-        confidence: risk?.confidence ?? null,
+        confidence: averageConfidence,
         necessity: missingAddress
           ? "unnecessary"
           : necessity?.recommendation === "reply_needed"
