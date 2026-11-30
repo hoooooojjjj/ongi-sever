@@ -88,9 +88,11 @@ function agendaReason(letter: Letter) {
 export function MeetingsPage({
   mode = "pending",
   letterId,
+  fromCompletedLetters = false,
 }: {
   mode?: "pending" | "completed";
   letterId?: string;
+  fromCompletedLetters?: boolean;
 }) {
   const { state, data } = usePrototype();
   const task = useTask();
@@ -121,6 +123,7 @@ export function MeetingsPage({
         folder={state.folders.find((item) => item.id === detailLetter.folderId)}
         record={completedRecords.find((item) => item.letter.id === letterId)}
         completed={mode === "completed"}
+        fromCompletedLetters={fromCompletedLetters}
       />
     ) : (
       <Empty>편지를 찾지 못했습니다.</Empty>

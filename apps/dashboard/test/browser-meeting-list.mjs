@@ -257,6 +257,18 @@ try {
     /일반 편지로 전환/,
   );
   await browser.click("목록으로");
+  await browser.evaluate(
+    `location.hash='#/staff/meetings/completed/${encodeURIComponent(extra[0].id)}/from/records'`,
+  );
+  await browser.waitFor("location.hash.includes('/staff/meetings/completed/')");
+  assert.equal(
+    await browser.evaluate("location.hash.endsWith('/from/records')"),
+    true,
+  );
+  await browser.click("목록으로");
+  await browser.waitFor("location.hash==='#/staff/letters/records'");
+  await browser.evaluate("location.hash='#/staff/meetings/completed'");
+  await browser.waitFor("!!document.querySelector('.meeting-completed-table')");
   await browser.click(`다음 회의 안건 ${rows.length - 1}`);
 
   await browser.evaluate(
