@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { Reply } from "../prototype/model";
-import { shortCode } from "../../shared/code";
+import type { Folder, Letter, Reply } from "../prototype/model";
+import { replyIndex } from "./replyIndex";
+import { sortReplyReview, unreadableReply } from "./replyReviewOrder";
 import downIcon from "../../assets/icons/figma-down.svg";
 import rightIcon from "../../assets/icons/figma-right.svg";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -9,28 +10,36 @@ import checkIcon from "../../assets/icons/figma-check.svg";
 import clipIcon from "../../assets/icons/figma-clip.svg";
 import tabCheckIcon from "../../assets/icons/figma-tab-check.svg";
 
-export const unreadableReply = (r: Reply) =>
-  r.recommendation === "unreadable" ||
-  ["failed", "unreadable"].includes(r.processing.ocrStatus);
-
 export type ReplyReviewTab = "needs" | "complete";
 
 export function ReplyReviewList({
   replies,
+  letters,
+  folders,
+  totalSubmitted,
   onOpen,
   sort,
   onSort,
   initialTab = "needs",
 }: {
   replies: Reply[];
+  letters: Letter[];
+  folders: Folder[];
+  totalSubmitted: number;
   onOpen: (id: string) => void;
   sort: string;
   onSort: (sort: string) => void;
   initialTab?: ReplyReviewTab;
 }) {
   const [tab, setTab] = useState<ReplyReviewTab>(initialTab);
-  const needs = replies.filter((r) => r.status === "review");
-  const complete = replies.filter((r) => r.status === "shipping");
+  const needs = sortReplyReview(
+    replies.filter((r) => r.status === "review"),
+    sort,
+  );
+  const complete = [...replies.filter((r) => r.status !== "review")].sort(
+    (a, b) =>
+      b.submittedAt.localeCompare(a.submittedAt) || a.id.localeCompare(b.id),
+  );
   const visible = tab === "needs" ? needs : complete;
   const unreadable = needs.filter(unreadableReply).length;
   const rewrite = needs.filter(
@@ -46,7 +55,7 @@ export function ReplyReviewList({
         <div>
           <h1>답장 검수</h1>
           <p>
-            우체부가 제출한 답장 {replies.length}통 · 확정 필요 {needs.length}통
+            우체부가 제출한 답장 {totalSubmitted}통 · 확정 필요 {needs.length}통
           </p>
         </div>
         <div className="reply-sort">
@@ -64,17 +73,17 @@ export function ReplyReviewList({
       </header>
 
       <div className="review-list-metrics" aria-label="답장 검수 현황 요약">
-        <section className={unreadable ? "attention" : ""}>
-          <span>
-            <img src={alertIcon} alt="" /> 판독 불가
-          </span>
-          <strong>{unreadable}통</strong>
-        </section>
         <section className={rewrite ? "attention" : ""}>
           <span>
             <img src={penIcon} alt="" /> 재작성 검토
           </span>
           <strong>{rewrite}통</strong>
+        </section>
+        <section className={unreadable ? "attention" : ""}>
+          <span>
+            <img src={alertIcon} alt="" /> 판독 불가
+          </span>
+          <strong>{unreadable}통</strong>
         </section>
         <section className={pass ? "pass-recommended" : ""}>
           <span>
@@ -122,6 +131,11 @@ export function ReplyReviewList({
           </thead>
           <tbody>
             {visible.map((r) => {
+              const letter = letters.find((item) => item.id === r.letterId);
+              const folder = folders.find(
+                (item) => item.id === letter?.folderId,
+              );
+              const index = replyIndex(r, letter, folder);
               const direct = unreadableReply(r);
               const attention =
                 tab === "needs" && (direct || r.recommendation === "rewrite");
@@ -130,7 +144,11 @@ export function ReplyReviewList({
               );
               const recommendation =
                 tab === "complete"
-                  ? "통과 완료 · 발송 대기"
+                  ? r.status === "shipping"
+                    ? "통과 완료 · 발송 대기"
+                    : r.status === "revision"
+                      ? "수정 요청 · 재제출 대기"
+                      : "반려 완료"
                   : analyzing
                     ? "AI 분석 중"
                     : direct
@@ -144,19 +162,25 @@ export function ReplyReviewList({
                 <tr
                   key={r.id}
                   className={`${attention ? "attention" : ""} ${analyzing ? "analyzing" : ""}`}
-                  onClick={() => onOpen(r.id)}
+                  aria-disabled={tab === "needs" && analyzing}
+                  onClick={
+                    tab === "needs" && analyzing
+                      ? undefined
+                      : () => onOpen(r.id)
+                  }
                 >
                   <td>
                     <button
                       className="reply-code"
+                      disabled={tab === "needs" && analyzing}
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpen(r.id);
                       }}
                     >
-                      답장 #{shortCode(r.id)}
+                      {index.title}
                     </button>
-                    <small>{r.id}</small>
+                    <small>{index.code}</small>
                   </td>
                   <td>{r.postmanId}</td>
                   <td>
@@ -167,7 +191,7 @@ export function ReplyReviewList({
                   </td>
                   <td>
                     <span
-                      className={`reply-recommendation ${tab === "complete" ? "pass" : analyzing ? "analyzing" : direct ? "unreadable" : r.recommendation}`}
+                      className={`reply-recommendation ${tab === "complete" ? (r.status === "shipping" ? "pass" : r.status === "revision" ? "rewrite" : "rejected") : analyzing ? "analyzing" : direct ? "unreadable" : r.recommendation}`}
                     >
                       {recommendation}
                     </span>

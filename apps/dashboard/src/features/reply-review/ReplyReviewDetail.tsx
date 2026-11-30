@@ -8,6 +8,7 @@ import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { guidelineItems } from "../prototype/fixtures";
 import { revisionRequestError } from "../prototype/revision-feedback";
 import { selectReplies } from "./mailboxes";
+import { replyIndex } from "./replyIndex";
 import { Button, Field, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
 import {
@@ -49,7 +50,12 @@ export function ReplyReviewDetail({
   position: number;
   total: number;
 }) {
-  const { data } = usePrototype();
+  const { state, data } = usePrototype();
+  const index = replyIndex(
+    r,
+    l,
+    state.folders.find((folder) => folder.id === l?.folderId),
+  );
   const task = useTask();
   const [decision, setDecision] = useState<Decision>();
   const [modal, setModal] = useState(false);
@@ -214,10 +220,11 @@ export function ReplyReviewDetail({
           <img src={backIcon} alt="" />
           목록으로
         </button>
-        <span>답장 검수&nbsp; › &nbsp;{r.id}</span>
+        <span>답장 검수&nbsp; › &nbsp;{index.title}</span>
       </nav>
       <header className="review-heading">
-        <h1>{r.id}</h1>
+        <h1>{index.title}</h1>
+        <span className="review-letter-code">{index.code}</span>
         <span className="review-chip">{r.postmanId}</span>
         <span className="review-chip">
           {new Date(r.submittedAt).toLocaleDateString("ko-KR", {
@@ -272,6 +279,7 @@ export function ReplyReviewDetail({
             textFirst
             originalAsAction
             numberedEvidence={!manual}
+            compactTools={needsOriginalReview}
           />
         </section>
         <section className="review-panel">
@@ -336,7 +344,7 @@ export function ReplyReviewDetail({
                 ? check?.status
                 : r.issues.includes(g.title)
                   ? "needs_revision"
-                  : "met";
+                  : undefined;
               const evidenceNumbers = !manual
                 ? (check?.evidence ?? []).flatMap((item) => {
                     if (item.source !== "reply") return [];
@@ -466,9 +474,9 @@ export function ReplyReviewDetail({
               <div className="review-decisions">
                 {(
                   [
-                    ["pass", "통과 · 발송 대기", "그대로 사연자에게"],
-                    ["revision", "수정 요청", "같은 우체부 · 사소한 수정"],
-                    ["reject", "반려", "다른 우체부가 새로 답장"],
+                    ["pass", "통과 · 발송 대기", ""],
+                    ["revision", "수정 요청", "해당 우체부에게 요청"],
+                    ["reject", "반려", "새로 답장 필요"],
                   ] as const
                 ).map(([id, title, hint]) => (
                   <label key={id} className={decision === id ? "selected" : ""}>
@@ -496,40 +504,38 @@ export function ReplyReviewDetail({
                 onClick={() => setModal(true)}
               >
                 {decision === "pass"
-                  ? "통과 확정 · 다음 답장 →"
+                  ? "통과 확정"
                   : decision === "revision"
                     ? "수정 요청 확정"
                     : decision === "reject"
                       ? "반려 확정"
-                      : "처리를 선택해 주세요"}
+                      : "처리 확정"}
               </Button>
             </div>
           </fieldset>
           {!editable && (
             <p className="review-muted">{statusLabels[r.status]} · 처리 완료</p>
           )}
-          <details className="review-history">
-            <summary>검수 이력 {r.history.length}건</summary>
-            {r.history.map((h, i) => (
-              <p key={i}>
-                {h.action}
-                <small>{h.note}</small>
-              </p>
-            ))}
-            {r.message && <blockquote>{r.message}</blockquote>}
-            {r.evaluation.length > 0 && (
-              <p>
-                직원 직접 평가:{" "}
-                {r.evaluation
-                  .map(
-                    (v, i) => `${checks[i]?.title}: ${v ? "충족" : "미충족"}`,
-                  )
-                  .join(" · ")}
-              </p>
-            )}
-          </details>
         </section>
       </div>
+      <details className="review-history reply-history">
+        <summary>검수 이력 {r.history.length}건</summary>
+        {r.history.map((h, i) => (
+          <p key={i}>
+            {h.action}
+            <small>{h.note}</small>
+          </p>
+        ))}
+        {r.message && <blockquote>{r.message}</blockquote>}
+        {r.evaluation.length > 0 && (
+          <p>
+            직원 직접 평가:{" "}
+            {r.evaluation
+              .map((v, i) => `${checks[i]?.title}: ${v ? "충족" : "미충족"}`)
+              .join(" · ")}
+          </p>
+        )}
+      </details>
       {modal && decision && (
         <Modal
           title={`${r.id} · ${decision === "revision" ? "수정 요청" : decision === "reject" ? "반려" : "통과 확정"}`}

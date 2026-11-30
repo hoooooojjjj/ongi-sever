@@ -43,6 +43,7 @@ import {
 import type { ReplyMailboxId } from "./mailboxes";
 import { useIntake } from "../prototype/useIntake";
 import { ReplyReviewList } from "./ReplyReviewList";
+import { sortReplyReview } from "./replyReviewOrder";
 import type { ReplyReviewTab } from "./ReplyReviewList";
 import { ReplyReviewDetail } from "./ReplyReviewDetail";
 export function ReplyReviewPage({
@@ -84,23 +85,12 @@ export function ReplyReviewPage({
   const quickCount = matching.filter(canQuickReply).length;
   const replies =
     mailbox === "review"
-      ? selectReplies(state.replies, "intake", { sort })
-          .filter((r) => r.status === "review" || r.status === "shipping")
-          .sort((a, b) => {
-            if (sort !== "priority") return 0;
-            const rank = (r: Reply) =>
-              r.status === "shipping"
-                ? 4
-                : r.recommendation === "unreadable" ||
-                    ["failed", "unreadable"].includes(r.processing.ocrStatus)
-                  ? 0
-                  : r.recommendation === "rewrite"
-                    ? 1
-                    : r.recommendation === "pass"
-                      ? 2
-                      : 3;
-            return rank(a) - rank(b);
-          })
+      ? sortReplyReview(
+          selectReplies(state.replies, "intake", { sort }).filter((r) =>
+            ["review", "shipping", "revision", "rejected"].includes(r.status),
+          ),
+          sort,
+        )
       : matching;
   const reply = state.replies.find((r) => r.id === replyId);
   const navigation =
@@ -173,6 +163,9 @@ export function ReplyReviewPage({
           <TaskFeedback {...task} />
           <ReplyReviewList
             replies={replies}
+            letters={state.letters}
+            folders={state.folders}
+            totalSubmitted={state.replies.length}
             onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
             sort={sort}
             onSort={setSort}

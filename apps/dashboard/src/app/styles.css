@@ -7875,6 +7875,161 @@ dialog:has(.compact-upload) {
   gap: 6px;
   min-width: 0;
 }
+
+/* W-07: 11.26 Figma reply queue, with one reply per row. */
+.reply-review-list .review-list-metrics section {
+  min-height: 104px;
+  padding: 16px 20px;
+}
+.reply-review-list .review-list-metrics span {
+  font-size: 18px;
+}
+.reply-review-list .review-list-metrics strong {
+  font-size: 32px;
+}
+.reply-review-list header p,
+.reply-review-list .reply-sort select {
+  font-size: 16px;
+}
+.reply-review-list table {
+  min-width: 0;
+}
+.reply-review-list th:first-child,
+.reply-review-list td:first-child {
+  width: 43%;
+  padding-left: 20px;
+}
+.reply-review-list th:nth-child(2) {
+  width: 15%;
+}
+.reply-review-list th:nth-child(3) {
+  width: 15%;
+}
+.reply-review-list th:nth-child(4) {
+  width: 22%;
+}
+.reply-review-list th:last-child {
+  width: 5%;
+}
+.reply-review-list th {
+  font-size: 16px;
+}
+.reply-review-list td {
+  font-size: 16px;
+}
+.reply-review-list .reply-code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  text-align: left;
+}
+.reply-review-list td small {
+  display: block;
+  font-size: 14px;
+}
+.reply-review-list .reply-recommendation {
+  font-size: 14px;
+}
+.reply-review-list tr.analyzing,
+.reply-review-list tr.analyzing:hover {
+  background: #f5f5f3;
+  color: #a8a49a;
+  cursor: default;
+}
+.reply-review-list tr.analyzing .reply-code,
+.reply-review-list tr.analyzing .reply-row-arrow {
+  color: #a8a49a;
+  cursor: default;
+}
+.reply-review-list tr.analyzing .reply-row-arrow {
+  opacity: 0.35;
+}
+.reply-recommendation.rejected {
+  background: #eeeae6;
+  color: #6e6a60;
+}
+
+/* W-08 and W-09: the 448px decision panel shares W-04 spacing. */
+.reply-detail .review-columns {
+  grid-template-columns: minmax(0, 1fr) 448px;
+  min-height: 744px;
+  gap: 18px;
+}
+.reply-detail-unreadable .review-columns {
+  min-height: 780px;
+}
+.reply-detail .review-panel {
+  gap: 18px;
+  padding: 22px;
+}
+.reply-detail .reply-detail-result > strong {
+  font-size: 26px;
+}
+.reply-detail .reply-detail-result p,
+.reply-detail .reply-guidelines legend,
+.reply-detail .reply-guideline,
+.reply-detail .field label,
+.reply-detail .review-classification .review-label,
+.reply-detail .review-decisions strong,
+.reply-detail .review-decisions small,
+.reply-detail textarea {
+  font-size: 16px;
+}
+.reply-detail .reply-guideline > strong {
+  font-size: 14px;
+}
+.reply-detail .review-decisions label {
+  min-height: 88px;
+}
+.reply-detail .review-classification > .button {
+  min-height: 42px;
+}
+.reply-detail .review-classification > .button:disabled {
+  background: #e8e8e8;
+  color: #aaa;
+}
+.reply-detail-unreadable .review-unreadable {
+  font-size: 18px;
+}
+@media (max-width: 800px) {
+  .reply-detail .review-columns {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .reply-detail-unreadable .review-columns {
+    min-height: 0;
+  }
+}
+@media (max-width: 700px) {
+  .reply-review-list table,
+  .reply-review-list tbody,
+  .reply-review-list tr,
+  .reply-review-list td {
+    display: block;
+    width: 100%;
+  }
+  .reply-review-list thead {
+    display: none;
+  }
+  .reply-review-list tr {
+    position: relative;
+    padding: 12px 40px 12px 16px;
+  }
+  .reply-review-list td {
+    padding: 3px 0;
+    border: 0;
+  }
+  .reply-review-list td:first-child {
+    width: 100%;
+    padding-left: 0;
+  }
+  .reply-review-list td:last-child {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    width: 16px;
+  }
+}
 .meeting-index-demo {
   flex: 0 0 auto;
   color: #8a877e;
@@ -9240,6 +9395,63 @@ dialog:has(.compact-upload) {
   .meeting-agenda-table td:first-child small {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+}
+
+.review-detail.reply-detail .review-columns {
+  grid-template-columns: minmax(0, 1fr) 448px;
+  min-height: 744px;
+}
+.review-detail.reply-detail-unreadable .review-columns {
+  min-height: 780px;
+}
+@media (max-width: 800px) {
+  .review-detail.reply-detail .review-columns {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+}
+.review-detail.reply-detail .review-document .paper {
+  font-family: "Noto Sans KR", sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.review-detail.reply-detail .review-document .paper p {
+  font-size: 18px;
+}
+.reply-detail-unreadable .document-viewer {
+  position: relative;
+}
+.reply-detail-unreadable .document-ocr-disabled {
+  position: absolute;
+  top: 12px;
+  left: 125px;
+  margin: 0;
+  padding: 4px 8px;
+}
+.reply-detail-unreadable .viewer-tools-compact {
+  gap: 8px;
+  font-size: 16px;
+}
+.reply-detail-unreadable .viewer-tools-compact .button {
+  min-height: 26px;
+  padding: 2px 4px;
+}
+.reply-detail-unreadable .viewer-tools-compact img {
+  width: 16px;
+  height: 16px;
+}
+.reply-detail-unreadable .document-viewer > .notice {
+  display: none;
+}
+.reply-detail .reply-history {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #eceae4;
+}
+@media (max-width: 800px) {
+  .reply-detail-unreadable .document-ocr-disabled {
+    position: static;
   }
 }
 
