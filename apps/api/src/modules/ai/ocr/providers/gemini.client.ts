@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ServiceError } from "../../../../platform/common/service-error";
-export const PROMPT_VERSION = "faithful-handwriting-contact-v4";
+import { STANDARD_LETTER_CATEGORIES } from "../../letter-categories";
+export const PROMPT_VERSION = "faithful-handwriting-contact-v5";
 export const INSTRUCTION = `당신은 손편지 이미지의 정확한 전사 담당자입니다.
 손글씨 본문과 수기로 쓴 제목·날짜·서명만 읽기 순서대로 전사하세요.
 인쇄된 편지지 문구·제조사·화폐 글자·앱 UI·게시물 캡션·장식 그림·하트 기호·보관 동의 체크박스는 제외하세요.
@@ -14,7 +15,8 @@ export const INSTRUCTION = `당신은 손편지 이미지의 정확한 전사 �
 참고로 온기 편지지 양식에서는 보통 하단의 '편지 답장 받으실 주소:' 문구 우측에 주소가, '(우편번호)' 문구 우측에 5자리 우편번호가 적혀 있지만, 양식이 다르거나 자유 편지지에 적힌 경우에도 문맥상 답장 받을 주소와 우편번호라면 정확히 추출하세요.
 senderAddress에는 인쇄된 라벨 문구와 우편번호를 제외한 순수 주소 본문만 넣고, senderPostalCode에는 우편번호 숫자만 넣으세요. 주소나 우편번호가 적혀 있지 않거나 읽을 수 없으면 추측하지 말고 null로 두세요.
 수기로 적힌 회신 주소와 우편번호가 있다면 전사문(text)의 맨 뒤에도 그대로 포함해 주세요.
-출력 JSON의 text에는 전사문만, uncertain에는 불확실한 구간 설명만 넣으세요. keywords에는 편지 주제를 나타내는 짧은 한국어 키워드를 최대 5개 넣으세요. 주제가 불분명하면 빈 배열로 두고 추측하지 마세요.`;
+출력 JSON의 text에는 전사문만, uncertain에는 불확실한 구간 설명만 넣으세요.
+keywords에는 반드시 다음 11개 표준 카테고리 목록 중에서 편지 내용에 가장 잘 맞는 카테고리를 선택해 넣으세요(보통 가장 핵심적인 1개, 복합 고민이면 최대 3개). 어느 것도 해당하지 않거나 주제가 불분명하면 ["기타"]만 넣으세요: ${STANDARD_LETTER_CATEGORIES.join(", ")}.`;
 const outputSchema = z
   .object({
     text: z
@@ -138,7 +140,15 @@ export function buildGeminiBody(
         type: "object",
         properties: {
           text: { type: "string" },
-          keywords: { type: "array", items: { type: "string" }, maxItems: 5 },
+          keywords: {
+            type: "array",
+            items: {
+              type: "string",
+              enum: [...STANDARD_LETTER_CATEGORIES],
+            },
+            minItems: 1,
+            maxItems: 3,
+          },
           senderAddress: { type: ["string", "null"] },
           senderPostalCode: { type: ["string", "null"] },
           uncertain: {

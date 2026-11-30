@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Letter } from "../prototype/model";
 import {
   categories,
+  normalizeCategoryLabel,
   pending,
   priority,
   statusLabels,
+  toStandardCategory,
 } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { letterReviewReady } from "../prototype/review-routing";
@@ -152,9 +154,9 @@ export function LetterReviewDetail({
       data.classify({
         ids: [l.id],
         decision: value,
-        category: directReview
-          ? categories.find((item) => labels.includes(item))
-          : undefined,
+        category:
+          labels.map((item) => toStandardCategory(item)).find(Boolean) ??
+          (directReview ? "기타" : undefined),
         keywords: labels,
         memo,
         riskSignal: directReview ? signal : l.riskSignal,
@@ -470,55 +472,58 @@ export function LetterReviewDetail({
                     : "AI 추천 · 수정 가능"}
                 )
               </p>
-              {unreadable && (
+              {unreadable && editable && (
                 <button type="button" onClick={() => setEditing(!editing)}>
                   {editing ? "닫기" : "+ 직접 입력"}
                 </button>
               )}
             </div>
-            {unreadable && (
+            {unreadable && editable && (
               <div
                 className="review-category-picker"
                 aria-label="카테고리 직접 선택"
               >
-                {categories.map((category) => (
-                  <button
-                    type="button"
-                    key={category}
-                    aria-pressed={labels.includes(category)}
-                    disabled={!labels.includes(category) && labels.length >= 5}
-                    onClick={() => {
-                      setLabelsEdited(true);
-                      setLabels(
-                        labels.includes(category)
-                          ? labels.filter((item) => item !== category)
-                          : [...labels, category],
-                      );
-                    }}
-                  >
-                    {category}
-                  </button>
-                ))}
+                {categories.map((category) => {
+                  const selected = labels.some(
+                    (item) => normalizeCategoryLabel(item) === category,
+                  );
+                  return (
+                    <button
+                      type="button"
+                      key={category}
+                      aria-pressed={selected}
+                      disabled={!selected && labels.length >= 5}
+                      onClick={() => {
+                        setLabelsEdited(true);
+                        setLabels(
+                          selected
+                            ? labels.filter(
+                                (item) =>
+                                  normalizeCategoryLabel(item) !== category,
+                              )
+                            : [...labels, category],
+                        );
+                      }}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
               </div>
             )}
             {(!unreadable ||
-              labels.some(
-                (label) =>
-                  !categories.includes(label as (typeof categories)[number]),
-              )) && (
+              finalized ||
+              labels.some((label) => !toStandardCategory(label))) && (
               <div className="review-labels">
                 {!labels.length && !unreadable && (
                   <span className="review-muted">
-                    {unreadable
-                      ? "카테고리를 직접 입력해 주세요."
-                      : "저장된 AI 카테고리가 없습니다."}
+                    저장된 AI 카테고리가 없습니다.
                   </span>
                 )}
                 {labels
                   .filter(
                     (label) =>
-                      !unreadable ||
-                      !categories.some((category) => category === label),
+                      !unreadable || finalized || !toStandardCategory(label),
                   )
                   .map((label) => (
                     <button
@@ -532,10 +537,10 @@ export function LetterReviewDetail({
                       aria-label={`${label} 삭제`}
                     >
                       {label}
-                      <img src={removeLabelIcon} alt="" />
+                      {editable && <img src={removeLabelIcon} alt="" />}
                     </button>
                   ))}
-                {!unreadable && (
+                {!unreadable && editable && (
                   <button
                     type="button"
                     className="review-chip outline review-category-add"
@@ -547,30 +552,65 @@ export function LetterReviewDetail({
                 )}
               </div>
             )}
-            {editing && (
-              <div className="review-label-editor">
-                <input
-                  aria-label="새 카테고리"
-                  placeholder="카테고리 입력 (최대 5개)"
-                  maxLength={30}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                />
-                <Button
-                  disabled={
-                    !input.trim() ||
-                    labels.length >= 5 ||
-                    labels.includes(input.trim())
-                  }
-                  onClick={() => {
-                    setLabelsEdited(true);
-                    setLabels([...labels, input.trim()]);
-                    setInput("");
-                  }}
-                >
-                  추가
-                </Button>
-              </div>
+            {editing && editable && (
+              <>
+                {!unreadable && (
+                  <div
+                    className="review-category-picker"
+                    aria-label="표준 카테고리 선택"
+                  >
+                    {categories.map((category) => {
+                      const selected = labels.some(
+                        (item) => normalizeCategoryLabel(item) === category,
+                      );
+                      return (
+                        <button
+                          type="button"
+                          key={category}
+                          aria-pressed={selected}
+                          disabled={!selected && labels.length >= 5}
+                          onClick={() => {
+                            setLabelsEdited(true);
+                            setLabels(
+                              selected
+                                ? labels.filter(
+                                    (item) =>
+                                      normalizeCategoryLabel(item) !== category,
+                                  )
+                                : [...labels, category],
+                            );
+                          }}
+                        >
+                          {category}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="review-label-editor">
+                  <input
+                    aria-label="새 카테고리"
+                    placeholder="카테고리 직접 입력 (최대 5개)"
+                    maxLength={30}
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                  />
+                  <Button
+                    disabled={
+                      !input.trim() ||
+                      labels.length >= 5 ||
+                      labels.includes(input.trim())
+                    }
+                    onClick={() => {
+                      setLabelsEdited(true);
+                      setLabels([...labels, input.trim()]);
+                      setInput("");
+                    }}
+                  >
+                    추가
+                  </Button>
+                </div>
+              </>
             )}
             {directReview && (
               <>

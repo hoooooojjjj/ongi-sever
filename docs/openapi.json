@@ -649,18 +649,7 @@
                             "type": "string",
                             "enum": ["normal", "risk", "discard", "hold"]
                           },
-                          "category": {
-                            "default": "기타",
-                            "type": "string",
-                            "enum": [
-                              "학교",
-                              "가족",
-                              "진로",
-                              "관계",
-                              "건강",
-                              "기타"
-                            ]
-                          },
+                          "category": { "default": "기타" },
                           "keywords": {
                             "maxItems": 5,
                             "type": "array",

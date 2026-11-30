@@ -1388,11 +1388,8 @@ export interface operations {
           | {
               actor: string;
               args: {
-                /**
-                 * @default 기타
-                 * @enum {string}
-                 */
-                category: "학교" | "가족" | "진로" | "관계" | "건강" | "기타";
+                /** @default 기타 */
+                category: unknown;
                 /** @enum {string} */
                 decision: "normal" | "risk" | "discard" | "hold";
                 holdReason?: string;

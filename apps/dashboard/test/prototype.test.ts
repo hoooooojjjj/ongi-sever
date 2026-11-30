@@ -616,8 +616,8 @@ test("claimed letter tracks lastOpenedAt and auto-releases after 14 unopened day
   let claimed = s.letters.find((l) => l.id === target.id)!;
   assert.equal(claimed.lastOpenedAt, s.now);
 
-  // 10일 경과 후 열어보면 lastOpenedAt이 갱신되어 4일 더 지나도 유지됨
-  s = applyCommand(s, { type: "advanceTime", days: 10 });
+  // 14일 경과 시점에 열어봐도 selectedAt 기준이라 아직 claimed 유지(리마인드 구간)
+  s = applyCommand(s, { type: "advanceTime", days: 14 });
   s = applyCommand(s, {
     type: "openLetter",
     id: target.id,
@@ -625,16 +625,96 @@ test("claimed letter tracks lastOpenedAt and auto-releases after 14 unopened day
   });
   claimed = s.letters.find((l) => l.id === target.id)!;
   assert.equal(claimed.lastOpenedAt, s.now);
-
-  s = applyCommand(s, { type: "advanceTime", days: 4 });
-  claimed = s.letters.find((l) => l.id === target.id)!;
   assert.equal(claimed.status, "claimed");
 
-  // 마지막 열람 후 14일이 지나면 자동으로 available로 돌아감
-  s = applyCommand(s, { type: "advanceTime", days: 10 });
+  // selectedAt 기준 총 21일(3주)이 지나면 자동으로 available로 돌아가고 이전 우체부가 이력에 기록됨
+  s = applyCommand(s, { type: "advanceTime", days: 7 });
   claimed = s.letters.find((l) => l.id === target.id)!;
   assert.equal(claimed.status, "available");
   assert.equal(claimed.postmanId, undefined);
   assert.equal(claimed.lastOpenedAt, undefined);
-  assert.ok(claimed.history.some((h) => h.action === "자동 포기"));
+  assert.ok(
+    claimed.history.some(
+      (h) => h.action === "자동 포기" && h.note.includes(`[${demoPostmen[0]}]`),
+    ),
+  );
+});
+
+test("postman can hold at most 4 unwritten letters at a time, and submitting a reply frees a slot", () => {
+  let s = initialState();
+  s = applyCommand(s, {
+    type: "uploadBatch",
+    input: {
+      region: "서울",
+      collectedAt: s.now,
+      volunteer: "시연 봉사자",
+      letters: Array.from({ length: 5 }, (_, i) => ({
+        id: `draft-${i}`,
+        pages: [
+          {
+            id: `p-${i}`,
+            name: `p-${i}.jpg`,
+            src: "data:image/png;base64,AA==",
+          },
+        ],
+      })),
+    },
+  });
+  const pendingIds = s.letters
+    .filter((l) => l.status === "pending")
+    .map((l) => l.id);
+  for (const id of pendingIds) {
+    s = applyCommand(s, {
+      type: "classify",
+      ids: [id],
+      decision: "normal",
+      category: "진로 및 취업",
+      keywords: ["진로 및 취업"],
+      memo: "직접 확인",
+      riskSignal: "위험 신호 없음",
+      manualReview: true,
+    });
+  }
+  const available = s.letters.filter((l) => l.status === "available");
+  assert.ok(available.length >= 5);
+
+  const freshPostman = "시연 우체부 다";
+  // Claim 4 letters successfully
+  for (let i = 0; i < 4; i++) {
+    s = applyCommand(s, {
+      type: "claim",
+      id: available[i].id,
+      postmanId: freshPostman,
+    });
+  }
+  // 5th claim is blocked because 4 unwritten letters are already held
+  assert.throws(
+    () =>
+      applyCommand(s, {
+        type: "claim",
+        id: available[4].id,
+        postmanId: freshPostman,
+      }),
+    /가득 찼어요/,
+  );
+
+  // Submitting a reply on one moves it to 'review' (completed for postman), freeing a slot
+  s = applyCommand(s, {
+    type: "submitReply",
+    id: available[0].id,
+    postmanId: freshPostman,
+    guidelines: true,
+    pages: [
+      { id: "rp-1", name: "reply.jpg", src: "data:image/png;base64,AA==" },
+    ],
+  });
+  s = applyCommand(s, {
+    type: "claim",
+    id: available[4].id,
+    postmanId: freshPostman,
+  });
+  assert.equal(
+    s.letters.find((l) => l.id === available[4].id)?.status,
+    "claimed",
+  );
 });

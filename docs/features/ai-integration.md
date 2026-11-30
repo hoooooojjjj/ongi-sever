@@ -1,4 +1,4 @@
-<!-- feature: {"id":"ai-integration","title":"AI 공개 연결 지점","owner":"AI·공동","status":"검증됨","paths":["apps/api/src/modules/ai/index.ts","apps/api/src/modules/ai/ai.module.ts","apps/api/src/modules/ai/ai.gateway.ts"]} -->
+<!-- feature: {"id":"ai-integration","title":"AI 공개 연결 지점","owner":"AI·공동","status":"검증됨","paths":["apps/api/src/modules/ai/index.ts","apps/api/src/modules/ai/ai.module.ts","apps/api/src/modules/ai/ai.gateway.ts","apps/api/src/modules/ai/letter-categories.ts"]} -->
 
 # AI 공개 연결 지점
 

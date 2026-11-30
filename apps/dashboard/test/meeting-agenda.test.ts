@@ -129,16 +129,16 @@ test("related meeting records rank shared tags and letter wording ahead of recen
     return letter;
   };
   const current = make("current");
-  current.category = "학교";
-  current.keywords = ["학교", "친구"];
+  current.category = "학업 및 학교생활";
+  current.keywords = ["학업 및 학교생활", "친구 및 대인관계"];
   current.text = "친구가 학교에서 어려움을 겪고 있어요.";
   const close = make("close");
-  close.category = "학교";
-  close.keywords = ["친구"];
+  close.category = "학업 및 학교생활";
+  close.keywords = ["친구 및 대인관계"];
   close.text = "친구와 학교에 관한 고민을 나눴어요.";
   const tagOnly = make("tag-only");
-  tagOnly.category = "학교";
-  tagOnly.keywords = ["학교"];
+  tagOnly.category = "학업 및 학교생활";
+  tagOnly.keywords = ["학업 및 학교생활"];
   tagOnly.text = "가정에서 잠을 잘 못 잤어요.";
   const textOnly = make("text-only");
   textOnly.category = "건강";
@@ -149,12 +149,12 @@ test("related meeting records rank shared tags and letter wording ahead of recen
   unrelated.keywords = ["건강"];
   unrelated.text = "식사와 운동에 관해 기록했어요.";
   const unfinished = make("unfinished");
-  unfinished.category = "학교";
-  unfinished.keywords = ["친구"];
+  unfinished.category = "학업 및 학교생활";
+  unfinished.keywords = ["친구 및 대인관계"];
   unfinished.text = close.text;
   const isolated = make("isolated");
-  isolated.category = "진로";
-  isolated.keywords = ["진로"];
+  isolated.category = "진로 및 취업";
+  isolated.keywords = ["진로 및 취업"];
   isolated.text = "우주선 항해 훈련을 준비해요.";
   const decision = {
     action: "전문 상담가 답장" as const,
@@ -197,7 +197,10 @@ test("related meeting records rank shared tags and letter wording ahead of recen
     related.map((record) => record.letter.id),
     ["close", "tag-only", "text-only"],
   );
-  assert.deepEqual(related[0].sharedTags, ["학교", "친구"]);
+  assert.deepEqual(related[0].sharedTags, [
+    "학업 및 학교생활",
+    "친구 및 대인관계",
+  ]);
   assert.deepEqual(related[0].sharedWords, ["친구", "학교"]);
   assert.deepEqual(
     selectRelatedMeetingRecords(isolated, meetings, letters),

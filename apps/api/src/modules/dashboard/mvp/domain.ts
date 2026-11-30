@@ -6,6 +6,10 @@ import {
 import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 import type { MvpDocument, MvpRun, ProcessingJob } from "@ongi/contracts";
+import {
+  STANDARD_LETTER_CATEGORIES,
+  normalizeSingleLetterCategory,
+} from "../../ai/index";
 import { UnitOfWork } from "./store";
 export const actors = [
   { id: "staff", role: "staff", name: "시연 직원" },
@@ -42,7 +46,12 @@ const confirmations = z
     z.object({ stamp: z.string(), confirmed: z.boolean() }).strict(),
   )
   .optional();
-const category = z.enum(["학교", "가족", "진로", "관계", "건강", "기타"]);
+const category = z
+  .enum([...STANDARD_LETTER_CATEGORIES, "학교", "진로", "관계", "인간관계"] as [
+    string,
+    ...string[],
+  ])
+  .transform((value) => normalizeSingleLetterCategory(value) ?? "기타");
 const meetingDecision = z
   .object({
     action: z.enum([
@@ -302,16 +311,21 @@ function pendingMeetingReply(u: UnitOfWork, l: any) {
     latest?.decisions[l.id].action ?? "",
   );
 }
-const UNOPENED_CLAIM_EXPIRY_MS = 14 * 86400000;
-function expireUnopenedClaims(u: UnitOfWork, nowMs = Date.now()) {
+export const CLAIM_AUTO_RELEASE_MS = 21 * 86400000;
+export const MAX_ACTIVE_POSTMAN_CLAIMS = 4;
+export function expireStaleClaims(u: UnitOfWork, nowMs = Date.now()) {
+  const nowIso = new Date(nowMs).toISOString();
+  let changed = false;
   for (const l of u.list("letters", (x) => x.status === "claimed")) {
-    const ref = l.lastOpenedAt ?? l.selectedAt;
+    const ref = l.selectedAt ?? l.lastOpenedAt;
     const refMs = ref ? Date.parse(ref) : NaN;
-    if (Number.isNaN(refMs) || nowMs - refMs < UNOPENED_CLAIM_EXPIRY_MS)
-      continue;
+    if (Number.isNaN(refMs) || nowMs - refMs < CLAIM_AUTO_RELEASE_MS) continue;
+    const prevPostmanId = l.postmanId;
     const c = activeClaim(u, l.id);
     if (c) {
       c.status = "released";
+      c.releasedAt = nowIso;
+      c.releaseReason = "auto_expired_3w";
       u.put("claims", c);
     }
     l.status = "available";
@@ -321,12 +335,14 @@ function expireUnopenedClaims(u: UnitOfWork, nowMs = Date.now()) {
     record(
       u,
       l,
-      "시스템",
+      "system",
       "자동 포기",
-      "2주 동안 열어보지 않아 자동으로 포기되었습니다.",
+      `${prevPostmanId ? `[${prevPostmanId}] ` : ""}3주 동안 답장이 작성되지 않아 편지함으로 자동 반환되었습니다.`,
     );
     u.put("letters", l);
+    changed = true;
   }
+  return changed;
 }
 function meeting(u: UnitOfWork) {
   const m = u.list("meetings", (m) => !m.finishedAt)[0];
@@ -394,7 +410,7 @@ export function execute(
     }
   }
   const get = (id: string) => requireEntity(u, "letters", id, expected);
-  expireUnopenedClaims(u);
+  expireStaleClaims(u);
   if (name === "intake") {
     fail(
       who.role === "volunteer" || who.role === "staff",
@@ -464,6 +480,10 @@ export function execute(
             JSON.stringify({ before, after: a.keywords }),
           );
         l.keywords = a.keywords;
+        const primaryStandard = a.keywords
+          .map((k: string) => normalizeSingleLetterCategory(k))
+          .find(Boolean);
+        if (primaryStandard) l.category = primaryStandard;
       }
       l.memo = a.memo;
       l.riskSignal = a.riskSignal;
@@ -535,6 +555,16 @@ export function execute(
     u.put(table, e);
   } else if (name === "claim") {
     const l = get(a.id);
+    const activeUnwritten = u.list(
+      "letters",
+      (x) =>
+        x.postmanId === actor &&
+        ["claimed", "assignment_pending", "revision"].includes(x.status),
+    ).length;
+    fail(
+      activeUnwritten < MAX_ACTIVE_POSTMAN_CLAIMS,
+      "MVP_POSTMAN_CLAIM_LIMIT",
+    );
     fail(
       (l.status === "available" ||
         (l.status === "meeting" && l.decision === "risk") ||

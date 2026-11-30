@@ -61,3 +61,6 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - 고민 편지 이미지 OCR이 정상 완료되었으나 회신 주소가 없는 경우 `addressStatus: "missing"`으로 기록하고 `주소 미기재` / `W-주소미기재-{UUID앞4자리}-{YYMMDD·HHmm}`으로 표기하며, 고위험 의심(`risk`)이 아닌 경우 AI 사전 분석을 폐기 추천(`analysis.kind = "unnecessary"`)으로 연결합니다. 고위험 의심과 겹치면 `risk`를 유지하면서 상세 화면에 회신 주소 미기재 안내를 표시합니다.
 - 우체부 답장·임시 텍스트·OCR 판독불가/실패 건은 주소 미기재 폐기 추천 대상에서 제외하며, 자동 폐기하지 않고 직원이 최종 확정합니다.
 - 고민 편지의 `analysis.confidence`는 고위험 신호 분석과 답장 필요성 분석 신뢰도의 반올림 평균값으로 저장하며 최대 99%로 상한을 적용합니다.
+- `MvpWorker`와 `domain.ts`는 11개 표준 카테고리 체계를 지원하며, AI가 추출한 표준 카테고리를 `letter.category`와 `letter.keywords`에 동기화하고 직원의 자유 라벨 입력도 그대로 보존합니다.
+- 우체부 편지 담기(`selectedAt`) 기준 21일(3주) 이상 미작성 시 `domain.ts` 및 `service.ts`(`snapshot` 조회 시)에서 `available`로 자동 반환하고 이전 우체부 식별자를 이력에 기록합니다.
+- 우체부가 작성 필요한 편지(`claimed`, `assignment_pending`, `revision`)를 4통 보유한 경우 추가 `claim`을 `MVP_POSTMAN_CLAIM_LIMIT`으로 차단합니다.

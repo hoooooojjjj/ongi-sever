@@ -12,9 +12,11 @@ import { randomUUID, createHash } from "node:crypto";
 import type { MvpEnvelope, MvpDocument } from "@ongi/contracts";
 import { Store, UnitOfWork, tables, Table, Rows } from "./store";
 import {
+  CLAIM_AUTO_RELEASE_MS,
   commands,
   commandEnvelope,
   execute,
+  expireStaleClaims,
   actors,
   fail,
   hash,
@@ -131,7 +133,20 @@ export class MvpService {
       actors.some((a) => a.id === actor),
       "MVP_UNKNOWN_ACTOR",
     );
-    const rows = await this.loadSnapshotRows();
+    let rows = await this.loadSnapshotRows();
+    const nowMs = Date.now();
+    const hasExpiredClaim = rows.letters.some((r) => {
+      if (r.data?.status !== "claimed") return false;
+      const ref = r.data.selectedAt ?? r.data.lastOpenedAt;
+      const refMs = ref ? Date.parse(ref) : NaN;
+      return !Number.isNaN(refMs) && nowMs - refMs >= CLAIM_AUTO_RELEASE_MS;
+    });
+    if (hasExpiredClaim) {
+      await this.transaction((u) => {
+        expireStaleClaims(u, nowMs);
+      });
+      rows = await this.loadSnapshotRows();
+    }
     const data = (t: Table) => rows[t].map((r) => structuredClone(r.data));
     const documents = data("documents") as MvpDocument[];
     const urls = new Map<string, string>();

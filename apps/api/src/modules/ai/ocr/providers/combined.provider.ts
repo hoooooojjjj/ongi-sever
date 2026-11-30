@@ -6,6 +6,7 @@ import {
 import { ClovaOcrProvider } from "./clova.provider";
 import { OcrConfig } from "../ocr.config";
 import { OcrProvider, OcrResult } from "../ocr.types";
+import { normalizeLetterCategories } from "../../letter-categories";
 // Final text has no word-level alignment to CLOVA polygons. Preserve those only in sourceOcr.
 export class ClovaGeminiOcrProvider implements OcrProvider {
   private clova: ClovaOcrProvider;
@@ -60,7 +61,10 @@ export class ClovaGeminiOcrProvider implements OcrProvider {
       promptVersion: PROMPT_VERSION,
       text,
       uncertain,
-      keywords: final.output.keywords ?? [],
+      keywords: normalizeLetterCategories(
+        final.output.keywords,
+        text.trim().length > 0,
+      ),
       senderAddress,
       senderPostalCode,
       sourceOcr: draft,

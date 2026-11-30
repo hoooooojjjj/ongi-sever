@@ -3,14 +3,43 @@ import type { ProcessingJob, ProcessingTarget } from "./processing-model";
 import { needsDirectReview } from "./processing-model";
 export type Role = "volunteer" | "staff" | "postman";
 export const categories = [
-  "학교",
-  "가족",
-  "진로",
-  "관계",
+  "학업 및 학교생활",
+  "진로 및 취업",
+  "직장 및 사회생활",
   "건강",
+  "가족",
+  "연애 및 이별",
+  "친구 및 대인관계",
+  "감정 및 마음건강",
+  "경제 및 생활",
+  "상실·애도",
   "기타",
 ] as const;
 export type Category = (typeof categories)[number];
+
+const LEGACY_CATEGORY_MAP: Record<string, Category> = {
+  학교: "학업 및 학교생활",
+  진로: "진로 및 취업",
+  관계: "친구 및 대인관계",
+  인간관계: "친구 및 대인관계",
+  "상실 및 애도": "상실·애도",
+  "상실/애도": "상실·애도",
+};
+
+/** Maps legacy category names to standard categories while preserving custom staff labels. */
+export function normalizeCategoryLabel(value?: string | null): string {
+  const cleaned = (value ?? "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "기타";
+  if (cleaned in LEGACY_CATEGORY_MAP) return LEGACY_CATEGORY_MAP[cleaned];
+  return cleaned;
+}
+
+export function toStandardCategory(value?: string | null): Category | null {
+  const normalized = normalizeCategoryLabel(value);
+  return (categories as readonly string[]).includes(normalized)
+    ? (normalized as Category)
+    : null;
+}
 export type LetterStatus =
   | "pending"
   | "held"
