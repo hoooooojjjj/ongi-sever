@@ -335,7 +335,7 @@ export function expireStaleClaims(u: UnitOfWork, nowMs = Date.now()) {
     record(
       u,
       l,
-      "시스템",
+      "system",
       "자동 포기",
       `${prevPostmanId ? `[${prevPostmanId}] ` : ""}3주 동안 답장이 작성되지 않아 편지함으로 자동 반환되었습니다.`,
     );
