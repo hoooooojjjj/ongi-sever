@@ -17,6 +17,7 @@ export function IntakeLetterOverview({
   onSort,
   onOpen,
   onOpenCompleted,
+  onOpenTrash,
   onOpenDiscardLog,
   initialList = "needs",
 }: {
@@ -26,6 +27,7 @@ export function IntakeLetterOverview({
   onSort: (sort: string) => void;
   onOpen: (letter: Letter) => void;
   onOpenCompleted: () => void;
+  onOpenTrash: () => void;
   onOpenDiscardLog: () => void;
   initialList?: IntakeLetterList;
 }) {
@@ -247,7 +249,7 @@ export function IntakeLetterOverview({
         <button
           type="button"
           aria-current={list === "discarded" ? "page" : undefined}
-          onClick={() => setList("discarded")}
+          onClick={onOpenTrash}
         >
           <img src={trashIcon} alt="" /> 휴지통
         </button>

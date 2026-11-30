@@ -57,6 +57,7 @@ import { IntakeFoldersTable } from "./IntakeFoldersTable";
 import { IntakeLetterOverview } from "./IntakeLetterOverview";
 import type { IntakeLetterList } from "./IntakeLetterOverview";
 import { CompletedLettersPage } from "./CompletedLettersPage";
+import { TrashLettersPage } from "./TrashLettersPage";
 import { FolderLettersList } from "./FolderLettersList";
 import { LetterReviewDetail } from "./LetterReviewDetail";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -232,6 +233,8 @@ export function IncomingLettersPage({
     return (
       <CompletedLettersPage letters={state.letters} folders={state.folders} />
     );
+  if (initialList === "discarded" && !folderId)
+    return <TrashLettersPage letters={state.letters} folders={state.folders} />;
   if (folder && !letterId)
     return (
       <FolderLettersList
@@ -585,6 +588,7 @@ export function IncomingLettersPage({
           sort={sort}
           onSort={setSort}
           onOpenCompleted={() => navigate(mailboxPath("records"))}
+          onOpenTrash={() => navigate("staff/discards")}
           onOpenDiscardLog={() => setShowDiscardLog(true)}
           onOpen={(letter) =>
             navigate(mailboxPath("all", letter.folderId, letter.id))

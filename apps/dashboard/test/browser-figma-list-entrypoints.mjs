@@ -148,6 +148,12 @@ try {
       "document.querySelector('.completed-letter-table')?.textContent.includes('우체부 앱에 등록')",
     ),
   );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.letter-archive-tabs .active')?.textContent.trim()",
+    ),
+    "처리 완료",
+  );
   await browser.screenshot(join(tmpdir(), "ongi-figma-w021-completed.png"));
   await browser.evaluate(
     "document.querySelector('.completed-letter-table tbody tr').click()",
@@ -155,16 +161,73 @@ try {
   await browser.waitFor("location.hash.includes('/records/letters/')");
   await browser.click("목록으로");
   await browser.waitFor("!!document.querySelector('.completed-letter-page')");
-  await route("staff/discards");
+  await browser.evaluate(`(()=>{
+    const key='ongi.prototype.v1';
+    const state=JSON.parse(localStorage.getItem(key));
+    const letter=state.letters.find(item=>item.status==='pending');
+    if(!letter)throw new Error('No isolated Mock letter for trash');
+    sessionStorage.setItem('testTrashId',letter.id);
+    letter.status='discarded';letter.decision='discard';
+    letter.discardedAt=new Date(Date.now()-2*86400000).toISOString();
+    letter.memo='광고 · 무관한 내용';
+    localStorage.setItem(key,JSON.stringify(state));
+    location.reload();
+  })()`);
+  await browser.waitFor("!!document.querySelector('.completed-letter-page')");
+  await browser.click("휴지통");
+  await browser.waitFor("location.hash.includes('/discards')");
   assert.equal(
     await browser.evaluate(
-      "document.querySelector('.intake-letter-overview')?.getAttribute('aria-label')",
+      "document.querySelector('.trash-letter-page')?.getAttribute('aria-label')",
     ),
     "휴지통",
   );
-  await browser.click("처리 근거 보기");
-  await browser.waitFor("!!document.querySelector('.discard-log-wrap')");
-  await browser.click("닫기");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.letter-archive-tabs .active')?.textContent.trim()",
+    ),
+    "휴지통",
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.trash-letter-table')?.textContent.includes('광고 · 무관한 내용')",
+    ),
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.trash-letter-countdown')?.textContent.includes('D-28')",
+    ),
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w022-trash.png"));
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  });
+  await browser.sleep(200);
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w022-trash-mobile.png"));
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await browser.click("복원");
+  await browser.waitFor("!document.querySelector('.trash-letter-reason')");
+  assert.equal(
+    await browser.evaluate(
+      "(()=>{const state=JSON.parse(localStorage.getItem('ongi.prototype.v1'));return state.letters.find(item=>item.id===sessionStorage.getItem('testTrashId'))?.status})()",
+    ),
+    "pending",
+  );
+  await browser.click("처리 완료");
+  await browser.waitFor("location.hash.includes('/records')");
 
   await route("staff/replies/review");
   await browser.waitFor("!!document.querySelector('.reply-review-list')");

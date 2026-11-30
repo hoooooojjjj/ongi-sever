@@ -5,6 +5,7 @@ import { navigate } from "../../app/router";
 import { mailboxPath } from "./mailboxes";
 import backIcon from "../../assets/icons/figma-w021-back.svg";
 import rightIcon from "../../assets/icons/figma-w02-right.svg";
+import { ArchiveTabs } from "./ArchiveTabs";
 
 function confirmationAt(letter: Letter) {
   if (letter.status === "held" && letter.heldAt) return letter.heldAt;
@@ -85,6 +86,7 @@ export function CompletedLettersPage({
           <img src={backIcon} alt="" /> 분류가 필요한 편지로
         </button>
       </nav>
+      <ArchiveTabs active="complete" />
       <h2>분류가 끝난 편지 {visible.length}통 · 최근 확정 순</h2>
       <div className="completed-letter-table-wrap">
         <table className="completed-letter-table">
