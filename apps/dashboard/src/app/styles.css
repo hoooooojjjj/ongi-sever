@@ -4372,6 +4372,7 @@ dialog:has(.compact-upload) {
   background: #ffffff;
   border-bottom: 1px solid #eae8e3;
   flex-shrink: 0;
+  margin-top: 10px;
 }
 
 .postman-top-tab {
