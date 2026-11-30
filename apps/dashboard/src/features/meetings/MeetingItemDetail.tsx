@@ -6,7 +6,6 @@ import {
   Empty,
   Field,
   Modal,
-  Select,
   TaskFeedback,
   dateLabel,
 } from "../../shared/ui/Primitives";
@@ -28,6 +27,7 @@ import { meetingIndex, meetingResultLabel } from "./meetingIndex";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
 import rightIcon from "../../assets/icons/figma-detail-right.svg";
+import successIcon from "../../assets/icons/figma-letter-success.svg";
 
 const actionDescriptions: Record<MeetingAction, string> = {
   "전문 상담가 답장": "온기 전문가 그룹이 직접 답장",
@@ -49,14 +49,15 @@ export function MeetingItemDetail({
 }) {
   const { data, state } = usePrototype();
   const task = useTask();
-  const [action, setAction] = useState<MeetingAction | "">(meetingActions[0]);
+  const [action, setAction] = useState<MeetingAction | "">(
+    letter.round > 1 ? "재논의" : meetingActions[0],
+  );
   const [assignee, setAssignee] = useState("");
   const [memo, setMemo] = useState("");
-  const [reason, setReason] = useState("");
-  const [todo, setTodo] = useState("");
-  const [confirmation, setConfirmation] = useState<MeetingDecision | null>(
-    null,
-  );
+  const [processed, setProcessed] = useState<{
+    decision: MeetingDecision;
+    nextId?: string;
+  } | null>(null);
   const index = meetingIndex(letter, folder);
   const related = completed
     ? []
@@ -90,20 +91,32 @@ export function MeetingItemDetail({
         <Button onClick={back}>목록으로</Button>
       </Empty>
     );
-  if (!completed && letter.status !== "meeting")
+  if (!completed && letter.status !== "meeting" && !processed)
     return (
       <Empty>
         이 편지는 현재 회의 안건이 아닙니다.{" "}
         <Button onClick={back}>목록으로</Button>
       </Empty>
     );
-  const valid =
-    !!action &&
-    !!assignee.trim() &&
-    (action !== "재논의" || (!!reason.trim() && !!todo.trim()));
-  const prepare = () => {
+  const valid = !!action && !!assignee.trim() && !task.busy && !processed;
+  const submit = async () => {
     if (!valid || !action) return;
-    setConfirmation({ action, assignee: assignee.trim(), memo, reason, todo });
+    const decision: MeetingDecision = {
+      action,
+      assignee: assignee.trim(),
+      memo: memo.trim(),
+      reason: "",
+      todo: "",
+    };
+    const saved = await task.run(
+      () => data.recordMeetingDecision({ letterId: letter.id, decision }),
+      "이 편지의 회의 결과를 기록했습니다.",
+    );
+    if (!saved) return;
+    const nextId = selectMeetingAgenda(data.getSnapshot().letters).find(
+      (item) => item.id !== letter.id,
+    )?.id;
+    setProcessed({ decision, nextId });
   };
   return (
     <div className="meeting-item-detail">
@@ -241,43 +254,28 @@ export function MeetingItemDetail({
                     placeholder="담당자 이름"
                   />
                 </Field>
-                <Field label="메모 (내부용 · 선택)">
+                <Field
+                  label={
+                    action === "재논의"
+                      ? "메모 · 다음 회의까지 확인할 것 (선택)"
+                      : "메모 (내부용 · 선택)"
+                  }
+                >
                   <textarea
                     value={memo}
                     onChange={(event) => setMemo(event.target.value)}
                     placeholder="회의 메모 · 회의 기록에 함께 남아요 (선택)"
                   />
                 </Field>
-                {action === "재논의" && (
-                  <>
-                    <Select
-                      label="재논의 사유 (필수)"
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                    >
-                      <option value="">선택해 주세요</option>
-                      {[
-                        "정보 부족",
-                        "전문가 의견 필요",
-                        "외부 기관 회신 대기",
-                        "기타",
-                      ].map((item) => (
-                        <option key={item}>{item}</option>
-                      ))}
-                    </Select>
-                    <Field label="다음 회의까지 할 일 (필수)">
-                      <textarea
-                        value={todo}
-                        onChange={(event) => setTodo(event.target.value)}
-                      />
-                    </Field>
-                  </>
-                )}
-                <Button variant="primary" disabled={!valid} onClick={prepare}>
-                  회의 결과 기록
+                <Button variant="primary" disabled={!valid} onClick={submit}>
+                  {task.busy
+                    ? "기록 중…"
+                    : action === "재논의"
+                      ? "재논의로 넘기기"
+                      : "회의 결과 기록"}
                 </Button>
               </fieldset>
-              {!confirmation && <TaskFeedback {...task} />}
+              {!processed && <TaskFeedback {...task} />}
               <section
                 className="meeting-related"
                 aria-labelledby="meeting-related-title"
@@ -336,46 +334,62 @@ export function MeetingItemDetail({
           )}
         </section>
       </div>
-      {confirmation && (
+      {processed && (
         <Modal
-          title="회의 결과를 확정할까요?"
-          onClose={() => !task.busy && setConfirmation(null)}
+          title="회의 결과 기록 완료"
+          showHeader={false}
+          focusDialog
+          className="meeting-result-dialog"
+          onClose={() => {}}
         >
-          <p>
-            {letter.id} · {confirmation.action}
-          </p>
-          <p>
-            {confirmation.action === "재논의"
-              ? `확정하면 다음 회의 안건에 ${letter.round + 1}차로 남습니다.`
-              : "확정하면 결정 완료 목록에 기록됩니다."}
-          </p>
-          <TaskFeedback {...task} />
-          <div className="row">
-            <Button disabled={task.busy} onClick={() => setConfirmation(null)}>
-              취소
-            </Button>
-            <Button
-              variant="primary"
-              disabled={task.busy}
-              onClick={async () => {
-                const saved = await task.run(
-                  () =>
-                    data.recordMeetingDecision({
-                      letterId: letter.id,
-                      decision: confirmation,
-                    }),
-                  "이 편지의 회의 결과를 확정했습니다.",
-                );
-                if (saved)
+          <div className="reply-result-modal meeting-result-modal">
+            <img className="reply-result-icon" src={successIcon} alt="" />
+            <div className="reply-result-copy">
+              <h2>회의 결과가 기록됐어요</h2>
+              <p>
+                {processed.decision.action === "재논의"
+                  ? "이 편지는 다음 회의 안건으로 다시 올라가요."
+                  : processed.decision.action === "일반 편지로 전환"
+                    ? "이 편지는 우체부 앱에 등록돼요."
+                    : processed.decision.action === "외부 기관 연계"
+                      ? "이 편지는 외부 기관 연계 대상으로 넘어가요."
+                      : "이 편지는 전문 상담가 답장으로 넘어가요."}
+              </p>
+            </div>
+            <dl className="reply-result-summary">
+              <div>
+                <dt>편지</dt>
+                <dd>{index.code}</dd>
+              </div>
+              <div>
+                <dt>대응 방식</dt>
+                <dd>{processed.decision.action}</dd>
+              </div>
+              <div>
+                <dt>담당자</dt>
+                <dd>{processed.decision.assignee}</dd>
+              </div>
+            </dl>
+            <div className="reply-result-actions">
+              <Button onClick={() => navigate("staff/meetings")}>
+                회의 안건 목록으로
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!processed.nextId}
+                onClick={() =>
+                  processed.nextId &&
                   navigate(
-                    confirmation.action === "재논의"
-                      ? "staff/meetings"
-                      : "staff/meetings/completed",
-                  );
-              }}
-            >
-              결정 확정
-            </Button>
+                    `staff/meetings/items/${encodeURIComponent(processed.nextId)}`,
+                  )
+                }
+              >
+                다음 안건 보기 →
+              </Button>
+            </div>
+            {!processed.nextId && (
+              <p className="reply-result-empty">남은 회의 안건이 없습니다.</p>
+            )}
           </div>
         </Modal>
       )}

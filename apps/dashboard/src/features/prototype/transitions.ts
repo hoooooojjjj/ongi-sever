@@ -697,11 +697,6 @@ export function applyCommand(
       requireValue(l.status === "meeting", "현재 회의 안건이 아닙니다.");
       const d = command.decision;
       requireValue(d.assignee.trim(), "담당자를 입력해 주세요.");
-      if (d.action === "재논의")
-        requireValue(
-          d.reason.trim() && d.todo.trim(),
-          "재논의 사유와 다음 회의 할 일을 입력해 주세요.",
-        );
       s.meetings.push({
         id: `M-${crypto.randomUUID().slice(0, 8)}`,
         startedAt: s.now,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Page } from "../../features/prototype/model";
 import { Button, Tabs } from "./Primitives";
 import { EvidenceText } from "./EvidenceText";
-import type { EvidencePosition } from "./EvidenceText";
+import type { EvidenceNote, EvidencePosition } from "./EvidenceText";
 import zoomIcon from "../../assets/icons/figma-w05-zoom.svg";
 type ViewerTab = "image" | "text" | "original" | "original-text";
 
@@ -40,7 +40,7 @@ export function DocumentViewer({
   evidencePositions?: EvidencePosition[];
   numberedEvidence?: boolean;
   analysisNotes?: string[];
-  evidenceNotes?: Record<string, string>;
+  evidenceNotes?: Record<string, string | EvidenceNote | EvidenceNote[]>;
   focusEvidence?: { quote: string; nonce: number };
   textFirst?: boolean;
   originalAsAction?: boolean;

@@ -116,6 +116,7 @@ export function MeetingsPage({
   if (!meeting && letterId)
     return detailLetter ? (
       <MeetingItemDetail
+        key={detailLetter.id}
         letter={detailLetter}
         folder={state.folders.find((item) => item.id === detailLetter.folderId)}
         record={completedRecords.find((item) => item.letter.id === letterId)}

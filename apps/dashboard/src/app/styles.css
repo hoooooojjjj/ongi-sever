@@ -734,7 +734,7 @@ mark {
   padding: 3px;
 }
 .paper .evidence-highlight {
-  background: #f8c9cc;
+  background: #f7c9ca;
   color: inherit;
   border-radius: 4px;
   padding: 0.12em 0.2em;
@@ -3207,18 +3207,47 @@ dialog::backdrop {
     sans-serif;
 }
 .review-document .document-analysis-note {
-  display: flex;
-  gap: 12px;
-  margin: 6px 16px 10px;
-  padding: 10px 12px;
-  border: 1px solid #f7c9ca;
-  border-radius: 8px;
-  background: #fdeced;
-  font-size: 13px;
-  color: #9e2924;
+  display: grid;
+  gap: 4px;
+  margin: 0 24px 8px;
+  padding: 10px 14px;
+  border: 1px solid #f2b8b8;
+  border-radius: 10px;
+  background: #ffeded;
+  font-size: 16px;
+  color: #593333;
 }
-.review-document .document-analysis-note strong {
+.review-document .document-analysis-note-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-document .document-evidence-badge {
   flex: none;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #d94545;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.review-document .document-evidence-title {
+  color: #9e2626;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.review-document .paper .document-analysis-note p {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #593333;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.reply-detail .review-document .paper mark[data-evidence-number]::after {
+  display: none;
 }
 .review-panel {
   min-height: 0;
@@ -8088,7 +8117,9 @@ dialog:has(.compact-upload) {
   font-size: 16px;
 }
 .meeting-list-page .meeting-agenda-table td {
-  height: 72px;
+  height: 64px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   font-size: 18px;
   line-height: 26px;
 }
@@ -8185,6 +8216,39 @@ dialog:has(.compact-upload) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(350px, 400px);
   gap: 18px;
+}
+dialog.meeting-result-dialog {
+  width: min(520px, calc(100% - 28px));
+}
+dialog.meeting-result-dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+dialog.meeting-result-dialog:focus {
+  outline: none;
+}
+.meeting-result-dialog .modal {
+  padding: 32px;
+  border-radius: 20px;
+}
+.meeting-result-modal .reply-result-copy h2 {
+  font-size: 26px;
+  line-height: 1.3;
+}
+.meeting-result-modal .reply-result-copy p,
+.meeting-result-modal .reply-result-summary {
+  font-size: 18px;
+}
+.meeting-result-modal .reply-result-summary dt {
+  flex: 0 0 90px;
+}
+.meeting-result-modal .reply-result-actions .button {
+  min-height: 40px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.meeting-result-modal .reply-result-actions .secondary {
+  background: #fff;
+  color: #4a463e;
 }
 .meeting-item-columns > * {
   min-width: 0;

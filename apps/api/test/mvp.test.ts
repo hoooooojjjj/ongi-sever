@@ -405,26 +405,14 @@ test("one-letter meeting command finalizes immediately and keeps re-discussion h
       category: "기타",
       manualReview: true,
     });
-    await assert.rejects(
-      f.command("recordMeeting", {
-        letterId: id,
-        decision: {
-          action: "재논의",
-          assignee: "시연 담당자",
-          memo: "",
-          reason: "",
-          todo: "다음 회의",
-        },
-      }),
-    );
     await f.command("recordMeeting", {
       letterId: id,
       decision: {
         action: "재논의",
         assignee: "시연 담당자",
         memo: "",
-        reason: "추가 확인",
-        todo: "다음 회의",
+        reason: "",
+        todo: "",
       },
     });
     let state = (await f.service.snapshot()).state;
@@ -436,6 +424,7 @@ test("one-letter meeting command finalizes immediately and keeps re-discussion h
       state.letters.find((letter: any) => letter.id === id).status,
       "meeting",
     );
+    assert.equal(state.meetings.at(-1).decisions[id].todo, "");
     await f.command("recordMeeting", {
       letterId: id,
       decision: {

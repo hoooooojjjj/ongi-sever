@@ -349,20 +349,12 @@ test("one-letter meeting decision is immediately final and re-discussion remains
     reason: "추가 확인 필요",
     todo: "다음 회의에서 다시 검토",
   };
-  assert.throws(
-    () =>
-      applyCommand(state, {
-        type: "recordMeeting",
-        letterId: id,
-        decision: { ...decision, reason: "" },
-      }),
-    /사유/,
-  );
   state = applyCommand(state, {
     type: "recordMeeting",
     letterId: id,
-    decision,
+    decision: { ...decision, reason: "", todo: "" },
   });
+  assert.equal(state.meetings.at(-1)!.decisions[id].todo, "");
   assert.equal(state.letters.find((letter) => letter.id === id)!.round, 2);
   assert.equal(
     state.letters.find((letter) => letter.id === id)!.status,

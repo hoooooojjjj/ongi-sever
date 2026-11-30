@@ -780,8 +780,6 @@ export function execute(
     const l = get(a.letterId);
     fail(l.status === "meeting", "MVP_NOT_MEETING_ITEM");
     const d = a.decision;
-    if (d.action === "재논의")
-      fail(d.reason.trim() && d.todo.trim(), "MVP_MEETING_REASON_REQUIRED");
     const now = new Date().toISOString();
     u.put("meetings", {
       id: randomUUID(),

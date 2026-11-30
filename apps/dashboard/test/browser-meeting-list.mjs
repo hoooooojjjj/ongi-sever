@@ -4,11 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connectBrowser } from "./browser-helpers.mjs";
 
-const browser = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9250));
+const browser = await connectBrowser();
 const storageKey = "ongi.prototype.v1";
 const desktop = join(tmpdir(), "ongi-w06-feedback-desktop.png");
 const detailDesktop = join(tmpdir(), "ongi-w06-1-feedback-desktop.png");
+const resultDesktop = join(tmpdir(), "ongi-w06-3-feedback-desktop.png");
 const relatedDesktop = join(tmpdir(), "ongi-w06-1-related-records.png");
+const evidenceDesktop = join(tmpdir(), "ongi-w06-1-evidence.png");
 const completedDesktop = join(tmpdir(), "ongi-w06-4-feedback-desktop.png");
 const mobile = join(tmpdir(), "ongi-w06-feedback-mobile.png");
 const dimensions = async (width) =>
@@ -32,8 +34,15 @@ async function restore(fixture, hash = "staff/meetings") {
 }
 
 try {
+  await browser.call("Page.navigate", {
+    url: "http://127.0.0.1:5173/dashboard/#/staff/meetings",
+  });
+  await browser.waitFor("!!document.querySelector('#root')");
   await dimensions(1440);
   await login();
+  await browser.waitFor(
+    `!!localStorage.getItem(${JSON.stringify(storageKey)})`,
+  );
   const baseline = JSON.parse(
     await browser.evaluate(
       `(()=>{const key='ongi.w06.index.baseline';const saved=sessionStorage.getItem(key);if(saved)return saved;const initial=localStorage.getItem(${JSON.stringify(storageKey)});sessionStorage.setItem(key,initial);return initial})()`,
@@ -171,13 +180,43 @@ try {
       "document.querySelectorAll('.meeting-item-detail .document-analysis-note').length > 0",
     ),
   );
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.meeting-item-detail .document-analysis-note .document-evidence-badge')?.textContent === '근거 1'",
+    ),
+  );
+  await browser.screenshot(evidenceDesktop);
   await browser.evaluate(
     "document.querySelector('.meeting-action-options input[value=\"일반 편지로 전환\"]').click()",
   );
   await browser.input(".meeting-item-detail .field input", "시연 담당자");
   await browser.input(".meeting-item-detail textarea", "회의에서 확인한 메모");
   await browser.click("회의 결과 기록");
-  await browser.click("결정 확정");
+  await browser.waitFor("!!document.querySelector('.meeting-result-dialog')");
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.meeting-result-dialog').innerText.includes('일반 편지로 전환')",
+    ),
+  );
+  assert.equal(
+    await browser.evaluate(
+      "getComputedStyle(document.querySelector('.meeting-result-dialog')).width",
+    ),
+    "520px",
+  );
+  await browser.screenshot(resultDesktop);
+  await dimensions(390);
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= innerWidth + 1",
+    ),
+  );
+  await dimensions(1440);
+  await browser.click("다음 안건 보기 →");
+  await browser.waitFor(
+    "!!document.querySelector('.meeting-item-detail') && !document.querySelector('.meeting-result-dialog')",
+  );
+  await browser.evaluate("location.hash='#/staff/meetings/completed'");
   await browser.waitFor("!!document.querySelector('.meeting-completed-table')");
   let saved = JSON.parse(
     await browser.evaluate(
@@ -228,13 +267,14 @@ try {
     "document.querySelector('.meeting-action-options input[value=\"재논의\"]').click()",
   );
   await browser.input(".meeting-item-detail .field input", "시연 담당자");
-  await browser.input(".meeting-item-detail select", "정보 부족");
-  await browser.input(
-    ".meeting-item-detail fieldset .field:last-of-type textarea",
-    "다음 회의에서 확인",
+  await browser.click("재논의로 넘기기");
+  await browser.waitFor("!!document.querySelector('.meeting-result-dialog')");
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.meeting-result-dialog').innerText.includes('재논의')",
+    ),
   );
-  await browser.click("회의 결과 기록");
-  await browser.click("결정 확정");
+  await browser.click("회의 안건 목록으로");
   await browser.waitFor("!!document.querySelector('.meeting-agenda-table')");
   saved = JSON.parse(
     await browser.evaluate(
@@ -289,7 +329,9 @@ try {
   console.log("W-06 Mock browser PASS", {
     desktop,
     detailDesktop,
+    resultDesktop,
     relatedDesktop,
+    evidenceDesktop,
     completedDesktop,
     mobile,
   });

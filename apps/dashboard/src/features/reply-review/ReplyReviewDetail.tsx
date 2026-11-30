@@ -15,6 +15,7 @@ import {
   evidencePositions,
   evidenceRanges,
 } from "../../shared/ui/EvidenceText";
+import type { EvidenceNote } from "../../shared/ui/EvidenceText";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
 import rightIcon from "../../assets/icons/figma-detail-right.svg";
@@ -140,17 +141,27 @@ export function ReplyReviewDetail({
           result.evidence.filter((e) => e.source === "incoming"),
         )
       : undefined;
-  const evidenceNotes = Object.fromEntries(
-    (result?.checks ?? []).flatMap((check) =>
-      check.explanation
-        ? check.evidence.flatMap((item) =>
-            item.source === "reply" && typeof item.quote === "string"
-              ? [[item.quote, check.explanation!]]
-              : [],
-          )
-        : [],
-    ),
-  );
+  const evidenceNotes: Record<string, EvidenceNote[]> = {};
+  for (const check of result?.checks ?? []) {
+    if (!check.explanation) continue;
+    const guideline = mvpGuidelineItems.find((item) =>
+      item.title.startsWith(`${check.criterionId} `),
+    );
+    const label = guideline?.title ?? check.criterionId;
+    const outcome =
+      check.status === "needs_revision"
+        ? "미충족"
+        : check.status === "met"
+          ? "충족"
+          : "확인 필요";
+    for (const item of check.evidence) {
+      if (item.source !== "reply" || typeof item.quote !== "string") continue;
+      (evidenceNotes[item.quote] ??= []).push({
+        title: `${label} · ${outcome}`,
+        text: check.explanation,
+      });
+    }
+  }
   const unplacedEvidence = evidenceRecords.filter((item) => {
     const sourceText =
       item.source === "reply"
