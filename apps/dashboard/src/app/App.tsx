@@ -211,6 +211,7 @@ function PrototypeApp() {
                 key="discards"
                 mailbox="all"
                 initialList="discarded"
+                letterId={route[2] === "letters" ? route[3] : undefined}
               />
             ) : (
               <Empty>

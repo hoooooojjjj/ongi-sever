@@ -129,8 +129,24 @@ export function TrashLettersPage({
                         86400000,
                     );
               const canRestore = remaining !== undefined && remaining > 0;
+              const open = () =>
+                navigate(
+                  `staff/discards/letters/${encodeURIComponent(letter.id)}`,
+                );
               return (
-                <tr key={letter.id}>
+                <tr
+                  key={letter.id}
+                  tabIndex={0}
+                  aria-label={`${index.title} 편지 내용 보기`}
+                  onClick={open}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      open();
+                    }
+                  }}
+                >
                   <td>
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
@@ -164,7 +180,8 @@ export function TrashLettersPage({
                       className="trash-letter-restore"
                       disabled={task.busy || !canRestore}
                       aria-label={`${index.title} 복원`}
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.stopPropagation();
                         void task.run(
                           () => data.restoreDiscarded(letter.id),
                           "분류 필요 목록으로 복원했습니다.",
