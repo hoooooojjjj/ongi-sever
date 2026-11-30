@@ -9242,3 +9242,263 @@ dialog:has(.compact-upload) {
     overflow-wrap: anywhere;
   }
 }
+
+/* W-04-2: normal recommendation uses its own summary hierarchy. */
+.review-detail-normal .review-columns {
+  min-height: 891px;
+}
+.review-detail-normal .review-result.normal {
+  background: #eaf6ee;
+  padding: 16px;
+}
+.review-detail-normal .review-result.normal > strong {
+  color: #1e7a46;
+  font-size: 24px;
+}
+.review-detail-normal .review-confidence,
+.review-detail-normal .review-confidence strong {
+  color: #1e7a46;
+}
+.review-normal-reason {
+  display: grid;
+  gap: 12px;
+}
+.review-detail-normal .review-normal-reason > .review-label {
+  color: #1e7a46;
+  font-weight: 700;
+}
+.review-normal-summary {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #bee4cb;
+  border-radius: 10px;
+  background: #f3faf5;
+  color: #255b3c;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.review-normal-summary p {
+  margin: 0;
+}
+.review-normal-check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.review-normal-check img {
+  width: 16px;
+  height: 16px;
+}
+.review-normal-check strong {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #1e7a46;
+}
+.review-detail-normal
+  .review-decisions
+  label.selected:has(input[value="normal"]) {
+  background: #eaf6ee;
+  border-color: #1e9e5a;
+  color: #1e7a46;
+}
+
+/* W-04-3: reason is required before the existing hold command runs. */
+dialog.letter-hold-dialog {
+  width: min(520px, calc(100% - 28px));
+  border-radius: 12px;
+}
+dialog.letter-hold-dialog:focus {
+  outline: none;
+}
+dialog.letter-hold-dialog .modal {
+  padding: 32px;
+}
+.letter-hold-content {
+  display: grid;
+  gap: 18px;
+}
+.letter-hold-heading h2 {
+  margin: 0 0 4px;
+  font-size: 26px;
+  line-height: 1.25;
+}
+.letter-hold-heading p {
+  margin: 0;
+  color: #777268;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.letter-hold-reason-box {
+  display: grid;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 12px;
+  background: #faf7f0;
+}
+.letter-hold-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.letter-hold-options button {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: #e9e9e7;
+  color: #6e6b61;
+  font:
+    500 16px/1.2 "Noto Sans KR",
+    sans-serif;
+  cursor: pointer;
+}
+.letter-hold-options button[aria-pressed="true"] {
+  background: #ffe99e;
+  color: #735700;
+}
+.letter-hold-text-wrap {
+  position: relative;
+}
+.letter-hold-text-wrap textarea {
+  width: 100%;
+  min-height: 93px;
+  padding: 12px 14px 30px;
+  border: 1px solid #dbd9d4;
+  border-radius: 10px;
+  background: #fff;
+  font:
+    400 18px/1.4 "Noto Sans KR",
+    sans-serif;
+  resize: vertical;
+}
+.letter-hold-text-wrap span {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  color: #aaa69c;
+  font-size: 14px;
+}
+.letter-hold-actions {
+  display: flex;
+  gap: 10px;
+}
+.letter-hold-actions .button {
+  flex: 1;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.letter-hold-actions .button:not(.primary) {
+  background: #fff;
+  border-color: #d8d4ca;
+}
+
+/* W-05: direct reading keeps the original image prominent. */
+.review-detail-unreadable .review-columns {
+  min-height: 744px;
+}
+.review-detail-unreadable .review-document .tabs {
+  margin-bottom: 6px;
+}
+.review-detail-unreadable .document-canvas {
+  height: 644px;
+  min-height: 0;
+  max-height: 644px;
+}
+.review-detail-unreadable .review-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.review-detail-unreadable .review-category-heading button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #777268;
+  font:
+    500 13px "Noto Sans KR",
+    sans-serif;
+  cursor: pointer;
+}
+.review-detail-unreadable .document-ocr-disabled {
+  position: absolute;
+  top: 12px;
+  left: 114px;
+  margin: 0;
+  padding: 4px 10px;
+}
+.review-detail-unreadable .document-viewer > .notice {
+  display: none;
+}
+.review-detail-unreadable .viewer-tools-compact {
+  top: 2px;
+  align-items: center;
+  gap: 8px;
+  color: #777268;
+  font-size: 16px;
+}
+.review-detail-unreadable .viewer-tools-compact .button {
+  padding: 2px;
+  min-height: 24px;
+  background: transparent;
+  border: 0;
+  color: #777268;
+}
+.review-detail-unreadable .viewer-tools-compact img {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.review-detail-unreadable .viewer-tools-compact .viewer-download-unavailable {
+  color: #777268;
+}
+.review-detail-unreadable .review-unreadable {
+  padding: 14px;
+  border-radius: 10px;
+  background: #ffebe8;
+  color: #b52f2d;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.review-detail-unreadable .review-category-picker button {
+  font-size: 16px;
+}
+@media (max-width: 800px) {
+  .review-detail-normal .review-columns,
+  .review-detail-unreadable .review-columns {
+    min-height: 0;
+  }
+  .review-detail-unreadable .viewer-tools-compact {
+    position: static;
+  }
+  .review-detail-unreadable .document-canvas {
+    height: auto;
+    min-height: 300px;
+  }
+}
+@media (max-width: 480px) {
+  dialog.letter-hold-dialog .modal {
+    padding: 22px;
+  }
+  .letter-hold-heading h2 {
+    font-size: 22px;
+  }
+  .letter-hold-heading p {
+    font-size: 16px;
+  }
+  .letter-hold-options button {
+    font-size: 14px;
+  }
+  .review-detail-unreadable .viewer-tools-compact {
+    flex-wrap: wrap;
+  }
+  .review-detail-unreadable .document-ocr-disabled {
+    position: static;
+    margin: 0 0 10px;
+  }
+}

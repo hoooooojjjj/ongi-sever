@@ -24,6 +24,7 @@ import normalResultIcon from "../../assets/icons/figma-w041-normal-check.svg";
 import discardResultIcon from "../../assets/icons/figma-w041-discard-check.svg";
 import removeLabelIcon from "../../assets/icons/figma-w04-label-remove.svg";
 import addLabelIcon from "../../assets/icons/figma-w04-label-add.svg";
+import normalCheckIcon from "../../assets/icons/figma-w042-normal-check.svg";
 
 type Decision = "normal" | "risk" | "discard";
 type ClassificationResult = {
@@ -83,6 +84,8 @@ export function LetterReviewDetail({
   const ocrUnavailable = ocrFailed || l.processing.ocrStatus === "unreadable";
   const directReview = unreadable || l.processing.aiStatus !== "completed";
   const risk = l.analysis.kind === "risk";
+  const normalAnalysis =
+    l.analysis.kind === "normal" && l.processing.aiStatus === "completed";
   const editable = l.status === "pending" && !l.decision;
   const [labels, setLabels] = useState(l.keywords ?? []);
   const [labelsEdited, setLabelsEdited] = useState(false);
@@ -103,10 +106,21 @@ export function LetterReviewDetail({
   }, [l.memo, memoEdited]);
   // The AI recommendation is only a starting selection; staff must still confirm it.
   const [decision, setDecision] = useState<Decision | "">(
-    l.analysis.kind === "risk" ? "risk" : "",
+    l.analysis.kind === "risk"
+      ? "risk"
+      : l.analysis.kind === "normal"
+        ? "normal"
+        : "",
   );
   const [confirm, setConfirm] = useState<"hold">();
   const [holdReason, setHoldReason] = useState(l.holdReason ?? "");
+  const [holdReasonOption, setHoldReasonOption] = useState("");
+  const selectedHoldReason =
+    holdReasonOption === "기타"
+      ? holdReason.trim()
+        ? `기타 · ${holdReason.trim()}`
+        : ""
+      : [holdReasonOption, holdReason.trim()].filter(Boolean).join(" · ");
   useEffect(() => {
     setHoldReason((prev) => (prev ? prev : (l.holdReason ?? "")));
   }, [l.holdReason]);
@@ -125,7 +139,7 @@ export function LetterReviewDetail({
         memo,
         riskSignal: directReview ? signal : l.riskSignal,
         manualReview: true,
-        holdReason: value === "hold" ? holdReason : undefined,
+        holdReason: value === "hold" ? selectedHoldReason : undefined,
       }),
     );
     if (ok) {
@@ -238,22 +252,23 @@ export function LetterReviewDetail({
             unreadable={ocrUnavailable}
             title={unreadable ? "원본 사본" : "촬영본"}
             textFirst={!unreadable}
-            evidence={l.analysis.evidence}
+            evidence={normalAnalysis ? [] : l.analysis.evidence}
             evidencePositions={
-              mvpDocument && records
+              !normalAnalysis && mvpDocument && records
                 ? evidencePositions(l.text, mvpDocument.pages, records)
                 : undefined
             }
             focusEvidence={focusEvidence}
             initialTab={unreadable ? "image" : "text"}
             showEvidenceList={false}
-            numberedEvidence={!unreadable}
-            analysisNotes={!unreadable ? l.analysis.riskSignals : []}
+            numberedEvidence={!unreadable && !normalAnalysis}
+            analysisNotes={risk ? l.analysis.riskSignals : []}
+            compactTools={unreadable}
           />
         </section>
         <section className="review-panel">
           <header>
-            <h2>{unreadable ? "직원 판독" : "AI 사전 분석"}</h2>
+            <h2>{unreadable ? "직원 판독 필요" : "AI 사전 분석"}</h2>
             <span className={`review-chip ${unreadable ? "unreadable" : ""}`}>
               {unreadable ? "판독 불가" : "참고용"}
             </span>
@@ -262,7 +277,9 @@ export function LetterReviewDetail({
             <div className="review-unreadable">
               {ocrFailed
                 ? "OCR 처리 중 오류가 발생했어요. 원인은 처리 상태에서 확인해 주세요."
-                : "AI가 글씨를 읽지 못해 분석하지 않았어요."}
+                : ocrUnavailable
+                  ? "OCR이 글씨를 판독하지 못했어요."
+                  : "AI가 글씨를 읽지 못해 분석하지 않았어요."}
               <br />
               원본을 직접 읽고 분류해 주세요.
             </div>
@@ -299,32 +316,54 @@ export function LetterReviewDetail({
                   원문과 근거를 확인하고 직원이 분류해 주세요.
                 </p>
               )}
-              <p className="review-label">
-                {risk ? "고위험 근거" : "근거 문장"}
-              </p>
-              {l.analysis.evidence.length ? (
-                l.analysis.evidence.map((e, i) => (
-                  <blockquote key={i}>
-                    <button
-                      type="button"
-                      className="review-evidence-link"
-                      title="원문에서 근거 보기"
-                      onClick={() =>
-                        setFocusEvidence((current) => ({
-                          quote: e,
-                          nonce: (current?.nonce ?? 0) + 1,
-                        }))
-                      }
-                    >
-                      <span className="review-evidence-badge">
-                        근거 {i + 1}
-                      </span>
-                      <span>“{e}”</span>
-                    </button>
-                  </blockquote>
-                ))
+              {normalAnalysis ? (
+                <div className="review-normal-reason">
+                  <p className="review-label">분류 근거 (AI 결과 요약)</p>
+                  <div className="review-normal-summary">
+                    <p>
+                      {l.analysis.riskSignals.length === 0
+                        ? "AI는 일반 편지를 추천했고, 결과에 기록된 고위험 신호는 없어요. 원문을 확인하고 최종 분류해 주세요."
+                        : "AI는 일반 편지를 추천했지만 위험 신호도 기록했습니다. 원문을 확인하고 최종 분류해 주세요."}
+                    </p>
+                    {l.analysis.riskSignals.length === 0 && (
+                      <div className="review-normal-check">
+                        <img src={normalCheckIcon} alt="" />
+                        <span>AI 결과에 기록된 고위험 신호</span>
+                        <strong>없음</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
               ) : (
-                <p className="review-muted">제공된 근거 문장이 없습니다.</p>
+                <>
+                  <p className="review-label">
+                    {risk ? "고위험 근거" : "근거 문장"}
+                  </p>
+                  {l.analysis.evidence.length ? (
+                    l.analysis.evidence.map((e, i) => (
+                      <blockquote key={i}>
+                        <button
+                          type="button"
+                          className="review-evidence-link"
+                          title="원문에서 근거 보기"
+                          onClick={() =>
+                            setFocusEvidence((current) => ({
+                              quote: e,
+                              nonce: (current?.nonce ?? 0) + 1,
+                            }))
+                          }
+                        >
+                          <span className="review-evidence-badge">
+                            근거 {i + 1}
+                          </span>
+                          <span>“{e}”</span>
+                        </button>
+                      </blockquote>
+                    ))
+                  ) : (
+                    <p className="review-muted">제공된 근거 문장이 없습니다.</p>
+                  )}
+                </>
               )}
               {l.analysis.riskSignals.length > 0 && (
                 <div className="review-risk-signals">
@@ -350,10 +389,17 @@ export function LetterReviewDetail({
             />
           )}
           <fieldset disabled={!editable || task.busy} className="review-form">
-            <p className="review-label">
-              카테고리 (
-              {unreadable ? "직접 선택 · 복수" : "AI 추천 · 수정 가능"})
-            </p>
+            <div className="review-category-heading">
+              <p className="review-label">
+                카테고리 (
+                {unreadable ? "직접 선택 · 복수" : "AI 추천 · 수정 가능"})
+              </p>
+              {unreadable && (
+                <button type="button" onClick={() => setEditing(!editing)}>
+                  {editing ? "닫기" : "+ 직접 입력"}
+                </button>
+              )}
+            </div>
             {unreadable && (
               <div
                 className="review-category-picker"
@@ -379,44 +425,52 @@ export function LetterReviewDetail({
                 ))}
               </div>
             )}
-            <div className="review-labels">
-              {!labels.length && !unreadable && (
-                <span className="review-muted">
-                  {unreadable
-                    ? "카테고리를 직접 입력해 주세요."
-                    : "저장된 AI 카테고리가 없습니다."}
-                </span>
-              )}
-              {labels
-                .filter(
-                  (label) =>
-                    !unreadable ||
-                    !categories.some((category) => category === label),
-                )
-                .map((label) => (
+            {(!unreadable ||
+              labels.some(
+                (label) =>
+                  !categories.includes(label as (typeof categories)[number]),
+              )) && (
+              <div className="review-labels">
+                {!labels.length && !unreadable && (
+                  <span className="review-muted">
+                    {unreadable
+                      ? "카테고리를 직접 입력해 주세요."
+                      : "저장된 AI 카테고리가 없습니다."}
+                  </span>
+                )}
+                {labels
+                  .filter(
+                    (label) =>
+                      !unreadable ||
+                      !categories.some((category) => category === label),
+                  )
+                  .map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="review-chip review-category-label"
+                      onClick={() => {
+                        setLabelsEdited(true);
+                        setLabels(labels.filter((value) => value !== label));
+                      }}
+                      aria-label={`${label} 삭제`}
+                    >
+                      {label}
+                      <img src={removeLabelIcon} alt="" />
+                    </button>
+                  ))}
+                {!unreadable && (
                   <button
-                    key={label}
                     type="button"
-                    className="review-chip review-category-label"
-                    onClick={() => {
-                      setLabelsEdited(true);
-                      setLabels(labels.filter((value) => value !== label));
-                    }}
-                    aria-label={`${label} 삭제`}
+                    className="review-chip outline review-category-add"
+                    onClick={() => setEditing(!editing)}
                   >
-                    {label}
-                    <img src={removeLabelIcon} alt="" />
+                    {!editing && <img src={addLabelIcon} alt="" />}
+                    {editing ? "닫기" : "라벨 추가"}
                   </button>
-                ))}
-              <button
-                type="button"
-                className="review-chip outline review-category-add"
-                onClick={() => setEditing(!editing)}
-              >
-                {!editing && <img src={addLabelIcon} alt="" />}
-                {editing ? "닫기" : unreadable ? "직접 입력" : "라벨 추가"}
-              </button>
-            </div>
+                )}
+              </div>
+            )}
             {editing && (
               <div className="review-label-editor">
                 <input
@@ -508,7 +562,7 @@ export function LetterReviewDetail({
                   placeholder={
                     decision === "risk"
                       ? "회의 안건에 함께 표시돼요 (선택)"
-                      : "내부 검토 메모 (선택)"
+                      : "우체부 앱에 표시되지 않아요 (선택)"
                   }
                   value={memo}
                   onChange={(e) => {
@@ -547,28 +601,64 @@ export function LetterReviewDetail({
       </details>
       {confirm === "hold" && (
         <Modal
-          title="편지를 보류할까요?"
+          title="보류 사유를 입력해 주세요"
+          showHeader={false}
+          focusDialog
+          className="letter-hold-dialog"
           onClose={() => !task.busy && setConfirm(undefined)}
         >
-          <p>
-            보류 사유를 남기면 분류를 미확정 상태로 유지하고 다음 편지로
-            이동합니다.
-          </p>
-          <label className="review-hold-reason">
-            보류 사유
-            <textarea
-              value={holdReason}
-              onChange={(event) => setHoldReason(event.target.value)}
-            />
-          </label>
-          <TaskFeedback {...task} />
-          <Button
-            variant="primary"
-            disabled={task.busy || !holdReason.trim()}
-            onClick={() => void save("hold")}
-          >
-            확정
-          </Button>
+          <div className="letter-hold-content">
+            <div className="letter-hold-heading">
+              <h2>보류 사유를 입력해 주세요</h2>
+              <p>사유를 써야 보류할 수 있어요.</p>
+            </div>
+            <div className="letter-hold-reason-box">
+              <div
+                className="letter-hold-options"
+                aria-label="자주 쓰는 보류 사유"
+              >
+                {["판독 확인 필요", "추가 논의 필요", "기타"].map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={holdReasonOption === option}
+                    onClick={() =>
+                      setHoldReasonOption(
+                        holdReasonOption === option ? "" : option,
+                      )
+                    }
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+              <div className="letter-hold-text-wrap">
+                <textarea
+                  aria-label="보류 사유 추가 입력"
+                  maxLength={200}
+                  value={holdReason}
+                  onChange={(event) => setHoldReason(event.target.value)}
+                />
+                <span>{holdReason.length} / 200</span>
+              </div>
+            </div>
+            <TaskFeedback {...task} />
+            <div className="letter-hold-actions">
+              <Button
+                onClick={() => !task.busy && setConfirm(undefined)}
+                disabled={task.busy}
+              >
+                취소
+              </Button>
+              <Button
+                variant="primary"
+                disabled={task.busy || !selectedHoldReason}
+                onClick={() => void save("hold")}
+              >
+                보류하기
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
       {processed && (

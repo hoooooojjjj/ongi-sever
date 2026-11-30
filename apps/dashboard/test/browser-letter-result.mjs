@@ -220,8 +220,15 @@ try {
 
   await loadFixture(structuredClone(baseline), target.id);
   await b.click("보류");
+  assert.equal(
+    await b.evaluate(
+      "document.querySelector('dialog.letter-hold-dialog .primary')?.disabled",
+    ),
+    true,
+  );
+  await b.click("판독 확인 필요");
   await b.input("dialog textarea", "추가 확인 필요");
-  await b.click("확정");
+  await b.click("보류하기");
   assert.equal(
     await b.evaluate("!!document.querySelector('dialog.letter-result-dialog')"),
     false,
@@ -232,6 +239,10 @@ try {
   assert.equal(
     held.letters.find((letter) => letter.id === target.id).status,
     "held",
+  );
+  assert.equal(
+    held.letters.find((letter) => letter.id === target.id).holdReason,
+    "판독 확인 필요 · 추가 확인 필요",
   );
   await b.evaluate("location.hash='#/staff/letters/all'");
   await b.waitFor("!!document.querySelector('.intake-letter-overview')");
@@ -249,7 +260,29 @@ try {
     await b.evaluate(
       "document.querySelector('.completed-letter-table').innerText",
     ),
-    /보류.*분류 대기 · 사유: 추가 확인 필요/s,
+    /보류.*분류 대기 · 사유: 판독 확인 필요 · 추가 확인 필요/s,
+  );
+
+  await loadFixture(structuredClone(baseline), target.id);
+  await b.click("보류");
+  await b.click("기타");
+  assert.equal(
+    await b.evaluate(
+      "document.querySelector('dialog.letter-hold-dialog .primary')?.disabled",
+    ),
+    true,
+  );
+  await b.input(
+    "dialog.letter-hold-dialog textarea",
+    "원본을 다시 확인할 필요가 있습니다",
+  );
+  await b.click("보류하기");
+  const otherHeld = JSON.parse(
+    await b.evaluate(`localStorage.getItem(${JSON.stringify(key)})`),
+  );
+  assert.equal(
+    otherHeld.letters.find((letter) => letter.id === target.id).holdReason,
+    "기타 · 원본을 다시 확인할 필요가 있습니다",
   );
 
   await loadFixture(structuredClone(baseline), target.id);

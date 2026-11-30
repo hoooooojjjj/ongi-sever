@@ -145,6 +145,82 @@ try {
     ),
   );
   await browser.screenshot(join(tmpdir(), "ongi-figma-w04-detail-mobile.png"));
+  const normalId = await browser.evaluate(`(()=>{
+    const key='ongi.prototype.v1';
+    const state=JSON.parse(localStorage.getItem(key));
+    const letter=state.letters.find(item=>item.id===${JSON.stringify(id)});
+    letter.analysis={...letter.analysis,kind:'normal',confidence:76,riskSignals:[]};
+    localStorage.setItem(key,JSON.stringify(state));
+    location.reload();
+    return letter.id;
+  })()`);
+  await browser.waitFor("!!document.querySelector('.review-detail-normal')");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('input[name=decision][value=normal]')?.checked",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "!!document.querySelector('.review-normal-summary') && !document.querySelector('.review-evidence-badge')",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelectorAll('.review-normal-check').length",
+    ),
+    1,
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+  );
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 1057,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await browser.sleep(150);
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w042-normal.png"));
+  await browser.click("보류");
+  await browser.waitFor(
+    "!!document.querySelector('dialog.letter-hold-dialog[open]')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('dialog.letter-hold-dialog .primary')?.disabled",
+    ),
+    true,
+  );
+  await browser.click("기타");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('dialog.letter-hold-dialog .primary')?.disabled",
+    ),
+    true,
+  );
+  await browser.input(
+    "dialog.letter-hold-dialog textarea",
+    "추가 확인이 필요합니다",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('dialog.letter-hold-dialog .primary')?.disabled",
+    ),
+    false,
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w043-hold.png"));
+  await browser.click("취소");
+  assert.equal(
+    await browser.evaluate(
+      "!!document.querySelector('dialog.letter-hold-dialog')",
+    ),
+    false,
+  );
   const unreadableId = await browser.evaluate(`(()=>{
     const state=JSON.parse(localStorage.getItem('ongi.prototype.v1'));
     const letter=state.letters.find(item=>item.status==='pending'&&item.analysis.kind==='unreadable');
@@ -172,6 +248,31 @@ try {
     ),
     false,
   );
+  assert.equal(
+    await browser.evaluate(
+      "!!document.querySelector('.review-unreadable') && !document.querySelector('.review-confidence')",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.document-ocr-disabled')?.textContent.includes('인식 실패')",
+    ),
+    true,
+  );
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= window.innerWidth + 1",
+    ),
+  );
+  await browser.call("Emulation.setDeviceMetricsOverride", {
+    width: 1440,
+    height: 910,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await browser.sleep(150);
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w05-unreadable.png"));
   console.log(`W-05 shared-detail regression PASS: ${unreadableId}`);
   assert.equal(
     browser.requests.some((url) => url.includes("/v1/")),

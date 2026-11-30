@@ -122,6 +122,8 @@
 - [apps/dashboard/src/assets/icons/figma-w041-discard-check.svg](../../apps/dashboard/src/assets/icons/figma-w041-discard-check.svg)
 - [apps/dashboard/src/assets/icons/figma-w041-normal-check.svg](../../apps/dashboard/src/assets/icons/figma-w041-normal-check.svg)
 - [apps/dashboard/src/assets/icons/figma-w041-risk-check.svg](../../apps/dashboard/src/assets/icons/figma-w041-risk-check.svg)
+- [apps/dashboard/src/assets/icons/figma-w042-normal-check.svg](../../apps/dashboard/src/assets/icons/figma-w042-normal-check.svg)
+- [apps/dashboard/src/assets/icons/figma-w05-zoom.svg](../../apps/dashboard/src/assets/icons/figma-w05-zoom.svg)
 - [apps/dashboard/src/assets/icons/groups.svg](../../apps/dashboard/src/assets/icons/groups.svg)
 - [apps/dashboard/src/assets/icons/mailbox.svg](../../apps/dashboard/src/assets/icons/mailbox.svg)
 - [apps/dashboard/src/assets/icons/mark_as_unread.svg](../../apps/dashboard/src/assets/icons/mark_as_unread.svg)

@@ -3,6 +3,7 @@ import type { Page } from "../../features/prototype/model";
 import { Button, Tabs } from "./Primitives";
 import { EvidenceText } from "./EvidenceText";
 import type { EvidencePosition } from "./EvidenceText";
+import zoomIcon from "../../assets/icons/figma-w05-zoom.svg";
 type ViewerTab = "image" | "text" | "original" | "original-text";
 
 export function DocumentViewer({
@@ -21,6 +22,7 @@ export function DocumentViewer({
   focusEvidence,
   textFirst = false,
   originalAsAction = false,
+  compactTools = false,
 }: {
   pages: Page[];
   text: string;
@@ -42,6 +44,7 @@ export function DocumentViewer({
   focusEvidence?: { quote: string; nonce: number };
   textFirst?: boolean;
   originalAsAction?: boolean;
+  compactTools?: boolean;
 }) {
   const [tab, setTab] = useState<ViewerTab>(
     initialTab ?? (pages.some((p) => p.src) ? "image" : "text"),
@@ -156,37 +159,87 @@ export function DocumentViewer({
         </div>
       ) : (
         <>
-          <div className="row wrap viewer-tools">
-            <Button disabled={index <= 0} onClick={() => setPage(index - 1)}>
-              이전 장
-            </Button>
-            <span>
-              {index + 1} / {active.length}장
-            </span>
-            <Button
-              disabled={index >= active.length - 1}
-              onClick={() => setPage(index + 1)}
-            >
-              다음 장
-            </Button>
-            <Button
-              aria-label="확대"
-              disabled={zoom >= 200}
-              onClick={() => setZoom(zoom + 25)}
-            >
-              ＋
-            </Button>
-            <Button
-              aria-label="축소"
-              disabled={zoom <= 50}
-              onClick={() => setZoom(zoom - 25)}
-            >
-              －
-            </Button>
-            <span>{zoom}%</span>
-            <Button onClick={() => setRotation((rotation + 90) % 360)}>
-              회전
-            </Button>
+          <div
+            className={`row wrap viewer-tools ${compactTools ? "viewer-tools-compact" : ""}`}
+          >
+            {!compactTools ? (
+              <>
+                <Button
+                  disabled={index <= 0}
+                  onClick={() => setPage(index - 1)}
+                >
+                  이전 장
+                </Button>
+                <span>
+                  {index + 1} / {active.length}장
+                </span>
+                <Button
+                  disabled={index >= active.length - 1}
+                  onClick={() => setPage(index + 1)}
+                >
+                  다음 장
+                </Button>
+                <Button
+                  aria-label="확대"
+                  disabled={zoom >= 200}
+                  onClick={() => setZoom(zoom + 25)}
+                >
+                  ＋
+                </Button>
+                <Button
+                  aria-label="축소"
+                  disabled={zoom <= 50}
+                  onClick={() => setZoom(zoom - 25)}
+                >
+                  －
+                </Button>
+                <span>{zoom}%</span>
+                <Button onClick={() => setRotation((rotation + 90) % 360)}>
+                  회전
+                </Button>
+              </>
+            ) : (
+              <>
+                {active.length > 1 && (
+                  <>
+                    <Button
+                      disabled={index <= 0}
+                      onClick={() => setPage(index - 1)}
+                    >
+                      이전 장
+                    </Button>
+                    <span>
+                      {index + 1} / {active.length}장
+                    </span>
+                    <Button
+                      disabled={index >= active.length - 1}
+                      onClick={() => setPage(index + 1)}
+                    >
+                      다음 장
+                    </Button>
+                  </>
+                )}
+                <Button
+                  aria-label="확대"
+                  disabled={zoom >= 200}
+                  onClick={() => setZoom(zoom + 25)}
+                >
+                  <img src={zoomIcon} alt="" />
+                </Button>
+                {zoom > 100 && (
+                  <Button aria-label="축소" onClick={() => setZoom(zoom - 25)}>
+                    －
+                  </Button>
+                )}
+                <span>{zoom}%</span>
+                <Button onClick={() => setRotation((rotation + 90) % 360)}>
+                  회전
+                </Button>
+                <span className="viewer-download-unavailable">
+                  원본 다운로드 불가
+                </span>
+              </>
+            )}
           </div>
           <div className="document-canvas">
             <img
