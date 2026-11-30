@@ -15,6 +15,7 @@ import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { HeldLetterPanel } from "./HeldLetterPanel";
 import { meetingIndex } from "../meetings/meetingIndex";
+import { buildUndeterminedDetails } from "./undeterminedReason";
 import { isLetterUrgent } from "./folders";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
@@ -60,6 +61,10 @@ export function LetterReviewDetail({
   const folder = state.folders.find((item) => item.id === l.folderId);
   const index = meetingIndex(l, folder);
   const mvpDocument = latestMvp?.documents.find((d) => d.letterId === l.id);
+  const undetermined =
+    l.analysis.kind === "undetermined"
+      ? buildUndeterminedDetails(mvpDocument, latestMvp?.runs)
+      : undefined;
   const records = mvpDocument
     ? latestMvp?.runs
         .filter(
@@ -341,10 +346,41 @@ export function LetterReviewDetail({
                 </p>
               )}
               {l.analysis.kind === "undetermined" && (
-                <p className="review-muted">
-                  고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.
-                  원문과 근거를 확인하고 직원이 분류해 주세요.
-                </p>
+                <div className="review-undetermined-reason">
+                  <p className="review-label">판단 유보 사유</p>
+                  {undetermined?.items.length ? (
+                    <ul className="review-undetermined-list">
+                      {undetermined.items.map((item) => (
+                        <li
+                          key={item.kind}
+                          className={item.deferred ? "deferred" : undefined}
+                        >
+                          <div className="review-undetermined-head">
+                            <strong>{item.label}</strong>
+                            <span
+                              className={`review-undetermined-badge ${item.deferred ? "deferred" : ""}`}
+                            >
+                              {item.statusLabel}
+                            </span>
+                          </div>
+                          {item.summary && <p>{item.summary}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="review-muted">
+                      고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.
+                      원문과 근거를 확인하고 직원이 분류해 주세요.
+                    </p>
+                  )}
+                  {undetermined?.hasUncertainOcr && (
+                    <p className="review-undetermined-note">
+                      참고: OCR 전사에 불확실하거나 판독이 어려운 구간이
+                      포함되어 AI가 보수적으로 판단을 유보했을 수 있어요. 원본
+                      이미지를 함께 확인해 주세요.
+                    </p>
+                  )}
+                </div>
               )}
               {normalAnalysis ? (
                 <div className="review-normal-reason">

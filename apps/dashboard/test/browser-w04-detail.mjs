@@ -31,7 +31,7 @@ try {
   await browser.waitFor("!!document.querySelector('.review-detail-risk')");
   assert.ok(
     await browser.evaluate(
-      "document.querySelector('.review-heading h1')?.textContent.includes('가상구 시연로')",
+      "document.querySelector('.review-heading h1')?.textContent.includes('주소 추출 중..')",
     ),
   );
   assert.ok(

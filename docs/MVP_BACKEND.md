@@ -18,7 +18,7 @@ REWRITE_MODE=temporary
 WORKER_ENABLED=true
 ```
 
-4. `npm ci` 후 `npm run dev:mvp`를 실행하고 <http://localhost:5173/dashboard/>를 엽니다. 기본 `npm run dev:dashboard`는 계속 외부 호출 없는 Mock입니다. 전체 서버만 실행한다면 `/dashboard/?backend=api`로 해당 탭의 API 모드를 선택할 수 있고 `?backend=mock`으로 돌아갑니다.
+4. `npm ci` 후 `npm run dev`(또는 `npm run dev:mvp`)를 실행하고 <http://localhost:5173/dashboard/>를 엽니다. 전체 서버만 실행한다면 `/dashboard/?backend=api`로 해당 탭의 API 모드를 선택할 수 있고 `?backend=mock`으로 돌아갑니다.
 5. 상단 **간단 편지 접수**에서 사진 또는 임시 텍스트를 등록합니다. 직원은 바로 진입하며 우체부는 테스트 참여자만 선택합니다. 인증·SMS를 구현하지 않았습니다. 봉사자 기존 묶음 화면도 API 어댑터에 연결됩니다.
 
 운영 형태의 로컬 통합 빌드는 `npm run build && npm start`이며 `MVP_ENABLED=true`에서 `/dashboard/?backend=api`로 진입합니다. 원격 배포는 별도 작업입니다.

@@ -12,7 +12,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node apps/api/dist/main.js",
-    "dev": "npm run dev:api",
+    "dev": "node scripts/dev.mjs mvp",
     "test": "node --import tsx --test --test-reporter=spec apps/api/test/*.test.ts apps/dashboard/test/*.test.ts test/tooling.test.mjs",
     "fixtures": "node --import tsx scripts/fixtures.ts",
     "openapi": "node --import tsx scripts/openapi.ts",
@@ -31,7 +31,6 @@
     "test:ocr": "node --import tsx --test apps/api/test/ocr.test.ts apps/api/test/providers.test.ts",
     "test:analysis": "node --import tsx --test apps/api/test/analysis.test.ts",
     "dev:api": "npm run dev --workspace @ongi/api",
-    "dev:dashboard": "node scripts/dev.mjs dashboard",
     "dev:full": "node scripts/dev.mjs full",
     "build:api": "npm run build --workspace @ongi/api",
     "typecheck": "npm run typecheck --workspaces --if-present && npm run eval:typecheck",

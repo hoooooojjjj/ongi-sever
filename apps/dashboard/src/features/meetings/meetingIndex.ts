@@ -1,11 +1,12 @@
 import type { Folder, Letter, MeetingAction } from "../prototype/model";
 
-function mockAddress(letter: Letter) {
-  const seed = Array.from(letter.id).reduce(
-    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
-    0,
+function shortLetterId(id: string) {
+  return (
+    id
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(0, 4)
+      .toLowerCase() || "0000"
   );
-  return `${letter.region || "지역 미상"} 가상구 시연로 ${10 + (seed % 190)}`;
 }
 
 function collectionStamp(value: string) {
@@ -51,11 +52,7 @@ export function meetingIndex(letter: Letter, folder?: Folder) {
     return { title, code, synthetic: false };
   }
   if (letter.addressStatus === "missing") {
-    const shortId =
-      letter.id
-        .replace(/[^a-zA-Z0-9]/g, "")
-        .slice(0, 4)
-        .toLowerCase() || "0000";
+    const shortId = shortLetterId(letter.id);
     return {
       title: "주소 미기재",
       code: `W-주소미기재-${shortId}-${stamp}`,
@@ -63,13 +60,19 @@ export function meetingIndex(letter: Letter, folder?: Folder) {
     };
   }
   const email = letter.senderEmail?.trim();
-  const synthetic = !email;
-  const title = email || mockAddress(letter);
-  const contactCode = title.replace(/\s+/g, "");
+  if (email) {
+    const contactCode = email.replace(/\s+/g, "");
+    return {
+      title: email,
+      code: `W-${contactCode}-${stamp}`,
+      synthetic: false,
+    };
+  }
+  const shortId = shortLetterId(letter.id);
   return {
-    title,
-    code: `W-${contactCode}-${stamp}`,
-    synthetic,
+    title: "주소 추출 중..",
+    code: `W-주소추출중-${shortId}-${stamp}`,
+    synthetic: false,
   };
 }
 

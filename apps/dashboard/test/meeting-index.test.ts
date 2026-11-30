@@ -7,13 +7,17 @@ import {
 import { sampleLetter } from "../src/features/prototype/fixtures";
 import type { Folder } from "../src/features/prototype/model";
 
-test("meeting index uses an explicitly synthetic address without changing the stored ID", () => {
+test("meeting index shows extracting placeholder when address is not extracted yet without changing the stored ID", () => {
   const letter = sampleLetter(1, "F-1", "2026-11-05T05:00:00.000Z", "광주");
   const before = letter.id;
   const first = meetingIndex(letter);
-  assert.equal(first.synthetic, true);
-  assert.match(first.title, /^광주 가상구 시연로 \d+$/);
-  assert.equal(first.code, `W-${first.title.replaceAll(" ", "")}-261105·1400`);
+  const shortId = letter.id
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 4)
+    .toLowerCase();
+  assert.equal(first.synthetic, false);
+  assert.equal(first.title, "주소 추출 중..");
+  assert.equal(first.code, `W-주소추출중-${shortId}-261105·1400`);
   assert.deepEqual(meetingIndex(letter), first);
   assert.equal(letter.id, before);
 });

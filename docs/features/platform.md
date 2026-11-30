@@ -51,3 +51,7 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 ## 2026-11-26 Windows 검사 호환
 
 로컬 안내 생성기는 CRLF 기능 메타데이터도 제거하고, 전체 빌드 스크립트는 npm이 제공한 CLI 경로로 자식 빌드를 실행합니다. 포맷 검사는 저장소 전체에 동일하게 적용하면서 운영체제별 줄바꿈을 허용합니다. Windows에서 `npm run finish`의 타입 검사·204개 테스트·API/대시보드 빌드·문서·포맷 검사가 통과했습니다. 운영 배포와 실제 외부 OCR/AI 호출은 검증 범위가 아닙니다. 다음 작업은 PR CI 환경에서도 같은 검사 결과를 확인하는 것입니다.
+
+## 2026-11-30 기본 개발 실행(`npm run dev`)을 MVP 모드로 전환
+
+`package.json`의 기본 `npm run dev`가 공유 MVP 모드(`node scripts/dev.mjs mvp`)를 바로 실행하도록 변경하고, 사용하지 않는 `dev:dashboard` 스크립트를 제거했습니다. API 단독 실행은 `npm run dev:api`, 기존 `npm run dev:mvp` 별칭도 유지합니다. `npm run finish`로 타입·테스트·빌드·문서·포맷 검사를 확인했습니다.

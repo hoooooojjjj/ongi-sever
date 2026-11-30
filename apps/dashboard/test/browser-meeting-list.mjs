@@ -107,7 +107,7 @@ try {
   assert.match(rows[0].code, /^W-서울가상구입력확인로12-\d{6}·\d{4}$/);
   assert.equal(rows[0].repeat, true);
   assert.ok(rows.length >= 2);
-  assert.ok(rows.some((row) => row.title?.includes("가상구 시연로")));
+  assert.ok(rows.some((row) => row.title?.includes("주소 추출 중..")));
   const type = await browser.evaluate(
     "(()=>({title:getComputedStyle(document.querySelector('.meeting-list-header h1')).fontSize,body:getComputedStyle(document.querySelector('.meeting-agenda-table td')).fontSize,code:getComputedStyle(document.querySelector('.meeting-agenda-table small')).fontSize}))()",
   );
@@ -291,7 +291,7 @@ try {
       await browser.evaluate(
         "document.querySelector('.meeting-agenda-table').innerText",
       )
-    ).includes("가상구 시연로"),
+    ).includes("주소 추출 중.."),
   );
 
   await dimensions(390);

@@ -39,7 +39,11 @@ test("reply index uses the source address or email and keeps the stored ID separ
   letter.senderEmail = "sender@example.test";
   assert.equal(replyIndex(reply, letter, folder).title, letter.senderEmail);
   delete letter.senderEmail;
-  assert.match(replyIndex(reply, letter, folder).title, /가상구 시연로/);
+  assert.equal(replyIndex(reply, letter, folder).title, "주소 추출 중..");
+  assert.match(
+    replyIndex(reply, letter, folder).code,
+    /^R-주소추출중-[a-z0-9]{4}-261129·1200$/,
+  );
 
   letter.addressStatus = "missing";
   assert.equal(replyIndex(reply, letter, folder).title, "주소 미기재");
