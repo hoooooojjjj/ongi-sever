@@ -52,10 +52,14 @@ export class MvpService {
     for (const listener of this.workListeners) listener();
   }
   private loadSnapshotRows() {
-    if (!this.inflightSnapshotLoad)
-      this.inflightSnapshotLoad = this.store.load().finally(() => {
-        this.inflightSnapshotLoad = undefined;
+    if (!this.inflightSnapshotLoad) {
+      const load = this.store.load().finally(() => {
+        if (this.inflightSnapshotLoad === load) {
+          this.inflightSnapshotLoad = undefined;
+        }
       });
+      this.inflightSnapshotLoad = load;
+    }
     return this.inflightSnapshotLoad;
   }
   async ready() {
@@ -73,6 +77,7 @@ export class MvpService {
         (a, b) => tables.indexOf(a.table) - tables.indexOf(b.table),
       ),
     );
+    this.inflightSnapshotLoad = undefined;
     return value;
   }
   async command(name: string, body: unknown) {
