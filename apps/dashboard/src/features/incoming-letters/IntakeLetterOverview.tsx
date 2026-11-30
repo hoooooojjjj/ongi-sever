@@ -7,6 +7,7 @@ import rightIcon from "../../assets/icons/figma-w02-right.svg";
 import trashIcon from "../../assets/icons/figma-w03-trash.svg";
 import checkIcon from "../../assets/icons/figma-w03-check.svg";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
+import { discardExpiryAt } from "../prototype/trash";
 
 export type IntakeLetterList = "needs" | "complete" | "discarded";
 
@@ -217,8 +218,7 @@ export function IntakeLetterOverview({
                   <td>
                     {analyzing ? null : list === "discarded" &&
                       letter.discardedAt &&
-                      Date.now() <
-                        Date.parse(letter.discardedAt) + 30 * 86400000 ? (
+                      Date.now() < discardExpiryAt(letter.discardedAt) ? (
                       <button
                         type="button"
                         disabled={task.busy}

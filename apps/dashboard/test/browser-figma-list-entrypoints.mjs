@@ -195,8 +195,14 @@ try {
   );
   assert.ok(
     await browser.evaluate(
-      "document.querySelector('.trash-letter-countdown')?.textContent.includes('D-28')",
+      "(()=>{const days=Number(document.querySelector('.trash-letter-countdown')?.textContent.replace('D-',''));return days>170&&days<190})()",
     ),
+  );
+  assert.match(
+    await browser.evaluate(
+      "document.querySelector('.trash-letter-notice')?.textContent",
+    ),
+    /6개월 동안 보관/,
   );
   await browser.screenshot(join(tmpdir(), "ongi-figma-w022-trash.png"));
   await browser.call("Emulation.setDeviceMetricsOverride", {

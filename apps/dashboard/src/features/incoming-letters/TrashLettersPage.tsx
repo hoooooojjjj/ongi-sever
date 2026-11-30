@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Folder, Letter } from "../prototype/model";
-import { TRASH_RETENTION_MS } from "../prototype/trash";
+import { discardExpiryAt } from "../prototype/trash";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { meetingIndex } from "../meetings/meetingIndex";
 import { navigate } from "../../app/router";
@@ -125,7 +125,8 @@ export function TrashLettersPage({
                 at === undefined
                   ? undefined
                   : Math.ceil(
-                      (at + TRASH_RETENTION_MS - Date.now()) / 86400000,
+                      (discardExpiryAt(letter.discardedAt!) - Date.now()) /
+                        86400000,
                     );
               const canRestore = remaining !== undefined && remaining > 0;
               return (
@@ -183,7 +184,7 @@ export function TrashLettersPage({
         )}
       </div>
       <p className="trash-letter-notice">
-        폐기된 편지는 30일 동안 보관돼요. 그 안에는 복원할 수 있어요.
+        폐기된 편지는 6개월 동안 보관돼요. 그 안에는 복원할 수 있어요.
       </p>
     </section>
   );

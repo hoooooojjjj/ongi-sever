@@ -11,7 +11,7 @@
 
 - 기존 프로젝트의 테이블과 두 Private 버킷 `ocr-private`, `service-private`을 확인합니다.
 - `202611180001_service_mvp.sql`은 이미 적용했다면 다시 실행하지 않습니다.
-- 기존 배포 준비 단계에서는 `supabase/migrations/202611180002_deployment_readiness.sql`을 한 번 적용했습니다. 현재 코드의 MVP API에는 추가로 `202611300001_discard_retention.sql`이 필요합니다. 적용 전 [최신 MVP 설정 절차](MVP_BACKEND.md)와 현재 DB 이력을 대조합니다. 이 작업은 원격 SQL을 자동 실행하지 않습니다.
+- 기존 배포 준비 단계에서는 `supabase/migrations/202611180002_deployment_readiness.sql`을 한 번 적용했습니다. 현재 코드의 MVP API에는 추가로 `202611300001_discard_retention.sql`과 `202612010001_discard_six_month_retention.sql`이 순서대로 필요합니다. 적용 전 [최신 MVP 설정 절차](MVP_BACKEND.md)와 현재 DB 이력을 대조합니다. 이 작업은 원격 SQL을 자동 실행하지 않습니다.
 - 성공 확인: SQL Editor에서 `select public.service_deployment_ready();`가 true. 점검 함수는 AI를 호출하지 않습니다.
 
 ## 3. Vercel 프로젝트 하나 만들기

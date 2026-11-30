@@ -1,6 +1,17 @@
 import type { DemoState, Letter } from "./model";
 
-export const TRASH_RETENTION_MS = 30 * 86400000;
+export function discardExpiryAt(discardedAt: string): number {
+  const date = new Date(discardedAt);
+  if (Number.isNaN(date.getTime())) return NaN;
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + 6);
+  const lastDay = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  date.setUTCDate(Math.min(day, lastDay));
+  return date.getTime();
+}
 
 export function discardExpired(letter: Letter, nowMs: number): boolean {
   if (
@@ -9,8 +20,8 @@ export function discardExpired(letter: Letter, nowMs: number): boolean {
     !letter.discardedAt
   )
     return false;
-  const at = Date.parse(letter.discardedAt);
-  return Number.isFinite(at) && nowMs >= at + TRASH_RETENTION_MS;
+  const expiry = discardExpiryAt(letter.discardedAt);
+  return Number.isFinite(expiry) && nowMs >= expiry;
 }
 
 export function purgeExpiredDiscards(

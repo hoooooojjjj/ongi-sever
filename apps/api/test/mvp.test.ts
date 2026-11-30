@@ -74,6 +74,15 @@ async function fixture(pg = false) {
         "utf8",
       ),
     );
+    await db.exec(
+      readFileSync(
+        new URL(
+          "../../../supabase/migrations/202612010001_discard_six_month_retention.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
     store = new PgStore(db);
   }
   const service = new MvpService(store, bucket);
@@ -181,7 +190,7 @@ test("MVP high-risk classification permits only postman 라 to claim and submit"
     await f.db?.close();
   }
 });
-test("MVP trash restores before expiry and SQL purges all letter material after 30 days", async () => {
+test("MVP trash restores before expiry and SQL purges all letter material after six months", async () => {
   const f = await fixture(true);
   try {
     const receipt: any = await f.intake();
@@ -195,6 +204,11 @@ test("MVP trash restores before expiry and SQL purges all letter material after 
       (await f.service.snapshot()).state.letters[0].status,
       "discarded",
     );
+    await f.service.transaction((u) => {
+      const l = u.get<any>("letters", id)!;
+      l.discardedAt = new Date(Date.now() - 31 * 86400000).toISOString();
+      u.put("letters", l);
+    });
     await f.command("restoreDiscarded", { id });
     assert.equal(
       (await f.service.snapshot()).state.letters[0].status,
@@ -216,6 +230,19 @@ test("MVP trash restores before expiry and SQL purges all letter material after 
     await f.service.transaction((u) => {
       const l = u.get<any>("letters", id)!;
       l.discardedAt = new Date(Date.now() - 31 * 86400000).toISOString();
+      u.put("letters", l);
+    });
+    assert.equal(
+      (
+        await f.db!.query<any>(
+          "select service_expired_discard_candidates() value",
+        )
+      ).rows[0].value.length,
+      0,
+    );
+    await f.service.transaction((u) => {
+      const l = u.get<any>("letters", id)!;
+      l.discardedAt = new Date(Date.now() - 215 * 86400000).toISOString();
       u.put("letters", l);
     });
     // The AI queue is completed before a discarded letter can be purged.
@@ -287,7 +314,7 @@ test("MVP worker removes image objects before purging an expired discard", async
       folderId: store.rows.folders[0].id,
       status: "discarded",
       decision: "discard",
-      discardedAt: new Date(Date.now() - 31 * 86400000).toISOString(),
+      discardedAt: new Date(Date.now() - 215 * 86400000).toISOString(),
     },
   });
   store.rows.documents.push({
