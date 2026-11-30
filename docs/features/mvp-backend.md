@@ -60,3 +60,4 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - `MvpWorker`가 고민 편지 이미지 OCR 완료 시 페이지별 `senderAddress`·`senderPostalCode`를 병합해 `MvpLetter`에 저장하고, 내부 UUID(`letter.id`)와 1:1로 연결된 `displayIndex`(`{주소}({우편번호})`, `W-`/`R-{공백제거주소}-{우편번호}-{YYMMDD·HHmm}`)를 함께 영속화합니다. 우편번호가 없으면 우편번호 구간을 생략합니다.
 - 고민 편지 이미지 OCR이 정상 완료되었으나 회신 주소가 없는 경우 `addressStatus: "missing"`으로 기록하고 `주소 미기재` / `W-주소미기재-{UUID앞4자리}-{YYMMDD·HHmm}`으로 표기하며, 고위험 의심(`risk`)이 아닌 경우 AI 사전 분석을 폐기 추천(`analysis.kind = "unnecessary"`)으로 연결합니다. 고위험 의심과 겹치면 `risk`를 유지하면서 상세 화면에 회신 주소 미기재 안내를 표시합니다.
 - 우체부 답장·임시 텍스트·OCR 판독불가/실패 건은 주소 미기재 폐기 추천 대상에서 제외하며, 자동 폐기하지 않고 직원이 최종 확정합니다.
+- 고민 편지의 `analysis.confidence`는 고위험 신호 분석과 답장 필요성 분석 신뢰도의 반올림 평균값으로 저장하며 최대 99%로 상한을 적용합니다.

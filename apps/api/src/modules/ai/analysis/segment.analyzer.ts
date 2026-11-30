@@ -152,16 +152,6 @@ export async function judgeSegments(
     !evidence.length
   )
     throw new ServiceError("ANALYSIS_INVALID_EVIDENCE");
-  if (
-    kind === "risk" &&
-    parsed.recommendation === "no_signal_detected" &&
-    pages.some((p) => p.text.includes("[판독불가]") || p.uncertain.length > 0)
-  ) {
-    parsed.recommendation = "undetermined";
-    parsed.summary =
-      "판독 불가·불확실 구간이 남아 있어 신호 미검출로 확정할 수 없습니다. 직원 확인이 필요합니다.";
-    parsed.confidence = null;
-  }
   const { keywords, ...classification } = parsed;
   const confidence =
     parsed.recommendation === "undetermined"
