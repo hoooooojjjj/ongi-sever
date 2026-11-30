@@ -119,3 +119,9 @@ Figma 컴포넌트·디자인 토큰 적용, 이미지/가이드라인 운영안
 - `model.ts`, `transitions.ts`, `service.ts`, `data-service.ts`에 `Letter.lastOpenedAt`과 `openLetter` 명령을 추가했습니다.
 - `claimed` 상태 편지가 마지막 열람으로부터 14일(`advanceTime`) 이상 경과하면 자동으로 `available`로 반환되고 `자동 포기` 이력을 남깁니다.
 - `prototype.test.ts`에 `lastOpenedAt` 갱신 및 14일 미열람 자동 포기 단위 테스트를 추가했으며, 2026-11-23 기준 `node --import tsx --test apps/dashboard/test/*.test.ts test/tooling.test.mjs` 전체 **114개** 단위 테스트(카메라·봉사자·우체부·직원 워크플로·도구 포함)가 통과합니다.
+
+## 2026-11-30 봉사자 수거 지역별 우체통 선택 및 검색
+
+- `features/volunteer/mailboxes.ts`와 `VolunteerPage.tsx`에 15개 시/도별 우체통 목록을 추가해, 수거 지역 선택 후 아래에 동일한 드롭다운 형태로 우체통을 선택할 수 있게 했습니다.
+- 우체통이 많은 `서울`·`충남`·`경기도`는 드롭다운 내 실시간 단어 부분 검색(예: `삼청` → `삼청동 돌담길`, 대소문자·공백 무시)을 제공하고, 나머지 12개 시/도는 목록 드롭다운으로 바로 선택합니다.
+- 선택한 지역·우체통은 `localStorage`와 암호화 초안에 함께 보존되며, 업로드 시 `{지역}({우체통})` 형식으로 묶음에 기록됩니다.

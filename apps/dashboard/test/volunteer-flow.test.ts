@@ -6,6 +6,13 @@ import {
   formatCollectedShort,
 } from "../src/features/volunteer/format";
 import { assessCapturedPhoto } from "../src/shared/camera/frameAnalysis";
+import {
+  VOLUNTEER_REGIONS,
+  filterMailboxes,
+  formatVolunteerLocation,
+  isSearchableMailboxRegion,
+  mailboxesForRegion,
+} from "../src/features/volunteer/mailboxes";
 
 test("formatCollectedShort는 V-04 부제 형식(지역 · MM.DD(요일) HH:mm 수거)을 반환한다", () => {
   assert.equal(
@@ -63,4 +70,29 @@ test("assessCapturedPhoto는 서버 주입용 임계치(CaptureQualityThresholds
   });
   assert.equal(strict.passed, false);
   assert.ok(strict.issues.includes("blur"));
+});
+
+test("봉사자 수거 지역 15곳별 우체통 목록과 검색형 지역(서울·충남·경기도) 필터가 동작한다", () => {
+  assert.equal(VOLUNTEER_REGIONS.length, 15);
+  for (const region of VOLUNTEER_REGIONS) {
+    assert.ok(mailboxesForRegion(region).length >= 1, region);
+  }
+  assert.equal(isSearchableMailboxRegion("서울"), true);
+  assert.equal(isSearchableMailboxRegion("충남"), true);
+  assert.equal(isSearchableMailboxRegion("경기도"), true);
+  assert.equal(isSearchableMailboxRegion("인천"), false);
+  assert.equal(isSearchableMailboxRegion("제주도"), false);
+
+  assert.deepEqual(filterMailboxes("서울", "삼청"), ["삼청동 돌담길"]);
+  assert.deepEqual(filterMailboxes("서울", "추모"), ["서울추모공원"]);
+  assert.deepEqual(filterMailboxes("서울", "cgv 용산"), ["CGV 용산"]);
+  assert.deepEqual(filterMailboxes("경기도", "승화원"), ["서울시립 승화원"]);
+  assert.deepEqual(filterMailboxes("충남", "천안아산"), ["천안아산역"]);
+  assert.deepEqual(filterMailboxes("서울", "없는우체통"), []);
+
+  assert.equal(
+    formatVolunteerLocation("서울", "서울추모공원"),
+    "서울(서울추모공원)",
+  );
+  assert.equal(formatVolunteerLocation("서울", ""), "서울");
 });

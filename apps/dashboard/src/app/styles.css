@@ -5791,6 +5791,12 @@ dialog:has(.compact-upload) {
   color: #6e6a60;
 }
 
+.v01-fields {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
 .v01-region-wrap {
   position: relative;
   width: 100%;
@@ -5903,6 +5909,40 @@ dialog:has(.compact-upload) {
 
 .v01-region-option-text {
   flex: 1;
+}
+
+.v01-mailbox-search-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #eceae4;
+}
+
+.v01-mailbox-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #dcd7cc;
+  border-radius: 10px;
+  background: #faf9f5;
+  color: #1a1a1a;
+  font-size: 14px;
+  outline: none;
+}
+
+.v01-mailbox-search:focus {
+  border-color: #1a1a1a;
+  background: #ffffff;
+}
+
+.v01-mailbox-empty {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #8c877c;
 }
 
 .v01-spacer {

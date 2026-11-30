@@ -9,6 +9,7 @@ import type { LetterDraft } from "../prototype/model";
 
 export interface EncryptedVolunteerDraft {
   region: string;
+  mailbox?: string;
   collectedAt: string;
   letters: LetterDraft[];
 }
@@ -165,6 +166,7 @@ export async function loadEncryptedDraft(): Promise<EncryptedVolunteerDraft | nu
       }
       return {
         region: typeof parsed.region === "string" ? parsed.region : "대구",
+        mailbox: typeof parsed.mailbox === "string" ? parsed.mailbox : "",
         collectedAt:
           typeof parsed.collectedAt === "string" ? parsed.collectedAt : "",
         letters: parsed.letters,

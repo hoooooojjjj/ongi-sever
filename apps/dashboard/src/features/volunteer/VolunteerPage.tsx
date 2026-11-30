@@ -17,9 +17,20 @@ import { VolunteerReadyView } from "./VolunteerReadyView";
 import { VolunteerReviewList } from "./VolunteerReviewList";
 import { VolunteerSendingView } from "./VolunteerSendingView";
 import { VolunteerCompleteView } from "./VolunteerCompleteView";
+import {
+  VOLUNTEER_REGIONS,
+  filterMailboxes,
+  formatVolunteerLocation,
+  isSearchableMailboxRegion,
+  isVolunteerRegion,
+  mailboxesForRegion,
+} from "./mailboxes";
+
+export { VOLUNTEER_REGIONS };
 
 interface Draft {
   region: string;
+  mailbox?: string;
   collectedAt: string;
   letters: LetterDraft[];
   pages: Page[];
@@ -29,34 +40,13 @@ interface Draft {
 type VolunteerScreen = "region" | "ready" | "review" | "sending" | "complete";
 
 const REGION_STORAGE_KEY = "ongi.volunteer.remembered-region";
-
-export const VOLUNTEER_REGIONS = [
-  "서울",
-  "인천",
-  "경기",
-  "강원도",
-  "충북",
-  "세종",
-  "대전",
-  "충남",
-  "전북",
-  "전남",
-  "광주",
-  "대구",
-  "경북",
-  "경남",
-  "울산",
-  "부산",
-  "제주도",
-] as const;
+const MAILBOX_STORAGE_KEY = "ongi.volunteer.remembered-mailbox";
 
 function readRememberedRegion(): string {
   try {
     if (typeof window === "undefined") return "";
     const saved = window.localStorage.getItem(REGION_STORAGE_KEY) ?? "";
-    return (VOLUNTEER_REGIONS as readonly string[]).includes(saved)
-      ? saved
-      : "";
+    return isVolunteerRegion(saved) ? saved : "";
   } catch {
     return "";
   }
@@ -66,6 +56,27 @@ function writeRememberedRegion(region: string) {
   try {
     if (typeof window !== "undefined" && region) {
       window.localStorage.setItem(REGION_STORAGE_KEY, region);
+    }
+  } catch {
+    /* ignore storage failures */
+  }
+}
+
+function readRememberedMailbox(region: string): string {
+  try {
+    if (typeof window === "undefined" || !region) return "";
+    const saved = window.localStorage.getItem(MAILBOX_STORAGE_KEY) ?? "";
+    return mailboxesForRegion(region).includes(saved) ? saved : "";
+  } catch {
+    return "";
+  }
+}
+
+function writeRememberedMailbox(mailbox: string) {
+  try {
+    if (typeof window !== "undefined") {
+      if (mailbox) window.localStorage.setItem(MAILBOX_STORAGE_KEY, mailbox);
+      else window.localStorage.removeItem(MAILBOX_STORAGE_KEY);
     }
   } catch {
     /* ignore storage failures */
@@ -116,10 +127,12 @@ function CheckIcon() {
 export function VolunteerPage({ name }: { name: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
+  const initialRegion = readRememberedRegion();
   const [storedDraft, save, error] = useStoredState<Draft>(
     "ongi.prototype.volunteer-draft",
     {
-      region: readRememberedRegion(),
+      region: initialRegion,
+      mailbox: readRememberedMailbox(initialRegion),
       collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
       letters: [],
       pages: [],
@@ -130,24 +143,36 @@ export function VolunteerPage({ name }: { name: string }) {
   // If no region has been explicitly remembered yet and there are no unsent letters,
   // ignore any legacy default region left in old draft storage so V-01 starts unselected.
   const rememberedRegion = readRememberedRegion();
-  const effectiveRegion =
+  const rawRegion =
     rememberedRegion ||
     (storedDraft.letters.length > 0 ? storedDraft.region : "");
+  const effectiveRegion = isVolunteerRegion(rawRegion) ? rawRegion : "";
+  const validMailboxes = mailboxesForRegion(effectiveRegion);
+  const candidateMailbox =
+    storedDraft.mailbox || readRememberedMailbox(effectiveRegion);
+  const effectiveMailbox = validMailboxes.includes(candidateMailbox)
+    ? candidateMailbox
+    : "";
   const draft: Draft =
-    storedDraft.region === effectiveRegion
+    storedDraft.region === effectiveRegion &&
+    (storedDraft.mailbox ?? "") === effectiveMailbox
       ? storedDraft
-      : { ...storedDraft, region: effectiveRegion };
+      : { ...storedDraft, region: effectiveRegion, mailbox: effectiveMailbox };
 
   const [screen, setScreen] = useState<VolunteerScreen>(() =>
     draft.receipt ? "complete" : "region",
   );
   const [regionOpen, setRegionOpen] = useState(false);
+  const [mailboxOpen, setMailboxOpen] = useState(false);
+  const [mailboxQuery, setMailboxQuery] = useState("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [sendFailed, setSendFailed] = useState(false);
   const hydratedRef = useRef(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const mailboxDropdownRef = useRef<HTMLDivElement>(null);
+  const mailboxSearchInputRef = useRef<HTMLInputElement>(null);
 
   const patch = (value: Partial<Draft>) => save({ ...draft, ...value });
 
@@ -172,19 +197,31 @@ export function VolunteerPage({ name }: { name: string }) {
     }
   }
 
-  // Close region dropdown on outside click or Escape
+  // Close region / mailbox dropdown on outside click or Escape
   useEffect(() => {
-    if (!regionOpen) return;
+    if (!regionOpen && !mailboxOpen) return;
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node;
       if (
+        regionOpen &&
         dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
+        !dropdownRef.current.contains(target)
       ) {
         setRegionOpen(false);
       }
+      if (
+        mailboxOpen &&
+        mailboxDropdownRef.current &&
+        !mailboxDropdownRef.current.contains(target)
+      ) {
+        setMailboxOpen(false);
+      }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setRegionOpen(false);
+      if (event.key === "Escape") {
+        setRegionOpen(false);
+        setMailboxOpen(false);
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("touchstart", handlePointerDown);
@@ -194,12 +231,31 @@ export function VolunteerPage({ name }: { name: string }) {
       document.removeEventListener("touchstart", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [regionOpen]);
+  }, [regionOpen, mailboxOpen]);
+
+  useEffect(() => {
+    if (mailboxOpen && isSearchableMailboxRegion(draft.region)) {
+      mailboxSearchInputRef.current?.focus();
+    }
+  }, [mailboxOpen, draft.region]);
 
   function selectRegion(region: string) {
+    const nextMailbox = mailboxesForRegion(region).includes(draft.mailbox ?? "")
+      ? (draft.mailbox ?? "")
+      : "";
     writeRememberedRegion(region);
-    patch({ region });
+    writeRememberedMailbox(nextMailbox);
+    patch({ region, mailbox: nextMailbox });
     setRegionOpen(false);
+    setMailboxQuery("");
+    setMailboxOpen(false);
+  }
+
+  function selectMailbox(mailbox: string) {
+    writeRememberedMailbox(mailbox);
+    patch({ mailbox });
+    setMailboxQuery("");
+    setMailboxOpen(false);
   }
 
   // Restore encrypted unsent draft from IndexedDB on mount if present
@@ -213,6 +269,7 @@ export function VolunteerPage({ name }: { name: string }) {
       save({
         ...draft,
         region: restored.region || draft.region,
+        mailbox: restored.mailbox || draft.mailbox || "",
         collectedAt: restored.collectedAt || draft.collectedAt,
         letters: restored.letters,
       });
@@ -229,13 +286,14 @@ export function VolunteerPage({ name }: { name: string }) {
     if (draft.letters.length > 0) {
       void saveEncryptedDraft({
         region: draft.region,
+        mailbox: draft.mailbox,
         collectedAt: draft.collectedAt,
         letters: draft.letters,
       });
     } else {
       void clearEncryptedDraft();
     }
-  }, [draft.collectedAt, draft.letters, draft.region]);
+  }, [draft.collectedAt, draft.letters, draft.mailbox, draft.region]);
 
   function saveLetter(
     pagesToSave: Page[] = draft.pages,
@@ -258,7 +316,7 @@ export function VolunteerPage({ name }: { name: string }) {
   }
 
   async function send() {
-    if (!draft.letters.length || !draft.region) return;
+    if (!draft.letters.length || !draft.region || !draft.mailbox) return;
     const returnScreen: VolunteerScreen =
       screen === "ready" ? "ready" : "review";
     setSendFailed(false);
@@ -271,7 +329,7 @@ export function VolunteerPage({ name }: { name: string }) {
     let receipt: BatchReceipt | undefined;
     const ok = await task.run(async () => {
       receipt = await data.uploadBatch({
-        region: draft.region,
+        region: formatVolunteerLocation(draft.region, draft.mailbox),
         collectedAt: uploadedIso,
         volunteer: name,
         letters: draft.letters,
@@ -310,13 +368,20 @@ export function VolunteerPage({ name }: { name: string }) {
     return <VolunteerSendingView letterCount={draft.letters.length} />;
   }
 
+  const displayLocation = formatVolunteerLocation(draft.region, draft.mailbox);
+  const searchableMailbox = isSearchableMailboxRegion(draft.region);
+  const filteredMailboxes = filterMailboxes(
+    draft.region,
+    searchableMailbox ? mailboxQuery : "",
+  );
+
   // V-07: Complete screen (keep region, reset collectedAt on "처음으로", hide letter codes)
   if (screen === "complete" || draft.receipt) {
     const complete = draft.receipt;
     const latest = complete?.folder;
     return (
       <VolunteerCompleteView
-        region={latest?.region ?? draft.region}
+        region={latest?.region ?? displayLocation}
         collectedAt={latest?.collectedAt ?? draft.collectedAt}
         letterCount={complete?.letterIds.length ?? 0}
         onResetToHome={resetToHome}
@@ -324,14 +389,14 @@ export function VolunteerPage({ name }: { name: string }) {
     );
   }
 
-  const canProceed = Boolean(draft.region);
+  const canProceed = Boolean(draft.region && draft.mailbox);
 
   return (
     <>
       {screen === "ready" ? (
         /* V-01-3: Capture entry & temporary saved letters (0명 / N명) */
         <VolunteerReadyView
-          region={draft.region}
+          region={displayLocation}
           letters={draft.letters}
           busy={task.busy}
           onBackToRegion={() => setScreen("region")}
@@ -345,7 +410,7 @@ export function VolunteerPage({ name }: { name: string }) {
       ) : screen === "review" ? (
         /* V-04: Captured letter batch review list (with "+ 더 찍기") */
         <VolunteerReviewList
-          region={draft.region}
+          region={displayLocation}
           letters={draft.letters}
           busy={task.busy}
           onBack={() => setScreen("ready")}
@@ -358,7 +423,7 @@ export function VolunteerPage({ name }: { name: string }) {
           }}
         />
       ) : (
-        /* V-01-1 / V-01-2: Region selection before V-01-3 */
+        /* V-01-1 / V-01-2: Region & mailbox selection before V-01-3 */
         <div className="mobile-frame volunteer-page volunteer-v01">
           <div className="v01-body">
             <header className="v01-header">
@@ -368,52 +433,132 @@ export function VolunteerPage({ name }: { name: string }) {
                 선택해 주세요
               </h1>
               <p className="v01-subtitle">
-                고른 지역은 다음에도 기억해 둘게요.
+                고른 지역과 우체통은 다음에도 기억해 둘게요.
               </p>
             </header>
 
-            <div className="v01-region-wrap" ref={dropdownRef}>
-              <button
-                type="button"
-                className={`v01-region-trigger ${regionOpen ? "open" : ""}`}
-                aria-haspopup="listbox"
-                aria-expanded={regionOpen}
-                aria-label="수거 지역 선택"
-                onClick={() => setRegionOpen((v) => !v)}
-              >
-                <span className="v01-region-label">
-                  수거 지역 <span aria-hidden="true">*</span>
-                </span>
-                <span
-                  className={`v01-region-value ${draft.region ? "selected" : ""}`}
+            <div className="v01-fields">
+              <div className="v01-region-wrap" ref={dropdownRef}>
+                <button
+                  type="button"
+                  className={`v01-region-trigger ${regionOpen ? "open" : ""}`}
+                  aria-haspopup="listbox"
+                  aria-expanded={regionOpen}
+                  aria-label="수거 지역 선택"
+                  onClick={() => {
+                    setMailboxOpen(false);
+                    setRegionOpen((v) => !v);
+                  }}
                 >
-                  {draft.region || "선택"}
-                </span>
-                <ChevronDownIcon rotated={regionOpen} />
-              </button>
+                  <span className="v01-region-label">
+                    수거 지역 <span aria-hidden="true">*</span>
+                  </span>
+                  <span
+                    className={`v01-region-value ${draft.region ? "selected" : ""}`}
+                  >
+                    {draft.region || "선택"}
+                  </span>
+                  <ChevronDownIcon rotated={regionOpen} />
+                </button>
 
-              {regionOpen && (
-                <div
-                  className="v01-region-dropdown"
-                  role="listbox"
-                  aria-label="수거 지역 목록"
-                >
-                  {VOLUNTEER_REGIONS.map((region) => {
-                    const isSelected = draft.region === region;
-                    return (
-                      <button
-                        key={region}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        className={`v01-region-option ${isSelected ? "selected" : ""}`}
-                        onClick={() => selectRegion(region)}
-                      >
-                        <span className="v01-region-option-text">{region}</span>
-                        {isSelected && <CheckIcon />}
-                      </button>
-                    );
-                  })}
+                {regionOpen && (
+                  <div
+                    className="v01-region-dropdown"
+                    role="listbox"
+                    aria-label="수거 지역 목록"
+                  >
+                    {VOLUNTEER_REGIONS.map((region) => {
+                      const isSelected = draft.region === region;
+                      return (
+                        <button
+                          key={region}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          className={`v01-region-option ${isSelected ? "selected" : ""}`}
+                          onClick={() => selectRegion(region)}
+                        >
+                          <span className="v01-region-option-text">
+                            {region}
+                          </span>
+                          {isSelected && <CheckIcon />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {draft.region && (
+                <div className="v01-region-wrap" ref={mailboxDropdownRef}>
+                  <button
+                    type="button"
+                    className={`v01-region-trigger ${mailboxOpen ? "open" : ""}`}
+                    aria-haspopup="listbox"
+                    aria-expanded={mailboxOpen}
+                    aria-label="우체통 선택"
+                    onClick={() => {
+                      setRegionOpen(false);
+                      setMailboxOpen((v) => !v);
+                    }}
+                  >
+                    <span className="v01-region-label">
+                      우체통 <span aria-hidden="true">*</span>
+                    </span>
+                    <span
+                      className={`v01-region-value ${draft.mailbox ? "selected" : ""}`}
+                    >
+                      {draft.mailbox ||
+                        (searchableMailbox ? "검색 또는 선택" : "선택")}
+                    </span>
+                    <ChevronDownIcon rotated={mailboxOpen} />
+                  </button>
+
+                  {mailboxOpen && (
+                    <div
+                      className="v01-region-dropdown"
+                      role="listbox"
+                      aria-label={`${draft.region} 우체통 목록`}
+                    >
+                      {searchableMailbox && (
+                        <div className="v01-mailbox-search-wrap">
+                          <input
+                            ref={mailboxSearchInputRef}
+                            type="search"
+                            className="v01-mailbox-search"
+                            value={mailboxQuery}
+                            onChange={(e) => setMailboxQuery(e.target.value)}
+                            placeholder="우체통 이름 검색 (예: 삼청, CGV)"
+                            aria-label="우체통 이름 검색"
+                          />
+                        </div>
+                      )}
+                      {filteredMailboxes.length ? (
+                        filteredMailboxes.map((mailbox) => {
+                          const isSelected = draft.mailbox === mailbox;
+                          return (
+                            <button
+                              key={mailbox}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              className={`v01-region-option ${isSelected ? "selected" : ""}`}
+                              onClick={() => selectMailbox(mailbox)}
+                            >
+                              <span className="v01-region-option-text">
+                                {mailbox}
+                              </span>
+                              {isSelected && <CheckIcon />}
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <p className="v01-mailbox-empty">
+                          일치하는 우체통이 없어요.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -434,6 +579,7 @@ export function VolunteerPage({ name }: { name: string }) {
               disabled={!canProceed || task.busy}
               onClick={() => {
                 setRegionOpen(false);
+                setMailboxOpen(false);
                 setScreen("ready");
               }}
             >
