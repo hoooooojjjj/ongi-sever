@@ -19,7 +19,11 @@ import type {
   MeetingDecision,
 } from "../prototype/model";
 import type { CompletedMeetingRecord } from "./agenda";
-import { selectCompletedMeetingRecords, selectMeetingAgenda } from "./agenda";
+import {
+  selectCompletedMeetingRecords,
+  selectMeetingAgenda,
+  selectRelatedMeetingRecords,
+} from "./agenda";
 import { meetingIndex, meetingResultLabel } from "./meetingIndex";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
@@ -54,6 +58,9 @@ export function MeetingItemDetail({
     null,
   );
   const index = meetingIndex(letter, folder);
+  const related = completed
+    ? []
+    : selectRelatedMeetingRecords(letter, state.meetings, state.letters);
   const sequence = completed
     ? selectCompletedMeetingRecords(state.meetings, state.letters).map(
         (item) => item.letter.id,
@@ -271,6 +278,60 @@ export function MeetingItemDetail({
                 </Button>
               </fieldset>
               {!confirmation && <TaskFeedback {...task} />}
+              <section
+                className="meeting-related"
+                aria-labelledby="meeting-related-title"
+              >
+                <h3 id="meeting-related-title">연관된 이전 회의 기록</h3>
+                <p>
+                  공통 태그 또는 편지 원문의 표현을 기준으로 찾았어요. 결과를
+                  직접 확인하고 판단해 주세요.
+                </p>
+                {related.length ? (
+                  <ul>
+                    {related.map((item) => {
+                      const relatedIndex = meetingIndex(
+                        item.letter,
+                        state.folders.find(
+                          (folder) => folder.id === item.letter.folderId,
+                        ),
+                      );
+                      return (
+                        <li key={item.letter.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigate(
+                                `staff/meetings/completed/${encodeURIComponent(item.letter.id)}`,
+                              )
+                            }
+                            aria-label={`${relatedIndex.title}의 이전 회의 결과 보기`}
+                          >
+                            <strong>{relatedIndex.title}</strong>
+                            <span>
+                              {meetingResultLabel(item.decision.action)} ·{" "}
+                              {dateLabel(item.finishedAt)}
+                            </span>
+                            <small>
+                              {item.sharedTags.length > 0 &&
+                                `공통 태그: ${item.sharedTags.join(", ")}`}
+                              {item.sharedTags.length > 0 &&
+                                item.sharedWords.length > 0 &&
+                                " · "}
+                              {item.sharedWords.length > 0 &&
+                                `원문 공통 표현: ${item.sharedWords.slice(0, 3).join(", ")}`}
+                            </small>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="meeting-related-empty">
+                    공통 태그나 원문 표현이 확인된 이전 회의 기록이 없습니다.
+                  </p>
+                )}
+              </section>
             </>
           )}
         </section>

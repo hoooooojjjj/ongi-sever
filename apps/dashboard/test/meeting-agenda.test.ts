@@ -5,6 +5,7 @@ import {
   completedMeetingLetterCount,
   selectCompletedMeetingRecords,
   selectMeetingAgenda,
+  selectRelatedMeetingRecords,
 } from "../src/features/meetings/agenda";
 import type { Meeting } from "../src/features/prototype/model";
 
@@ -119,4 +120,87 @@ test("W-06-4 lists latest final decisions per letter in recent decision order", 
     [second.id],
   );
   assert.equal(completedMeetingLetterCount(meetings), 1);
+});
+
+test("related meeting records rank shared tags and letter wording ahead of recency", () => {
+  const make = (id: string) => {
+    const letter = sampleLetter(1, "F-1", "2026-11-01T00:00:00Z", "서울");
+    letter.id = id;
+    return letter;
+  };
+  const current = make("current");
+  current.category = "학교";
+  current.keywords = ["학교", "친구"];
+  current.text = "친구가 학교에서 어려움을 겪고 있어요.";
+  const close = make("close");
+  close.category = "학교";
+  close.keywords = ["친구"];
+  close.text = "친구와 학교에 관한 고민을 나눴어요.";
+  const tagOnly = make("tag-only");
+  tagOnly.category = "학교";
+  tagOnly.keywords = ["학교"];
+  tagOnly.text = "가정에서 잠을 잘 못 잤어요.";
+  const textOnly = make("text-only");
+  textOnly.category = "건강";
+  textOnly.keywords = ["건강"];
+  textOnly.text = "친구는 학교에 다녀요.";
+  const unrelated = make("unrelated");
+  unrelated.category = "건강";
+  unrelated.keywords = ["건강"];
+  unrelated.text = "식사와 운동에 관해 기록했어요.";
+  const unfinished = make("unfinished");
+  unfinished.category = "학교";
+  unfinished.keywords = ["친구"];
+  unfinished.text = close.text;
+  const isolated = make("isolated");
+  isolated.category = "진로";
+  isolated.keywords = ["진로"];
+  isolated.text = "우주선 항해 훈련을 준비해요.";
+  const decision = {
+    action: "전문 상담가 답장" as const,
+    assignee: "시연 담당자",
+    memo: "",
+    reason: "",
+    todo: "",
+  };
+  const meeting = (
+    id: string,
+    letterId: string,
+    finishedAt?: string,
+  ): Meeting => ({
+    id,
+    startedAt: "2026-11-01T00:00:00Z",
+    finishedAt,
+    letterIds: [letterId],
+    rounds: { [letterId]: 1 },
+    decisions: { [letterId]: decision },
+  });
+  const meetings = [
+    meeting("M-close", close.id, "2026-11-01T01:00:00Z"),
+    meeting("M-tag", tagOnly.id, "2026-11-20T01:00:00Z"),
+    meeting("M-text", textOnly.id, "2026-11-15T01:00:00Z"),
+    meeting("M-unrelated", unrelated.id, "2026-11-30T01:00:00Z"),
+    meeting("M-unfinished", unfinished.id),
+    meeting("M-current", current.id, "2026-11-29T01:00:00Z"),
+  ];
+  const letters = [
+    current,
+    close,
+    tagOnly,
+    textOnly,
+    unrelated,
+    unfinished,
+    isolated,
+  ];
+  const related = selectRelatedMeetingRecords(current, meetings, letters);
+  assert.deepEqual(
+    related.map((record) => record.letter.id),
+    ["close", "tag-only", "text-only"],
+  );
+  assert.deepEqual(related[0].sharedTags, ["학교", "친구"]);
+  assert.deepEqual(related[0].sharedWords, ["친구", "학교"]);
+  assert.deepEqual(
+    selectRelatedMeetingRecords(isolated, meetings, letters),
+    [],
+  );
 });

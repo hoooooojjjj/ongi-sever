@@ -8,6 +8,7 @@ const browser = await connectBrowser(Number(process.env.ONGI_CDP_PORT ?? 9250));
 const storageKey = "ongi.prototype.v1";
 const desktop = join(tmpdir(), "ongi-w06-feedback-desktop.png");
 const detailDesktop = join(tmpdir(), "ongi-w06-1-feedback-desktop.png");
+const relatedDesktop = join(tmpdir(), "ongi-w06-1-related-records.png");
 const completedDesktop = join(tmpdir(), "ongi-w06-4-feedback-desktop.png");
 const mobile = join(tmpdir(), "ongi-w06-feedback-mobile.png");
 const dimensions = async (width) =>
@@ -54,6 +55,26 @@ try {
       action: "직원 분류: risk",
       note: "합성 테스트",
     });
+  });
+  const related = fixture.letters.find((item) => item.status === "available");
+  assert.ok(related);
+  extra[0].keywords = ["학교생활", "친구"];
+  related.keywords = ["학교생활", "친구"];
+  fixture.meetings.push({
+    id: "M-RELATED-TEST",
+    startedAt: "2026-11-20T00:00:00Z",
+    finishedAt: "2026-11-20T01:00:00Z",
+    letterIds: [related.id],
+    rounds: { [related.id]: 1 },
+    decisions: {
+      [related.id]: {
+        action: "일반 편지로 전환",
+        assignee: "시연 담당자",
+        memo: "합성 과거 회의",
+        reason: "",
+        todo: "",
+      },
+    },
   });
   await restore(fixture);
   await browser.waitFor("!!document.querySelector('.meeting-agenda-table')");
@@ -111,6 +132,34 @@ try {
     "rgb(255, 255, 255)",
   );
   await browser.screenshot(detailDesktop);
+  assert.ok(
+    await browser.evaluate(
+      "document.querySelector('.meeting-related').innerText.includes('공통 태그: 학교생활, 친구')",
+    ),
+  );
+  await browser.evaluate(
+    "document.querySelector('.meeting-related').scrollIntoView()",
+  );
+  await browser.screenshot(relatedDesktop);
+  await dimensions(390);
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= innerWidth + 1",
+    ),
+  );
+  await dimensions(1440);
+  await browser.evaluate(
+    "document.querySelector('.meeting-related button').click()",
+  );
+  await browser.waitFor("!!document.querySelector('.meeting-decision-record')");
+  assert.match(
+    await browser.evaluate("location.hash"),
+    /staff\/meetings\/completed\//,
+  );
+  await browser.evaluate(
+    `location.hash='#/staff/meetings/items/${encodeURIComponent(extra[0].id)}'`,
+  );
+  await browser.waitFor("!!document.querySelector('.meeting-related')");
   await browser.click("텍스트");
   assert.ok(
     await browser.evaluate(
@@ -240,6 +289,7 @@ try {
   console.log("W-06 Mock browser PASS", {
     desktop,
     detailDesktop,
+    relatedDesktop,
     completedDesktop,
     mobile,
   });
