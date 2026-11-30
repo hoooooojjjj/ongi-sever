@@ -69,6 +69,7 @@
 - [apps/api/src/modules/dashboard/incoming-letters/README.md](../../apps/api/src/modules/dashboard/incoming-letters/README.md)
 - [apps/api/src/modules/dashboard/mvp/bucket.ts](../../apps/api/src/modules/dashboard/mvp/bucket.ts)
 - [apps/api/src/modules/dashboard/mvp/controller.ts](../../apps/api/src/modules/dashboard/mvp/controller.ts)
+- [apps/api/src/modules/dashboard/mvp/display-index.ts](../../apps/api/src/modules/dashboard/mvp/display-index.ts)
 - [apps/api/src/modules/dashboard/mvp/domain.ts](../../apps/api/src/modules/dashboard/mvp/domain.ts)
 - [apps/api/src/modules/dashboard/mvp/module.ts](../../apps/api/src/modules/dashboard/mvp/module.ts)
 - [apps/api/src/modules/dashboard/mvp/service.ts](../../apps/api/src/modules/dashboard/mvp/service.ts)

@@ -35,7 +35,32 @@ test("real address or email takes precedence and folder collection time forms th
   });
   letter.senderAddress = "서울 가상구 실제 입력로 12";
   assert.equal(meetingIndex(letter, folder).title, letter.senderAddress);
+  assert.equal(
+    meetingIndex(letter, folder).code,
+    "W-서울가상구실제입력로12-261105·1400",
+  );
   assert.equal(meetingIndex(letter, folder).synthetic, false);
+
+  letter.senderPostalCode = "04915";
+  assert.deepEqual(meetingIndex(letter, folder), {
+    title: "서울 가상구 실제 입력로 12(04915)",
+    code: "W-서울가상구실제입력로12-04915-261105·1400",
+    synthetic: false,
+  });
+
+  delete letter.senderAddress;
+  delete letter.senderPostalCode;
+  delete letter.senderEmail;
+  letter.addressStatus = "missing";
+  const shortId = letter.id
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 4)
+    .toLowerCase();
+  assert.deepEqual(meetingIndex(letter, folder), {
+    title: "주소 미기재",
+    code: `W-주소미기재-${shortId}-261105·1400`,
+    synthetic: false,
+  });
 });
 
 test("completed result wording distinguishes high-risk decisions from normal conversion", () => {

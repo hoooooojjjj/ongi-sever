@@ -314,7 +314,9 @@ export function LetterReviewDetail({
                       : risk
                         ? "고위험 의심"
                         : l.analysis.kind === "unnecessary"
-                          ? "답장 불필요 검토"
+                          ? l.addressStatus === "missing"
+                            ? "폐기 추천 · 회신 주소 미기재"
+                            : "답장 불필요 검토"
                           : l.analysis.kind === "normal"
                             ? "일반 편지"
                             : "AI 판단 유보 · 직원 확인 필요"}
@@ -331,6 +333,13 @@ export function LetterReviewDetail({
                     </div>
                   )}
               </div>
+              {l.addressStatus === "missing" && (
+                <p className="review-muted">
+                  {risk
+                    ? "회신 주소 미기재: 고위험 의심으로 우선 검토 대상이나 편지에서 회신 주소를 찾지 못했어요. 원본 사본을 확인해 주세요."
+                    : "회신 주소 미기재: 편지에서 회신 주소를 찾지 못해 폐기를 추천했어요. 원본 사본을 확인해 주세요."}
+                </p>
+              )}
               {l.analysis.kind === "undetermined" && (
                 <p className="review-muted">
                   고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.

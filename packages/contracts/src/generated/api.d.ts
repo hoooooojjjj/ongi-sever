@@ -2010,6 +2010,10 @@ export interface operations {
                     y?: number;
                   }[];
                 }[];
+                /** @description AI가 추출한 회신 주소 본문 (우편번호 제외) */
+                senderAddress?: string | null;
+                /** @description AI가 추출한 회신 우편번호 숫자 */
+                senderPostalCode?: string | null;
                 /** @description Original CLOVA draft; its polygons do not align to final text */
                 sourceOcr?: {
                   /** @enum {string} */
@@ -2109,6 +2113,10 @@ export interface operations {
               | "recapture_required";
             /** Format: uuid */
             requestId: string;
+            /** @description AI가 추출한 회신 주소 본문 (우편번호 제외) */
+            senderAddress?: string | null;
+            /** @description AI가 추출한 회신 우편번호 숫자 */
+            senderPostalCode?: string | null;
             /** @description Final transcription preserving writer spelling and phrasing */
             text: string;
             uncertain: {

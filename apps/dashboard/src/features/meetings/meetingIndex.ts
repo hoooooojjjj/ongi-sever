@@ -25,15 +25,50 @@ function collectionStamp(value: string) {
   return `${part("year")}${part("month")}${part("day")}·${part("hour")}${part("minute")}`;
 }
 
+function normalizePostalCode(value?: string | null) {
+  const digits = (value ?? "").replace(/\D/g, "");
+  return digits.length === 5 || digits.length === 6 ? digits : undefined;
+}
+
 /** Display index only. Stored IDs and the meeting command still use letter.id. */
 export function meetingIndex(letter: Letter, folder?: Folder) {
-  const sender = letter.senderAddress?.trim() || letter.senderEmail?.trim();
-  const synthetic = !sender;
-  const title = sender || mockAddress(letter);
+  if (letter.displayIndex?.title && letter.displayIndex?.letterCode) {
+    return {
+      title: letter.displayIndex.title,
+      code: letter.displayIndex.letterCode,
+      synthetic: false,
+    };
+  }
+  const stamp = collectionStamp(folder?.collectedAt || letter.receivedAt);
+  const address = letter.senderAddress?.replace(/\s+/g, " ").trim();
+  const postal = normalizePostalCode(letter.senderPostalCode);
+  if (address) {
+    const title = postal ? `${address}(${postal})` : address;
+    const compact = address.replace(/\s+/g, "");
+    const code = postal
+      ? `W-${compact}-${postal}-${stamp}`
+      : `W-${compact}-${stamp}`;
+    return { title, code, synthetic: false };
+  }
+  if (letter.addressStatus === "missing") {
+    const shortId =
+      letter.id
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .slice(0, 4)
+        .toLowerCase() || "0000";
+    return {
+      title: "주소 미기재",
+      code: `W-주소미기재-${shortId}-${stamp}`,
+      synthetic: false,
+    };
+  }
+  const email = letter.senderEmail?.trim();
+  const synthetic = !email;
+  const title = email || mockAddress(letter);
   const contactCode = title.replace(/\s+/g, "");
   return {
     title,
-    code: `W-${contactCode}-${collectionStamp(folder?.collectedAt || letter.receivedAt)}`,
+    code: `W-${contactCode}-${stamp}`,
     synthetic,
   };
 }

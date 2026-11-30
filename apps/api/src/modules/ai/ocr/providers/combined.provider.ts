@@ -1,4 +1,8 @@
-import { callGemini, PROMPT_VERSION } from "./gemini.client";
+import {
+  callGemini,
+  normalizeExtractedAddress,
+  PROMPT_VERSION,
+} from "./gemini.client";
 import { ClovaOcrProvider } from "./clova.provider";
 import { OcrConfig } from "../ocr.config";
 import { OcrProvider, OcrResult } from "../ocr.types";
@@ -25,7 +29,24 @@ export class ClovaGeminiOcrProvider implements OcrProvider {
       draft.text,
       this.fetcher,
     );
-    const { text, uncertain } = final.output;
+    const { uncertain } = final.output;
+    const { senderAddress, senderPostalCode } = normalizeExtractedAddress(
+      final.output.senderAddress,
+      final.output.senderPostalCode,
+    );
+    let text = final.output.text;
+    if (senderAddress) {
+      const compactText = text.replace(/\s+/g, "");
+      const compactAddress = senderAddress.replace(/\s+/g, "");
+      const suffix = senderPostalCode
+        ? `${senderAddress}(${senderPostalCode})`
+        : senderAddress;
+      if (!compactText.includes(compactAddress)) {
+        text = text.trim() ? `${text.trimEnd()}\n${suffix}` : suffix;
+      } else if (senderPostalCode && !compactText.includes(senderPostalCode)) {
+        text = `${text.trimEnd()} (${senderPostalCode})`;
+      }
+    }
     const warnings = [
       "LLM_TRANSCRIPTION_UNVERIFIED",
       "FINAL_TEXT_WITHOUT_BOUNDING_BOXES",
@@ -40,6 +61,8 @@ export class ClovaGeminiOcrProvider implements OcrProvider {
       text,
       uncertain,
       keywords: final.output.keywords ?? [],
+      senderAddress,
+      senderPostalCode,
       sourceOcr: draft,
       regions: text
         .split("\n")

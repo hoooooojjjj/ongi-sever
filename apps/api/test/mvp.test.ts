@@ -1317,3 +1317,152 @@ test("MVP worker skips full snapshot when idle, avoids commits while OCR is proc
   idleState.letters[0].processing.aiStatus = "completed";
   assert.equal(nextPollMs(idleState), 15000);
 });
+
+test("MVP worker persists extracted address/postal displayIndex linked to UUID and recommends discard when address is missing", async () => {
+  const f = await fixture();
+  const img1 = await f.service.upload(Buffer.from("p1"), "image/png", "p1.png");
+  const img2 = await f.service.upload(Buffer.from("p2"), "image/png", "p2.png");
+  const img3 = await f.service.upload(Buffer.from("p3"), "image/png", "p3.png");
+  const collectedAt = "2026-11-30T08:30:00.000Z";
+  await f.command(
+    "intake",
+    {
+      region: "서울",
+      collectedAt,
+      volunteer: "시연 봉사자",
+      letters: [
+        { content: { pages: [img1] } },
+        { content: { pages: [img2] } },
+        { content: { pages: [img3] } },
+      ],
+    },
+    "volunteer",
+  );
+  const snap0 = await f.service.snapshot();
+  const [withAddrId, missingNormalId, missingRiskId] = snap0.state.letters.map(
+    (l) => l.id,
+  );
+  const jobToLetter = new Map<string, string>();
+  const ai = {
+    requestOcr: async (
+      _workspace: string,
+      _key: string,
+      input: { documentId: string },
+    ) => {
+      const jobId = randomUUID();
+      const doc = (await f.service.snapshot()).documents.find(
+        (d) => d.id === input.documentId,
+      )!;
+      jobToLetter.set(jobId, doc.letterId!);
+      return { jobId };
+    },
+    getOcrResult: async (_workspace: string, jobId: string) => {
+      const lid = jobToLetter.get(jobId);
+      if (lid === withAddrId) {
+        return {
+          status: "completed",
+          pages: [
+            {
+              result: {
+                text: "일반 편지 본문\n서울 마포구 성미산로 12(04915)",
+                keywords: ["진로"],
+                senderAddress: "서울 마포구 성미산로 12",
+                senderPostalCode: "04915",
+                quality: "needs_review",
+                warnings: [],
+                uncertain: [],
+              },
+            },
+          ],
+        };
+      }
+      return {
+        status: "completed",
+        pages: [
+          {
+            result: {
+              text:
+                lid === missingRiskId
+                  ? "위험 신호가 있는 주소 미기재 본문"
+                  : "주소 없는 일반 고민 본문",
+              keywords: ["고민"],
+              senderAddress: null,
+              senderPostalCode: null,
+              quality: "needs_review",
+              warnings: [],
+              uncertain: [],
+            },
+          },
+        ],
+      };
+    },
+    analyzeSnapshot: async (
+      kind: string,
+      docs: Array<{ pages: Array<{ text: string }> }>,
+    ) => {
+      const fullText = docs
+        .flatMap((doc) => doc.pages.map((p) => p.text))
+        .join("\n");
+      if (kind === "risk") {
+        const isRisk = fullText.includes("위험 신호");
+        return {
+          analyzer: {},
+          result: {
+            recommendation: isRisk ? "priority_review" : "no_signal_detected",
+            summary: isRisk ? "고위험 신호 감지" : "특이 신호 없음",
+            confidence: null,
+            evidence: [],
+          },
+        };
+      }
+      return {
+        analyzer: {},
+        result: {
+          recommendation: "reply_needed",
+          summary: "답장 필요",
+          confidence: null,
+          evidence: [],
+        },
+      };
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  for (let i = 0; i < 20; i++) {
+    if (!(await worker.tick())) break;
+  }
+  const done = await f.service.snapshot();
+  const byId = new Map(done.state.letters.map((l) => [l.id, l]));
+
+  const withAddr = byId.get(withAddrId)!;
+  assert.equal(withAddr.addressStatus, "extracted");
+  assert.equal(withAddr.senderAddress, "서울 마포구 성미산로 12");
+  assert.equal(withAddr.senderPostalCode, "04915");
+  assert.deepEqual(withAddr.displayIndex, {
+    title: "서울 마포구 성미산로 12(04915)",
+    letterCode: "W-서울마포구성미산로12-04915-261130·1730",
+    replyCode: "R-서울마포구성미산로12-04915-261130·1730",
+  });
+  assert.equal(withAddr.analysis.kind, "normal");
+  assert.equal(withAddr.analysis.necessity, "needed");
+
+  const missingNormal = byId.get(missingNormalId)!;
+  const shortNormal = missingNormalId
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .slice(0, 4)
+    .toLowerCase();
+  assert.equal(missingNormal.addressStatus, "missing");
+  assert.deepEqual(missingNormal.displayIndex, {
+    title: "주소 미기재",
+    letterCode: `W-주소미기재-${shortNormal}-261130·1730`,
+    replyCode: `R-주소미기재-${shortNormal}-261130·1730`,
+  });
+  assert.equal(missingNormal.analysis.kind, "unnecessary");
+  assert.equal(missingNormal.analysis.necessity, "unnecessary");
+  assert.equal(missingNormal.status, "pending");
+
+  const missingRisk = byId.get(missingRiskId)!;
+  assert.equal(missingRisk.addressStatus, "missing");
+  assert.equal(missingRisk.analysis.kind, "risk");
+  assert.equal(missingRisk.analysis.necessity, "unnecessary");
+  assert.equal(missingRisk.status, "pending");
+});

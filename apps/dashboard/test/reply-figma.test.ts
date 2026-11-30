@@ -27,11 +27,26 @@ test("reply index uses the source address or email and keeps the stored ID separ
   );
   assert.equal(reply.id.startsWith("R-"), true);
 
+  letter.senderPostalCode = "08787";
+  assert.deepEqual(replyIndex(reply, letter, folder), {
+    title: "서울 관악구 신림로 3(08787)",
+    code: "R-서울관악구신림로3-08787-261129·1200",
+    synthetic: false,
+  });
+  delete letter.senderPostalCode;
+
   delete letter.senderAddress;
   letter.senderEmail = "sender@example.test";
   assert.equal(replyIndex(reply, letter, folder).title, letter.senderEmail);
   delete letter.senderEmail;
   assert.match(replyIndex(reply, letter, folder).title, /가상구 시연로/);
+
+  letter.addressStatus = "missing";
+  assert.equal(replyIndex(reply, letter, folder).title, "주소 미기재");
+  assert.match(
+    replyIndex(reply, letter, folder).code,
+    /^R-주소미기재-[a-z0-9]{4}-261129·1200$/,
+  );
 });
 
 test("reply list keeps urgent groups before date sorting and analysis in progress last", () => {

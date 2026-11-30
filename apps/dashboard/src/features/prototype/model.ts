@@ -62,14 +62,23 @@ export interface ReviewConfirmation {
   stamp: string;
   confirmed: boolean;
 }
+export type AddressStatus = "extracted" | "missing" | "unchecked";
+export interface LetterDisplayIndex {
+  title: string;
+  letterCode: string;
+  replyCode: string;
+}
 export interface Letter {
   reviewToken?: string;
   reviewPreference?: ReviewPreference;
   processing: ProcessingJob;
   id: string;
-  /** Optional sender contact for display; never inferred from OCR or the region. */
+  /** Extracted return address and postal code from Gemini OCR, linked 1:1 to letter.id. */
   senderAddress?: string;
+  senderPostalCode?: string;
   senderEmail?: string;
+  addressStatus?: AddressStatus;
+  displayIndex?: LetterDisplayIndex;
   folderId: string;
   pages: Page[];
   region: string;
