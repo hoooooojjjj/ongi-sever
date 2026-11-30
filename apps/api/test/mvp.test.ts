@@ -499,7 +499,7 @@ test("MVP actual SQL: intake, independent AI, claim, rewrite, revise, reject, re
     assert.deepEqual(new Set(f.seen), new Set(["risk", "replyNecessity"]));
     let view = await f.service.snapshot();
     assert.equal(view.state.letters[0].processing.aiStatus, "completed");
-    assert.deepEqual(view.state.letters[0].keywords, ["관계", "고민"]);
+    assert.deepEqual(view.state.letters[0].keywords, ["친구 및 대인관계"]);
     assert.equal(view.state.letters[0].analysis.confidence, null);
     assert.equal(view.state.letters[0].status, "pending");
     await f.command("classify", {
@@ -743,11 +743,9 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
     assert.equal(create, 1);
     assert.equal(view.state.letters[0].text, "첫째\n\n둘째");
     assert.deepEqual(view.state.letters[0].keywords, [
-      "학교",
-      "관계",
-      "진로",
-      "가족",
-      "고민",
+      "학업 및 학교생활",
+      "친구 및 대인관계",
+      "진로 및 취업",
     ]);
     assert.deepEqual(
       view.documents[0].pages.map((p) => p.id),
@@ -965,6 +963,47 @@ test("MVP failed risk retains completed necessity and retries only the failed ta
   );
 });
 
+test("MVP worker auto-retries recoverable AI output error once and stops on second failure", async () => {
+  const f = await fixture();
+  await f.intake();
+  let riskCalls = 0;
+  let necCalls = 0;
+  const ai = {
+    analyzeSnapshot: async (kind: string) => {
+      if (kind === "risk") {
+        riskCalls++;
+        if (riskCalls === 1) throw new Error("ANALYSIS_INVALID_OUTPUT");
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "no_signal_detected",
+            summary: "ok on retry",
+            confidence: 90,
+            evidence: [],
+          },
+        };
+      }
+      necCalls++;
+      throw new Error("ANALYSIS_INVALID_OUTPUT");
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  // 1st attempt risk (fails -> auto-queued), 1st attempt necessity (fails -> auto-queued),
+  // 2nd attempt risk (succeeds), 2nd attempt necessity (fails -> marked failed)
+  for (let i = 0; i < 5; i++) await worker.tick();
+  assert.equal(riskCalls, 2);
+  assert.equal(necCalls, 2);
+  const snapshot = await f.service.snapshot();
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "risk")!.status,
+    "completed",
+  );
+  assert.equal(
+    snapshot.runs.find((r) => r.kind === "replyNecessity")!.status,
+    "failed",
+  );
+});
+
 test("MVP HTTP/cache adapter completes the shared workflow and retries a lost intake response without duplicate letters", async () => {
   const f = await fixture();
   const previous = globalThis.fetch;
@@ -1152,7 +1191,7 @@ test("MVP classify accepts omitted or undefined category and preserves default v
   });
   const afterServerOnly = (await f.service.snapshot()).state.letters[0];
   assert.equal(afterServerOnly.status, "available");
-  assert.equal(afterServerOnly.category, "기타");
+  assert.equal(afterServerOnly.category, "친구 및 대인관계");
 
   const receipt2 = await f.intake();
   const id2 = receipt2.letterIds[0];

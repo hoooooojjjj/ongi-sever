@@ -3,6 +3,7 @@ import type { Letter, Reply } from "../prototype/model";
 import { statusLabels } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { latestMvp } from "../prototype/api-service";
+import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { apiMode } from "../prototype/api-mode";
 import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
 import { guidelineItems } from "../prototype/fixtures";
@@ -351,6 +352,19 @@ export function ReplyReviewDetail({
                 </p>
               )}
             </div>
+          )}
+          {(["pending", "processing", "failed"].includes(
+            r.processing.aiStatus,
+          ) ||
+            ["pending", "processing", "failed"].includes(
+              r.processing.ocrStatus,
+            )) && (
+            <PrototypeProcessingPanel
+              job={r.processing}
+              target="reply"
+              id={r.id}
+              canRetry={editable}
+            />
           )}
           <fieldset
             className={`reply-guidelines ${manual ? "manual" : ""}`}

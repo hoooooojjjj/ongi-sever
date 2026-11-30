@@ -62,3 +62,7 @@ AI 검토 항목(`issues`)과 직원 수정 요청 항목(`feedbackIssues`)을 �
 ## 2026-11-18 공유 MVP 연결
 
 명시적 MVP 모드의 실제 서버 연결을 추가했습니다. 기존 Mock/AI 테스트 계약과 구분하며 [업무 서버 기능](mvp-backend.md)과 [설정·보관·제한](../MVP_BACKEND.md)을 참고하세요. 원격 DB 적용과 외부 호출은 별도 검증입니다.
+
+## 2026-12-01 답장 검수 상세 재시도 패널 연결
+
+`ReplyReviewDetail.tsx`에 `PrototypeProcessingPanel`을 연결해 답장의 OCR·AI 재작성 분석이 실패하거나 진행 중일 때 상태와 수동 재시도 버튼(`retry`, `target: "reply"`)을 바로 제공합니다.

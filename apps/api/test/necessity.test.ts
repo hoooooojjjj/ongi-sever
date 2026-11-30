@@ -103,7 +103,7 @@ test("snapshot necessity extracts validated keywords in the same call without ch
     true,
   );
   assert.equal(calls, 1);
-  assert.deepEqual(result.keywords, ["감사", "관계"]);
+  assert.deepEqual(result.keywords, ["친구 및 대인관계"]);
   assert.equal(result.result.recommendation, "possibly_not_needed");
   assert.equal(result.result.confidence, null);
   assert.ok(!("keywords" in result.result));
