@@ -66,7 +66,7 @@ try {
   await b.evaluate(
     "document.querySelector('input[name=reply-decision][value=revision]').click()",
   );
-  await b.click("수정 요청 확정");
+  await b.click("처리 확정");
   await b.waitFor(
     "document.querySelector('.reply-action-dialog textarea')!==null",
   );

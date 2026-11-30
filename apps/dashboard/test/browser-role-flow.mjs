@@ -250,10 +250,6 @@ try {
     "document.querySelectorAll('input[name=reply-decision]')[1].click()",
   );
   await staff.click("처리 확정");
-  await act(
-    staff,
-    "document.querySelector('dialog[open] input[type=checkbox]').click()",
-  );
   await staff.input(
     "dialog[open] textarea",
     "합성 수정 요청: 마지막 장을 확인해 주세요.",
@@ -283,7 +279,6 @@ try {
     "document.querySelector('input[name=reply-decision]').click()",
   );
   await staff.click("처리 확정");
-  await staff.click("통과 최종 확정");
   await postman.waitFor(
     "document.querySelector('.mobile-frame').innerText.includes('발송 대기')",
   );

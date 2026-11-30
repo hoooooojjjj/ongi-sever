@@ -180,9 +180,6 @@ try {
     `document.querySelectorAll('input[name=reply-decision]')[1].click()`,
   );
   await b.click("처리 확정");
-  await act(
-    `document.querySelector('dialog[open] input[type=checkbox]').click()`,
-  );
   await b.input("dialog[open] textarea", "마지막 장 확인 후 다시 보내 주세요.");
   await b.click("수정 요청 보내기");
   assert.equal(
@@ -211,7 +208,6 @@ try {
   );
   await act(`document.querySelector('input[name=reply-decision]').click()`);
   await b.click("처리 확정");
-  await b.click("통과 최종 확정");
   s = await state();
   assert.equal(s.replies.find((r) => r.id === reply.id).version, 2);
   assert.equal(
@@ -226,7 +222,6 @@ try {
     `document.querySelectorAll('input[name=reply-decision]')[2].click()`,
   );
   await b.click("처리 확정");
-  await b.click("반려하기");
   s = await state();
   assert.equal(
     s.letters.find((l) => l.id === reject.letterId).status,

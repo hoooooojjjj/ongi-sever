@@ -3735,8 +3735,8 @@ dialog.letter-result-dialog .modal {
 .reply-action-dialog .modal > header h2 {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 24px;
-  line-height: 1.4;
+  font-size: 26px;
+  line-height: 1.35;
 }
 .reply-action-dialog .modal > header .button {
   flex: none;
@@ -3754,6 +3754,10 @@ dialog.letter-result-dialog .modal {
 }
 .reply-action-dialog .reply-decision-modal {
   gap: 16px;
+}
+.reply-action-dialog .reply-decision-modal .field > span {
+  color: #6e6a60;
+  font-size: 18px;
 }
 .reply-revision-options {
   display: grid;
@@ -3807,9 +3811,10 @@ dialog.letter-result-dialog .modal {
   background: #e9e9e7;
 }
 .reply-action-dialog:not(:has(.reply-revision-options)) .field textarea {
-  min-height: 44px;
-  height: 44px;
-  padding: 9px 14px;
+  min-height: 120px;
+  height: 120px;
+  padding: 11px 14px;
+  font-size: 18px;
   line-height: 1.4;
 }
 .reply-modal-help {
@@ -3824,11 +3829,11 @@ dialog.letter-result-dialog .modal {
 .reply-action-dialog .reply-modal-actions .button {
   min-height: 40px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .reply-action-dialog .reply-modal-actions .secondary {
   border-color: #cfcbc2;
-  background: #e9e9e7;
+  background: #fff;
 }
 dialog.reply-result-dialog,
 dialog.letter-result-dialog {
@@ -3957,6 +3962,41 @@ dialog.letter-result-dialog:focus {
 .reply-result-actions .secondary {
   border-color: #cfcbc2;
   background: #e9e9e7;
+}
+dialog.reply-result-dialog .reply-result-copy h2 {
+  font-size: 26px;
+  line-height: 1.3;
+}
+.reply-result-modal.pass .reply-result-copy h2 span {
+  color: #1e7a46;
+}
+.reply-result-modal.revision .reply-result-copy h2 span {
+  color: #8a5900;
+}
+.reply-result-modal.reject .reply-result-copy h2 span {
+  color: #9e2626;
+}
+dialog.reply-result-dialog .reply-result-copy p,
+dialog.reply-result-dialog .reply-result-summary {
+  font-size: 18px;
+}
+dialog.reply-result-dialog .reply-result-summary {
+  gap: 0;
+  padding: 16px 18px;
+}
+dialog.reply-result-dialog .reply-result-summary dt {
+  flex: none;
+}
+dialog.reply-result-dialog .reply-result-actions .button {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+dialog.reply-result-dialog .reply-result-actions .secondary {
+  border-color: #cfcbc2;
+  background: #fff;
+  color: #4a463e;
 }
 @media (max-width: 480px) {
   dialog.reply-action-dialog .modal,

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Letter, Reply } from "../prototype/model";
 import { statusLabels } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
@@ -22,7 +22,9 @@ import checkIcon from "../../assets/icons/figma-reply-check.svg";
 import alertIcon from "../../assets/icons/figma-reply-alert.svg";
 import manualCheckIcon from "../../assets/icons/figma-reply-manual-check.svg";
 import closeIcon from "../../assets/icons/figma-reply-close.svg";
-import successIcon from "../../assets/icons/figma-reply-success.svg";
+import passResultIcon from "../../assets/icons/figma-w103-pass-check.svg";
+import revisionResultIcon from "../../assets/icons/figma-w101-revision-check.svg";
+import rejectResultIcon from "../../assets/icons/figma-w102-reject-check.svg";
 type Decision = "pass" | "revision" | "reject";
 type ReviewResult = {
   decision: Decision;
@@ -62,6 +64,7 @@ export function ReplyReviewDetail({
   const [memo, setMemo] = useState(r.memo);
   const [message, setMessage] = useState("");
   const [processed, setProcessed] = useState<ReviewResult>();
+  const submitting = useRef(false);
   const [evaluation, setEvaluation] = useState<(boolean | undefined)[]>(
     Array(4).fill(undefined),
   );
@@ -170,45 +173,54 @@ export function ReplyReviewDetail({
   async function save() {
     if (
       !decision ||
+      !editable ||
+      !ready ||
       task.busy ||
+      submitting.current ||
       processed ||
       (decision === "revision" && revisionError)
     )
       return;
-    const ok = await task.run(() =>
-      data.reviewReply({
-        ids: [r.id],
-        decision,
-        memo,
-        message,
-        issues: [],
-        evaluation: manual ? (evaluation as boolean[]) : [],
-        manualReview: manual,
-        versions: { [r.id]: r.version },
-      }),
-    );
-    if (ok) {
-      const snapshot = data.getSnapshot();
-      const expectedStatus =
-        decision === "pass"
-          ? "shipping"
-          : decision === "revision"
-            ? "revision"
-            : "rejected";
-      const changed = snapshot.replies.find((item) => item.id === r.id);
-      const refreshed =
-        changed?.status === expectedStatus && changed.version === r.version;
-      const candidates = refreshed
-        ? selectReplies(snapshot.replies, "review", { sort: "priority" })
-        : [];
-      setModal(false);
-      setProcessed({
-        decision,
-        remaining: refreshed
-          ? snapshot.replies.filter((item) => item.status === "review").length
-          : undefined,
-        nextId: candidates[0]?.id,
-      });
+    submitting.current = true;
+    const selectedDecision = decision;
+    try {
+      const ok = await task.run(() =>
+        data.reviewReply({
+          ids: [r.id],
+          decision: selectedDecision,
+          memo,
+          message: selectedDecision === "revision" ? message : "",
+          issues: [],
+          evaluation: manual ? (evaluation as boolean[]) : [],
+          manualReview: manual,
+          versions: { [r.id]: r.version },
+        }),
+      );
+      if (ok) {
+        const snapshot = data.getSnapshot();
+        const expectedStatus =
+          selectedDecision === "pass"
+            ? "shipping"
+            : selectedDecision === "revision"
+              ? "revision"
+              : "rejected";
+        const changed = snapshot.replies.find((item) => item.id === r.id);
+        const refreshed =
+          changed?.status === expectedStatus && changed.version === r.version;
+        const candidates = refreshed
+          ? selectReplies(snapshot.replies, "review", { sort: "priority" })
+          : [];
+        setModal(false);
+        setProcessed({
+          decision: selectedDecision,
+          remaining: refreshed
+            ? snapshot.replies.filter((item) => item.status === "review").length
+            : undefined,
+          nextId: candidates[0]?.id,
+        });
+      }
+    } finally {
+      submitting.current = false;
     }
   }
   return (
@@ -501,15 +513,11 @@ export function ReplyReviewDetail({
               <Button
                 variant="primary"
                 disabled={!decision || !ready}
-                onClick={() => setModal(true)}
+                onClick={() =>
+                  decision === "revision" ? setModal(true) : void save()
+                }
               >
-                {decision === "pass"
-                  ? "통과 확정"
-                  : decision === "revision"
-                    ? "수정 요청 확정"
-                    : decision === "reject"
-                      ? "반려 확정"
-                      : "처리 확정"}
+                처리 확정
               </Button>
             </div>
           </fieldset>
@@ -536,52 +544,23 @@ export function ReplyReviewDetail({
           </p>
         )}
       </details>
-      {modal && decision && (
+      {modal && decision === "revision" && (
         <Modal
-          title={`${r.id} · ${decision === "revision" ? "수정 요청" : decision === "reject" ? "반려" : "통과 확정"}`}
+          title={`${index.title} · 수정 요청`}
           className="reply-action-dialog"
           closeIcon={closeIcon}
           onClose={() => !task.busy && setModal(false)}
         >
           <div className="reply-decision-modal">
-            {decision === "revision" ? (
-              <>
-                <Field label="수정 요청 내용 (필수)">
-                  <textarea
-                    value={message}
-                    maxLength={4000}
-                    disabled={task.busy}
-                    required
-                    aria-describedby="reply-revision-help"
-                    placeholder="우체부가 고쳐야 할 내용을 구체적으로 입력해 주세요."
-                    onChange={(e) => setMessage(e.target.value)}
-                  />
-                </Field>
-                <p id="reply-revision-help" className="reply-modal-help">
-                  {revisionError ||
-                    "입력한 내용은 같은 우체부에게 전달됩니다. 반려는 다른 우체부에게 다시 공개하는 별도 처리입니다."}
-                </p>
-              </>
-            ) : decision === "reject" ? (
-              <>
-                <Field label="반려 메모 (선택 · 내부용)">
-                  <textarea
-                    value={memo}
-                    disabled={task.busy}
-                    onChange={(e) => setMemo(e.target.value)}
-                  />
-                </Field>
-                <p className="reply-modal-help">
-                  반려하면 고민 편지는 다른 우체부의 선택 목록으로 돌아가고,
-                  기존 우체부의 선택 잠금이 해제됩니다.
-                </p>
-              </>
-            ) : (
-              <p className="reply-modal-help">
-                직원 검수를 통과로 확정하고 발송 대기로 보냅니다. 실제 발송은
-                하지 않습니다.
-              </p>
-            )}
+            <Field label="우체부에게 전달할 요청 사항">
+              <textarea
+                value={message}
+                maxLength={4000}
+                disabled={task.busy}
+                required
+                onChange={(e) => setMessage(e.target.value)}
+              />
+            </Field>
             <TaskFeedback {...task} />
             <div className="row reply-modal-actions">
               <Button disabled={task.busy} onClick={() => setModal(false)}>
@@ -589,18 +568,10 @@ export function ReplyReviewDetail({
               </Button>
               <Button
                 variant="primary"
-                disabled={
-                  task.busy || (decision === "revision" && !!revisionError)
-                }
+                disabled={task.busy || !!revisionError}
                 onClick={() => void save()}
               >
-                {task.busy
-                  ? "처리 중…"
-                  : decision === "revision"
-                    ? "수정 요청 보내기"
-                    : decision === "reject"
-                      ? "반려하기"
-                      : "통과 확정"}
+                {task.busy ? "처리 중…" : "수정 요청 보내기"}
               </Button>
             </div>
           </div>
@@ -613,46 +584,60 @@ export function ReplyReviewDetail({
           className="reply-result-dialog"
           onClose={() => {}}
         >
-          <div className="reply-result-modal">
-            <img className="reply-result-icon" src={successIcon} alt="" />
+          <div className={`reply-result-modal ${processed.decision}`}>
+            <img
+              className="reply-result-icon"
+              src={
+                processed.decision === "pass"
+                  ? passResultIcon
+                  : processed.decision === "revision"
+                    ? revisionResultIcon
+                    : rejectResultIcon
+              }
+              alt=""
+            />
             <div className="reply-result-copy">
               <h2>
-                {processed.decision === "pass"
-                  ? "통과가 확정됐어요"
-                  : processed.decision === "revision"
-                    ? "수정 요청이 전달됐어요"
-                    : "반려가 확정됐어요"}
+                {processed.decision === "pass" ? (
+                  <>
+                    <span>통과</span>가 확정됐어요
+                  </>
+                ) : processed.decision === "revision" ? (
+                  <>
+                    <span>수정 요청</span>이 확정됐어요
+                  </>
+                ) : (
+                  <>
+                    <span>반려</span>가 확정됐어요
+                  </>
+                )}
               </h2>
               <p>
-                {processed.decision === "pass"
-                  ? "이 답장은 발송 대기 목록에 들어갔어요. 실제 발송은 하지 않았어요."
-                  : processed.decision === "revision"
-                    ? "같은 우체부가 수정본을 다시 제출하면 검수 목록에 나타나요."
-                    : "이 고민 편지는 다른 우체부에게 다시 올라가요. 반려된 우체부에게는 다시 보이지 않아요."}
+                {processed.decision === "pass" ? (
+                  <>
+                    답장이 발송 대기로 이동해요.
+                    <br />
+                    발송 후에는 처리 완료 탭에서 확인할 수 있어요.
+                  </>
+                ) : processed.decision === "revision" ? (
+                  <>
+                    같은 우체부에게 요청 메모가 전달돼요.
+                    <br />
+                    수정본이 올라오면 답장 검수 목록에 다시 떠요.
+                  </>
+                ) : (
+                  <>
+                    이 고민 편지는 다른 우체부에게 다시 올라가요.
+                    <br />
+                    반려된 우체부에게는 다시 보이지 않아요.
+                  </>
+                )}
               </p>
             </div>
             <dl className="reply-result-summary">
               <div>
                 <dt>답장</dt>
-                <dd>{r.id}</dd>
-              </div>
-              <div>
-                <dt>처리</dt>
-                <dd>
-                  {processed.decision === "pass"
-                    ? "통과"
-                    : processed.decision === "revision"
-                      ? "수정 요청"
-                      : "반려"}
-                </dd>
-              </div>
-              <div>
-                <dt>남은 확정 필요</dt>
-                <dd>
-                  {processed.remaining === undefined
-                    ? "확인 필요"
-                    : `${processed.remaining}통`}
-                </dd>
+                <dd>{index.code}</dd>
               </div>
             </dl>
             {processed.remaining === 0 && (

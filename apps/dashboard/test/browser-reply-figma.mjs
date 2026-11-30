@@ -211,17 +211,135 @@ try {
     await browser.evaluate(
       "document.querySelector('.review-classification > button')?.textContent.trim()",
     ),
-    "통과 확정",
+    "처리 확정",
   );
   await browser.evaluate(
     "document.querySelector('.review-classification > button').click()",
   );
+  await browser.waitFor(
+    "!!document.querySelector('dialog.reply-result-dialog[open]')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.reply-result-copy h2')?.textContent",
+    ),
+    "통과가 확정됐어요",
+  );
   assert.ok(
     await browser.evaluate(
-      "!!document.querySelector('dialog.reply-action-dialog[open]')",
+      "document.querySelector('.reply-result-icon')?.naturalWidth === 48",
     ),
   );
-  await browser.click("취소");
+  assert.equal(
+    await browser.evaluate(
+      "JSON.parse(localStorage.getItem('ongi.prototype.v1')).replies.find(r=>r.id===" +
+        JSON.stringify(unreadable.id) +
+        ").status",
+    ),
+    "shipping",
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w103-pass.png"));
+
+  await route(`staff/replies/review/items/${encodeURIComponent(rewrite.id)}`);
+  await browser.waitFor("!!document.querySelector('.reply-detail-result')");
+  await browser.evaluate(
+    "document.querySelector('input[name=reply-decision][value=revision]').click()",
+  );
+  await browser.click("처리 확정");
+  await browser.waitFor(
+    "!!document.querySelector('.reply-action-dialog[open]')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.reply-action-dialog button.primary')?.disabled",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelectorAll('.reply-action-dialog input[type=checkbox]').length",
+    ),
+    0,
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w10-revision-input.png"));
+  await setViewport(390, 844, true);
+  assert.ok(
+    await browser.evaluate(
+      "document.documentElement.scrollWidth <= innerWidth + 1",
+    ),
+  );
+  await setViewport(1440, 911);
+  await browser.input(
+    ".reply-action-dialog textarea",
+    "회신 주소를 적은 뒤 해당 장을 다시 촬영해 주세요.",
+  );
+  await browser.click("수정 요청 보내기");
+  await browser.waitFor(
+    "!!document.querySelector('.reply-result-dialog[open]')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.reply-result-copy h2')?.textContent",
+    ),
+    "수정 요청이 확정됐어요",
+  );
+  const revised = JSON.parse(
+    await browser.evaluate("localStorage.getItem('ongi.prototype.v1')"),
+  ).replies.find((r) => r.id === rewrite.id);
+  assert.equal(revised.status, "revision");
+  assert.equal(
+    revised.message,
+    "회신 주소를 적은 뒤 해당 장을 다시 촬영해 주세요.",
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w101-revision.png"));
+  await browser.click("다음 답장 검수하기 →");
+  assert.ok(
+    await browser.evaluate(
+      "location.hash.startsWith('#/staff/replies/review/items/')",
+    ),
+  );
+
+  const passCandidate = state.replies.find(
+    (r) => r.status === "review" && r.recommendation === "pass",
+  );
+  assert.ok(passCandidate);
+  await route(
+    `staff/replies/review/items/${encodeURIComponent(passCandidate.id)}`,
+  );
+  await browser.waitFor("!!document.querySelector('.review-classification')");
+  await browser.evaluate(
+    "document.querySelector('input[name=reply-decision][value=reject]').click()",
+  );
+  await browser.click("처리 확정");
+  await browser.waitFor(
+    "!!document.querySelector('.reply-result-dialog[open]')",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.reply-result-copy h2')?.textContent",
+    ),
+    "반려가 확정됐어요",
+  );
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('.reply-action-dialog') === null",
+    ),
+    true,
+  );
+  const rejectedState = JSON.parse(
+    await browser.evaluate("localStorage.getItem('ongi.prototype.v1')"),
+  );
+  assert.equal(
+    rejectedState.replies.find((r) => r.id === passCandidate.id).status,
+    "rejected",
+  );
+  assert.equal(
+    rejectedState.letters.find((l) => l.id === passCandidate.letterId).status,
+    "available",
+  );
+  await browser.screenshot(join(tmpdir(), "ongi-figma-w102-reject.png"));
+  await browser.click("목록으로 돌아가기");
+  await browser.waitFor("!!document.querySelector('.reply-review-list')");
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(
     browser.requests.filter((url) => /\/v1\//.test(url)),
