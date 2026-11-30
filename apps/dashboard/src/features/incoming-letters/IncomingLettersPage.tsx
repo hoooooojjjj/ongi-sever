@@ -167,15 +167,19 @@ export function IncomingLettersPage({
     folder && summarizeFolder(folder, state.letters, state.inbox.folderIds);
   const l = folderLetters.find((l) => l.id === letterId);
   const navigation =
-    folderId && folderNavigation.includes(letterId ?? "")
-      ? folderNavigation.flatMap(
-          (id) => folderLetters.find((item) => item.id === id) ?? [],
+    initialList === "discarded" && l
+      ? state.letters.filter(
+          (item) => item.status === "discarded" && item.decision === "discard",
         )
-      : mailbox === "all" && l
-        ? matching.filter((item) => item.status === l.status)
-        : l && !filtered.some((x) => x.id === l.id)
-          ? matching
-          : filtered;
+      : folderId && folderNavigation.includes(letterId ?? "")
+        ? folderNavigation.flatMap(
+            (id) => folderLetters.find((item) => item.id === id) ?? [],
+          )
+        : mailbox === "all" && l
+          ? matching.filter((item) => item.status === l.status)
+          : l && !filtered.some((x) => x.id === l.id)
+            ? matching
+            : filtered;
   if (folderId && !folder)
     return (
       <Empty>
@@ -183,12 +187,25 @@ export function IncomingLettersPage({
         <Button onClick={() => navigate(mailboxPath(mailbox))}>목록으로</Button>
       </Empty>
     );
-  if (letterId && !l)
+  if (
+    letterId &&
+    (!l ||
+      (initialList === "discarded" &&
+        (l.status !== "discarded" || l.decision !== "discard")))
+  )
     return (
       <Empty>
         편지를 찾지 못했습니다.{" "}
-        <Button onClick={() => navigate(mailboxPath(mailbox, folderId))}>
-          폴더로
+        <Button
+          onClick={() =>
+            navigate(
+              initialList === "discarded"
+                ? "staff/discards"
+                : mailboxPath(mailbox, folderId),
+            )
+          }
+        >
+          목록으로
         </Button>
       </Empty>
     );
@@ -199,17 +216,27 @@ export function IncomingLettersPage({
         letter={l}
         scopeFolderId={mailbox === "all" ? undefined : folderId}
         reviewOnly={mailbox === "review"}
+        trashView={initialList === "discarded"}
         onNextProcessed={(nextId) => {
           const target = data
             .getSnapshot()
             .letters.find((item) => item.id === nextId);
           if (target)
-            navigate(mailboxPath(mailbox, target.folderId, target.id));
+            navigate(
+              initialList === "discarded"
+                ? `staff/discards/letters/${encodeURIComponent(target.id)}`
+                : mailboxPath(mailbox, target.folderId, target.id),
+            );
         }}
         next={(offset) => {
           const index = navigation.findIndex((x) => x.id === l.id);
           const next = navigation[index + offset];
-          if (next) navigate(mailboxPath(mailbox, next.folderId, next.id));
+          if (next)
+            navigate(
+              initialList === "discarded"
+                ? `staff/discards/letters/${encodeURIComponent(next.id)}`
+                : mailboxPath(mailbox, next.folderId, next.id),
+            );
         }}
         canPrevious={navigation.findIndex((x) => x.id === l.id) > 0}
         canNext={
@@ -222,9 +249,14 @@ export function IncomingLettersPage({
           if (mailbox === "review")
             setReviewMode(canQuickLetter(l) ? "quick" : "detailed");
           navigate(
-            initialList === "complete"
-              ? mailboxPath("records")
-              : mailboxPath(mailbox, mailbox === "all" ? undefined : folderId),
+            initialList === "discarded"
+              ? "staff/discards"
+              : initialList === "complete"
+                ? mailboxPath("records")
+                : mailboxPath(
+                    mailbox,
+                    mailbox === "all" ? undefined : folderId,
+                  ),
           );
         }}
       />
