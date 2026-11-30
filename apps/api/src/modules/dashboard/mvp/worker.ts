@@ -14,6 +14,10 @@ import { CONFIG } from "../../../platform/common/tokens";
 import { MvpService } from "./service";
 import { UnitOfWork } from "./store";
 import { hash, queue } from "./domain";
+import {
+  buildLetterDisplayIndex,
+  extractAddressFromOcrPages,
+} from "./display-index";
 @Injectable()
 export class MvpWorker implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setTimeout>;
@@ -274,6 +278,30 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
                     result.pages.flatMap((page) => page.result?.keywords ?? []),
                   ),
                 ].slice(0, 5);
+                const extracted = extractAddressFromOcrPages(result.pages);
+                const ocrReadable = document.pages.some(
+                  (page) =>
+                    page.text.trim().length > 0 &&
+                    page.quality !== "no_text_detected" &&
+                    page.quality !== "recapture_required",
+                );
+                if (extracted.senderAddress) {
+                  letter.senderAddress = extracted.senderAddress;
+                  if (extracted.senderPostalCode) {
+                    letter.senderPostalCode = extracted.senderPostalCode;
+                  } else {
+                    delete letter.senderPostalCode;
+                  }
+                  letter.addressStatus = "extracted";
+                } else {
+                  delete letter.senderAddress;
+                  delete letter.senderPostalCode;
+                  letter.addressStatus = ocrReadable ? "missing" : "unchecked";
+                }
+                const folder = u.get("folders", letter.folderId);
+                const displayIndex = buildLetterDisplayIndex(letter, folder);
+                if (displayIndex) letter.displayIndex = displayIndex;
+                else delete letter.displayIndex;
                 u.put("letters", letter);
               }
             }
@@ -457,25 +485,31 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
     } else {
       const risk = outputs.find((r) => r.kind === "risk")?.result,
         necessity = outputs.find((r) => r.kind === "replyNecessity")?.result;
+      const missingAddress =
+        d.source === "image" &&
+        e.processing.ocrStatus === "completed" &&
+        e.addressStatus === "missing";
+      const isRisk = risk?.recommendation === "priority_review";
       e.analysis = {
         confidence: risk?.confidence ?? null,
-        necessity:
-          necessity?.recommendation === "reply_needed"
+        necessity: missingAddress
+          ? "unnecessary"
+          : necessity?.recommendation === "reply_needed"
             ? "needed"
             : necessity?.recommendation === "possibly_not_needed"
               ? "unnecessary"
               : "unknown",
-        kind:
-          risk?.recommendation === "priority_review"
-            ? "risk"
-            : necessity?.recommendation === "possibly_not_needed"
-              ? "unnecessary"
-              : risk?.recommendation === "no_signal_detected" &&
-                  necessity?.recommendation === "reply_needed"
-                ? "normal"
-                : e.processing.aiStatus === "completed"
-                  ? "undetermined"
-                  : "awaiting",
+        kind: isRisk
+          ? "risk"
+          : necessity?.recommendation === "possibly_not_needed" ||
+              (missingAddress && e.processing.aiStatus === "completed")
+            ? "unnecessary"
+            : risk?.recommendation === "no_signal_detected" &&
+                necessity?.recommendation === "reply_needed"
+              ? "normal"
+              : e.processing.aiStatus === "completed"
+                ? "undetermined"
+                : "awaiting",
         evidence: [
           ...new Set(
             outputs.flatMap((r) =>
@@ -483,8 +517,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             ),
           ),
         ],
-        riskSignals:
-          risk?.recommendation === "priority_review" ? [risk.summary] : [],
+        riskSignals: isRisk ? [risk.summary] : [],
       };
     }
     u.put(table, e);

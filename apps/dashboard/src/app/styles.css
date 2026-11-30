@@ -9640,6 +9640,67 @@ dialog.meeting-result-dialog:focus {
 .review-normal-summary p {
   margin: 0;
 }
+.review-undetermined-reason {
+  display: grid;
+  gap: 10px;
+}
+.review-undetermined-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.review-undetermined-list li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid #e6e2dc;
+  border-radius: 10px;
+  background: #faf9f7;
+  color: #3a352f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.review-undetermined-list li.deferred {
+  border-color: #f0cf95;
+  background: #fff9ee;
+}
+.review-undetermined-list li p {
+  margin: 0;
+}
+.review-undetermined-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.review-undetermined-head strong {
+  font-size: 14px;
+  color: #2c2824;
+}
+.review-undetermined-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ece8e2;
+  color: #4f4840;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.review-undetermined-badge.deferred {
+  background: #fde8c2;
+  color: #8a5200;
+}
+.review-undetermined-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f5f3ef;
+  color: #5e574e;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .review-normal-check {
   display: flex;
   gap: 6px;

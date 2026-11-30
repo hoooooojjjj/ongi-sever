@@ -252,3 +252,65 @@ test("HTTP + migrated DB + worker persists final/source text under combined prov
     await db.close();
   }
 });
+
+test("combined OCR extracts and normalizes return address and postal code and keeps them at the end of text", async () => {
+  const image = Buffer.from("synthetic PNG bytes");
+  const runCase = async (payload: Record<string, unknown>) => {
+    let calls = 0;
+    const provider = createOcrProvider(combinedConfig(), (async () => {
+      calls++;
+      if (calls === 1) return new Response(JSON.stringify(clovaBody("초안")));
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              finishReason: "STOP",
+              content: {
+                parts: [{ text: JSON.stringify(payload) }],
+              },
+            },
+          ],
+          modelVersion: "gemini-3.5-flash-lite",
+        }),
+      );
+    }) as typeof fetch);
+    return provider.recognize(image, "p-addr");
+  };
+
+  const withPostal = await runCase({
+    text: "고민 본문입니다.",
+    uncertain: [],
+    keywords: ["진로"],
+    senderAddress:
+      "편지 답장 받으실 주소: 서울 가상구 테스트로 12 101호 (우편번호) 04915",
+    senderPostalCode: "04915",
+  });
+  assert.equal(withPostal.senderAddress, "서울 가상구 테스트로 12 101호");
+  assert.equal(withPostal.senderPostalCode, "04915");
+  assert.equal(
+    withPostal.text,
+    "고민 본문입니다.\n서울 가상구 테스트로 12 101호(04915)",
+  );
+
+  const withoutPostal = await runCase({
+    text: "고민 본문입니다.\n서울 가상구 테스트로 12",
+    uncertain: [],
+    keywords: ["일상"],
+    senderAddress: "서울 가상구 테스트로 12",
+    senderPostalCode: null,
+  });
+  assert.equal(withoutPostal.senderAddress, "서울 가상구 테스트로 12");
+  assert.equal(withoutPostal.senderPostalCode, null);
+  assert.equal(withoutPostal.text, "고민 본문입니다.\n서울 가상구 테스트로 12");
+
+  const missing = await runCase({
+    text: "주소 없는 본문입니다.",
+    uncertain: [],
+    keywords: [],
+    senderAddress: null,
+    senderPostalCode: null,
+  });
+  assert.equal(missing.senderAddress, null);
+  assert.equal(missing.senderPostalCode, null);
+  assert.equal(missing.text, "주소 없는 본문입니다.");
+});

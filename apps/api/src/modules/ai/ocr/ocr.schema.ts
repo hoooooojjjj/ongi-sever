@@ -81,6 +81,16 @@ export const ocrResultSchema: SchemaObject = {
       maxItems: 5,
       description: "AI가 추출한 주제 키워드 (최대 5개)",
     },
+    senderAddress: {
+      type: "string",
+      nullable: true,
+      description: "AI가 추출한 회신 주소 본문 (우편번호 제외)",
+    },
+    senderPostalCode: {
+      type: "string",
+      nullable: true,
+      description: "AI가 추출한 회신 우편번호 숫자",
+    },
     uncertain: uncertainSchema,
   },
 };
@@ -105,6 +115,8 @@ export const recognitionSchema: SchemaObject = {
         "providerVersion",
         "promptVersion",
         "keywords",
+        "senderAddress",
+        "senderPostalCode",
         "quality",
         "warnings",
         "uncertain",

@@ -8,7 +8,7 @@ Node.js 22.12 이상과 npm을 설치하고 저장소 루트에서 실행하세�
 
 ```bash
 npm ci
-npm run dev:dashboard
+npm run dev
 ```
 
 [직원 대시보드](http://localhost:5173/dashboard/)를 엽니다. 역할별 주소로 [봉사자](http://localhost:5173/dashboard/upload/)·[직원](http://localhost:5173/dashboard/)·[우체부](http://localhost:5173/dashboard/postman/) 업무 화면을 각각 열어 합성 편지와 답장 흐름을 확인합니다(개발 서버의 `/upload`, `/postman` 별칭 지원). 기본 개발 모드의 상태는 현재 브라우저에 보관되며 초기화할 수 있습니다. 기본 모드는 키 없이 실행되고 외부 DB·유료 AI를 호출하지 않습니다. 종료는 실행한 터미널에서 `Ctrl+C`입니다. PowerShell 실행 정책에 막히면 `npm.cmd`를 사용합니다.
@@ -25,14 +25,15 @@ npm run dev:dashboard
 
 ## AI 담당·공통 명령
 
-| 명령                                 | 동작                                               |
-| ------------------------------------ | -------------------------------------------------- |
-| `npm run dev:api` 또는 `npm run dev` | 기존 전체 서버. 루트 `.env`와 Supabase 필요        |
-| `npm run dev:full`                   | React와 전체 서버 동시 실행. 실제 Worker 동작 가능 |
-| `npm run dev:ocr`                    | 기존 OCR 단독 테스트 서버. OCR 설정 필요           |
-| `npm run finish`                     | 문서·공유 타입 갱신 후 전체 검사                   |
-| `npm run doctor`                     | Node·설치·포트 상태 확인. 비밀값 출력 없음         |
-| `npm run build` 후 `npm start`       | 한 NestJS 서버에서 API와 `/dashboard/` 제공        |
+| 명령                              | 동작                                                          |
+| --------------------------------- | ------------------------------------------------------------- |
+| `npm run dev` (`npm run dev:mvp`) | React(`5173`)와 전체 서버(`3000`)를 공유 MVP 모드로 동시 실행 |
+| `npm run dev:api`                 | 기존 전체 서버 단독 실행. 루트 `.env`와 Supabase 필요         |
+| `npm run dev:full`                | React와 전체 서버 동시 실행. 실제 Worker 동작 가능            |
+| `npm run dev:ocr`                 | 기존 OCR 단독 테스트 서버. OCR 설정 필요                      |
+| `npm run finish`                  | 문서·공유 타입 갱신 후 전체 검사                              |
+| `npm run doctor`                  | Node·설치·포트 상태 확인. 비밀값 출력 없음                    |
+| `npm run build` 후 `npm start`    | 한 NestJS 서버에서 API와 `/dashboard/` 제공                   |
 
 AI 서버 기본 포트는 3000이며 `PORT`로 변경할 수 있습니다. 기본 대시보드 개발은 API 3100·React 5173입니다. [전체 서버 설정](docs/SERVER_GUIDE.md), [OCR 모듈](docs/OCR_MODULE.md), [분석 API](docs/ANALYSIS_API.md), [Swagger](http://localhost:3000/docs)를 참고하세요.
 
@@ -48,6 +49,6 @@ AI 서버 기본 포트는 3000이며 `PORT`로 변경할 수 있습니다. 기�
 
 ## 실제 공유 MVP 테스트
 
-[설정·보관·전체 흐름](docs/MVP_BACKEND.md)을 먼저 읽고 테스트 DB 마이그레이션과 비공개 업무 버킷을 준비하세요. `npm run dev:mvp`는 인증 없는 공유 업무 서버/화면을 사용하며 사진 업로드 시 실제 OCR·AI 비용이 발생할 수 있습니다. `npm run dev:dashboard`는 계속 합성 Mock입니다. 업무 자료는 자동 삭제하지 않습니다.
+[설정·보관·전체 흐름](docs/MVP_BACKEND.md)을 먼저 읽고 테스트 DB 마이그레이션과 비공개 업무 버킷을 준비하세요. `npm run dev`(또는 `npm run dev:mvp`)는 인증 없는 공유 업무 서버/화면을 사용하며 사진 업로드 시 실제 OCR·AI 비용이 발생할 수 있습니다. 업무 자료는 자동 삭제하지 않습니다.
 
 배포 준비와 계정에서 직접 할 일은 [최초 배포 체크리스트](docs/DEPLOYMENT_TOMORROW.md)에 있습니다.

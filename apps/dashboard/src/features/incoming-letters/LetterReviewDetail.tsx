@@ -15,6 +15,7 @@ import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
 import { HeldLetterPanel } from "./HeldLetterPanel";
 import { meetingIndex } from "../meetings/meetingIndex";
+import { buildUndeterminedDetails } from "./undeterminedReason";
 import { isLetterUrgent } from "./folders";
 import backIcon from "../../assets/icons/figma-detail-back.svg";
 import leftIcon from "../../assets/icons/figma-detail-left.svg";
@@ -60,6 +61,10 @@ export function LetterReviewDetail({
   const folder = state.folders.find((item) => item.id === l.folderId);
   const index = meetingIndex(l, folder);
   const mvpDocument = latestMvp?.documents.find((d) => d.letterId === l.id);
+  const undetermined =
+    l.analysis.kind === "undetermined"
+      ? buildUndeterminedDetails(mvpDocument, latestMvp?.runs)
+      : undefined;
   const records = mvpDocument
     ? latestMvp?.runs
         .filter(
@@ -314,7 +319,9 @@ export function LetterReviewDetail({
                       : risk
                         ? "고위험 의심"
                         : l.analysis.kind === "unnecessary"
-                          ? "답장 불필요 검토"
+                          ? l.addressStatus === "missing"
+                            ? "폐기 추천 · 회신 주소 미기재"
+                            : "답장 불필요 검토"
                           : l.analysis.kind === "normal"
                             ? "일반 편지"
                             : "AI 판단 유보 · 직원 확인 필요"}
@@ -331,11 +338,49 @@ export function LetterReviewDetail({
                     </div>
                   )}
               </div>
-              {l.analysis.kind === "undetermined" && (
+              {l.addressStatus === "missing" && (
                 <p className="review-muted">
-                  고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.
-                  원문과 근거를 확인하고 직원이 분류해 주세요.
+                  {risk
+                    ? "회신 주소 미기재: 고위험 의심으로 우선 검토 대상이나 편지에서 회신 주소를 찾지 못했어요. 원본 사본을 확인해 주세요."
+                    : "회신 주소 미기재: 편지에서 회신 주소를 찾지 못해 폐기를 추천했어요. 원본 사본을 확인해 주세요."}
                 </p>
+              )}
+              {l.analysis.kind === "undetermined" && (
+                <div className="review-undetermined-reason">
+                  <p className="review-label">판단 유보 사유</p>
+                  {undetermined?.items.length ? (
+                    <ul className="review-undetermined-list">
+                      {undetermined.items.map((item) => (
+                        <li
+                          key={item.kind}
+                          className={item.deferred ? "deferred" : undefined}
+                        >
+                          <div className="review-undetermined-head">
+                            <strong>{item.label}</strong>
+                            <span
+                              className={`review-undetermined-badge ${item.deferred ? "deferred" : ""}`}
+                            >
+                              {item.statusLabel}
+                            </span>
+                          </div>
+                          {item.summary && <p>{item.summary}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="review-muted">
+                      고위험 신호 또는 답장 필요성 분석에서 판단을 유보했습니다.
+                      원문과 근거를 확인하고 직원이 분류해 주세요.
+                    </p>
+                  )}
+                  {undetermined?.hasUncertainOcr && (
+                    <p className="review-undetermined-note">
+                      참고: OCR 전사에 불확실하거나 판독이 어려운 구간이
+                      포함되어 AI가 보수적으로 판단을 유보했을 수 있어요. 원본
+                      이미지를 함께 확인해 주세요.
+                    </p>
+                  )}
+                </div>
               )}
               {normalAnalysis ? (
                 <div className="review-normal-reason">

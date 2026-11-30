@@ -47,3 +47,9 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 
 - `OcrWorker`에 유휴 백오프(`POLL_MS` → 최대 30초)와 `JobsService.create()` 완료 시 즉시 깨우기(`wake`)를 적용해 유휴 DB 폴링 부하를 줄였습니다.
 - `Maintenance`의 만료 임시 OCR 정리 주기를 60초에서 5분(300초)으로 완화했습니다.
+
+## 2026-11-30 Gemini OCR 회신 주소·우편번호 추출
+
+- 2차 Gemini OCR(`faithful-handwriting-contact-v4`)이 원본 이미지와 CLOVA 초안을 함께 확인해 `senderAddress`(주소 본문)와 `senderPostalCode`(우편번호 숫자)를 추출하고 정규화합니다.
+- 온기 표준 편지지 하단의 `편지 답장 받으실 주소:` / `(우편번호)` 배치는 참고 힌트로 전달하며, 자유 편지지에 적힌 경우에도 문맥상 회신 주소·우편번호를 추출합니다.
+- 추출된 주소·우편번호는 전사문(`text`) 맨 뒤에도 중복 없이 유지되며, `/v1/ocr/recognize` 및 `/v1/ocr/jobs/:jobId/result` 응답에 선택 필드로 포함됩니다.

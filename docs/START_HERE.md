@@ -8,7 +8,7 @@ Node.js 22.12 이상과 npm이 필요합니다. 저장소를 본인 컴퓨터에
 
 ```bash
 npm ci
-npm run dev:dashboard
+npm run dev
 ```
 
 브라우저에서 <http://localhost:5173/dashboard/>를 여세요. 로그인 화면에서 역할별 업무 화면을 선택해 봉사자·직원·우체부의 편지 처리 흐름을 확인합니다. 기본 개발 모드는 합성 데이터와 브라우저 저장소를 사용하며 실제 직원 인증은 제공하지 않습니다. 상태 API 연결 확인과 문서는 `개발 안내` 메뉴에서 확인합니다.
@@ -69,6 +69,6 @@ Codex에게 관련 기능 문서·변경 기록 갱신과 `npm run finish`를 �
 
 ## 공유 MVP 연결 모드
 
-실제 업무 DB·사진 OCR·임시 분석 연결은 [MVP 실행 안내](MVP_BACKEND.md)를 따릅니다. 기본 Mock과 분리되며 `npm run dev:mvp`에서 명시적으로 선택합니다. 인증은 생략하고 직원 결정과 업무 자료는 서버에 보존합니다.
+실제 업무 DB·사진 OCR·임시 분석 연결은 [MVP 실행 안내](MVP_BACKEND.md)를 따릅니다. 기본 `npm run dev`(또는 `npm run dev:mvp`)로 공유 MVP 모드를 실행합니다. 인증은 생략하고 직원 결정과 업무 자료는 서버에 보존합니다.
 
 배포를 처음 맡았다면 [내일 할 일](DEPLOYMENT_TOMORROW.md) → [환경변수](DEPLOYMENT_ENV.md) → [수정·복구 가이드](DEPLOYMENT.md) 순서로 읽습니다.

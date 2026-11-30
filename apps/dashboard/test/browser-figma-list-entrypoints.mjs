@@ -28,7 +28,7 @@ try {
   await browser.waitFor("!!document.querySelector('.intake-letter-overview')");
   assert.ok(
     await browser.evaluate(
-      "document.querySelector('.intake-letter-table tbody tr td:first-child strong')?.textContent.includes('가상구 시연로')",
+      "document.querySelector('.intake-letter-table tbody tr td:first-child strong')?.textContent.includes('주소 추출 중..')",
     ),
   );
   assert.ok(

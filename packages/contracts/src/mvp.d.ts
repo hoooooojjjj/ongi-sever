@@ -73,6 +73,12 @@ export interface ReviewConfirmation {
   stamp: string;
   confirmed: boolean;
 }
+export type AddressStatus = "extracted" | "missing" | "unchecked";
+export interface LetterDisplayIndex {
+  title: string;
+  letterCode: string;
+  replyCode: string;
+}
 export interface Letter {
   reviewToken?: string;
   reviewPreference?: ReviewPreference;
@@ -83,6 +89,11 @@ export interface Letter {
   region: string;
   receivedAt: string;
   text: string;
+  keywords?: string[];
+  senderAddress?: string;
+  senderPostalCode?: string;
+  addressStatus?: AddressStatus;
+  displayIndex?: LetterDisplayIndex;
   analysis: Analysis;
   category: Category;
   status: LetterStatus;

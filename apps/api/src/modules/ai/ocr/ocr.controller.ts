@@ -76,6 +76,8 @@ export class OcrController {
       providerVersion: result.providerVersion,
       promptVersion: result.promptVersion,
       keywords: result.keywords ?? [],
+      senderAddress: result.senderAddress ?? null,
+      senderPostalCode: result.senderPostalCode ?? null,
       quality: result.quality,
       warnings: result.warnings,
       uncertain: result.uncertain ?? [],

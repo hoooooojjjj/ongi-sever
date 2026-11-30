@@ -54,3 +54,9 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - `SupabaseMvpStore.hasPendingWork()`를 추가해 `service_runs` 기존 인덱스(`service_run_queue`)로 대기/실행 작업 여부를 먼저 확인하고, 유휴 시 전체 `service_snapshot()` 호출을 생략합니다.
 - `MvpWorker`는 이미 `ocrJobId`가 발급된 OCR 작업이 `queued`/`processing` 상태일 때 `service_commit()` 없이 읽기 전용 상태만 확인해 불필요한 버전 증가(`MVP_VERSION_CONFLICT`)와 DB 쓰기를 방지합니다.
 - `MvpWorker` 유휴 백오프(최대 30초)와 `intake`/`submitReply`/`retry` 시 즉시 깨우기(`wake`), `MvpService.snapshot()` 동시 읽기 합치기(in-flight coalescing), 프론트엔드 동적 폴링 주기(처리 중 3초 / 유휴 15초)를 적용했습니다.
+
+## 2026-11-30 OCR 회신 주소 기반 표시 인덱스 및 주소 미기재 폐기 추천
+
+- `MvpWorker`가 고민 편지 이미지 OCR 완료 시 페이지별 `senderAddress`·`senderPostalCode`를 병합해 `MvpLetter`에 저장하고, 내부 UUID(`letter.id`)와 1:1로 연결된 `displayIndex`(`{주소}({우편번호})`, `W-`/`R-{공백제거주소}-{우편번호}-{YYMMDD·HHmm}`)를 함께 영속화합니다. 우편번호가 없으면 우편번호 구간을 생략합니다.
+- 고민 편지 이미지 OCR이 정상 완료되었으나 회신 주소가 없는 경우 `addressStatus: "missing"`으로 기록하고 `주소 미기재` / `W-주소미기재-{UUID앞4자리}-{YYMMDD·HHmm}`으로 표기하며, 고위험 의심(`risk`)이 아닌 경우 AI 사전 분석을 폐기 추천(`analysis.kind = "unnecessary"`)으로 연결합니다. 고위험 의심과 겹치면 `risk`를 유지하면서 상세 화면에 회신 주소 미기재 안내를 표시합니다.
+- 우체부 답장·임시 텍스트·OCR 판독불가/실패 건은 주소 미기재 폐기 추천 대상에서 제외하며, 자동 폐기하지 않고 직원이 최종 확정합니다.

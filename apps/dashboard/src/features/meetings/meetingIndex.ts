@@ -1,11 +1,12 @@
 import type { Folder, Letter, MeetingAction } from "../prototype/model";
 
-function mockAddress(letter: Letter) {
-  const seed = Array.from(letter.id).reduce(
-    (value, character) => (value * 31 + character.charCodeAt(0)) >>> 0,
-    0,
+function shortLetterId(id: string) {
+  return (
+    id
+      .replace(/[^a-zA-Z0-9]/g, "")
+      .slice(0, 4)
+      .toLowerCase() || "0000"
   );
-  return `${letter.region || "지역 미상"} 가상구 시연로 ${10 + (seed % 190)}`;
 }
 
 function collectionStamp(value: string) {
@@ -25,16 +26,53 @@ function collectionStamp(value: string) {
   return `${part("year")}${part("month")}${part("day")}·${part("hour")}${part("minute")}`;
 }
 
+function normalizePostalCode(value?: string | null) {
+  const digits = (value ?? "").replace(/\D/g, "");
+  return digits.length === 5 || digits.length === 6 ? digits : undefined;
+}
+
 /** Display index only. Stored IDs and the meeting command still use letter.id. */
 export function meetingIndex(letter: Letter, folder?: Folder) {
-  const sender = letter.senderAddress?.trim() || letter.senderEmail?.trim();
-  const synthetic = !sender;
-  const title = sender || mockAddress(letter);
-  const contactCode = title.replace(/\s+/g, "");
+  if (letter.displayIndex?.title && letter.displayIndex?.letterCode) {
+    return {
+      title: letter.displayIndex.title,
+      code: letter.displayIndex.letterCode,
+      synthetic: false,
+    };
+  }
+  const stamp = collectionStamp(folder?.collectedAt || letter.receivedAt);
+  const address = letter.senderAddress?.replace(/\s+/g, " ").trim();
+  const postal = normalizePostalCode(letter.senderPostalCode);
+  if (address) {
+    const title = postal ? `${address}(${postal})` : address;
+    const compact = address.replace(/\s+/g, "");
+    const code = postal
+      ? `W-${compact}-${postal}-${stamp}`
+      : `W-${compact}-${stamp}`;
+    return { title, code, synthetic: false };
+  }
+  if (letter.addressStatus === "missing") {
+    const shortId = shortLetterId(letter.id);
+    return {
+      title: "주소 미기재",
+      code: `W-주소미기재-${shortId}-${stamp}`,
+      synthetic: false,
+    };
+  }
+  const email = letter.senderEmail?.trim();
+  if (email) {
+    const contactCode = email.replace(/\s+/g, "");
+    return {
+      title: email,
+      code: `W-${contactCode}-${stamp}`,
+      synthetic: false,
+    };
+  }
+  const shortId = shortLetterId(letter.id);
   return {
-    title,
-    code: `W-${contactCode}-${collectionStamp(folder?.collectedAt || letter.receivedAt)}`,
-    synthetic,
+    title: "주소 추출 중..",
+    code: `W-주소추출중-${shortId}-${stamp}`,
+    synthetic: false,
   };
 }
 

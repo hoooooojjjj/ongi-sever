@@ -13,6 +13,8 @@ export interface OcrResult {
   providerVersion: string;
   promptVersion?: string;
   keywords?: string[];
+  senderAddress?: string | null;
+  senderPostalCode?: string | null;
   uncertain?: { quote: string; note: string }[];
   sourceOcr?: Pick<
     OcrResult,
