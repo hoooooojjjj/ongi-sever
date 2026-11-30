@@ -744,6 +744,32 @@
                   },
                   {
                     "type": "object",
+                    "title": "restoreDiscarded",
+                    "required": ["actor", "requestId", "versions", "args"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "actor": { "type": "string" },
+                      "requestId": { "type": "string", "format": "uuid" },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": { "type": "integer" }
+                      },
+                      "args": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "required": ["id"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
                     "title": "requestDetailedReview",
                     "required": ["actor", "requestId", "versions", "args"],
                     "additionalProperties": false,

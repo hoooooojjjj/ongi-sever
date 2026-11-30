@@ -143,7 +143,7 @@ test("application service alone connects upload, hold, meeting, autonomous choic
     ids: [reply.id],
     decision: "revision",
     memo: "",
-    message: "",
+    message: "답장 형식을 확인해 주세요.",
     issues: [revisionOptions[0]],
     evaluation: [],
     versions: { [reply.id]: 1 },

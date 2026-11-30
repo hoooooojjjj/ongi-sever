@@ -279,7 +279,7 @@ test("W-02 intake KPIs and folder summary calculate urgent, normal, discard coun
   s.letters.find((l) => l.id === "SEOUL-1")!.analysis.kind = "unreadable";
   // seoul 편지 2: normal
   s.letters.find((l) => l.id === "SEOUL-2")!.analysis.kind = "normal";
-  // seoul 편지 3: unnecessary (자동 폐기)
+  // AI 추천만으로는 휴지통에 들어가지 않는다.
   s.letters.find((l) => l.id === "SEOUL-3")!.analysis.kind = "unnecessary";
   s.letters.find((l) => l.id === "SEOUL-3")!.analysis.necessity = "unnecessary";
   // seoul 편지 4: normal
@@ -288,7 +288,7 @@ test("W-02 intake KPIs and folder summary calculate urgent, normal, discard coun
   const seoulSummary = summarizeFolder(seoul, s.letters, [], s.now);
   assert.equal(seoulSummary.urgentCount, 2);
   assert.equal(seoulSummary.normalCount, 2);
-  assert.equal(seoulSummary.discardCount, 1);
+  assert.equal(seoulSummary.discardCount, 0);
   assert.equal(seoulSummary.isCompleted, false);
   assert.equal(seoulSummary.daysLeft, 7);
 
@@ -332,7 +332,7 @@ test("W-02 intake KPIs and folder summary calculate urgent, normal, discard coun
   const kpis = calculateIntakeKPIs(s.letters);
   assert.ok(kpis.urgent.total >= 2);
   assert.ok(kpis.normal.total >= 2);
-  assert.ok(kpis.discard.total >= 1);
+  assert.equal(kpis.discard.total, 0);
 });
 
 test("formatFolderDisplayTitle formats date, weekday, time and region matching Figma specification", () => {

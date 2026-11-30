@@ -81,6 +81,7 @@ export const commands = {
     .strict(),
   updateHeld: z.object({ id: uuid, reason: short, memo }).strict(),
   resumeReview: z.object({ id: uuid }).strict(),
+  restoreDiscarded: z.object({ id: uuid }).strict(),
   requestDetailedReview: z
     .object({
       id: uuid,
@@ -472,6 +473,7 @@ export function execute(
         l.holdReason = a.holdReason;
         l.heldAt = new Date().toISOString();
         delete l.decision;
+        delete l.discardedAt;
       } else {
         l.decision = a.decision;
         l.status =
@@ -480,10 +482,32 @@ export function execute(
             : a.decision === "risk"
               ? "meeting"
               : "discarded";
+        if (a.decision === "discard") l.discardedAt = new Date().toISOString();
+        else delete l.discardedAt;
       }
       record(u, l, actor, "직원 분류: " + a.decision, a.memo);
       u.put("letters", l);
     }
+  } else if (name === "restoreDiscarded") {
+    const l = get(a.id);
+    fail(
+      l.status === "discarded" && l.decision === "discard",
+      "MVP_NOT_DISCARDED",
+    );
+    const at = l.discardedAt ? Date.parse(l.discardedAt) : NaN;
+    fail(
+      Number.isFinite(at) && Date.now() < at + 30 * 86400000,
+      "MVP_RESTORE_PERIOD_ENDED",
+    );
+    fail(
+      !u.list("replies", (r) => r.letterId === l.id).length,
+      "MVP_DISCARD_HAS_REPLY",
+    );
+    l.status = "pending";
+    delete l.decision;
+    delete l.discardedAt;
+    record(u, l, actor, "휴지통에서 복원");
+    u.put("letters", l);
   } else if (name === "updateHeld" || name === "resumeReview") {
     const l = get(a.id);
     fail(l.status === "held");
@@ -628,11 +652,7 @@ export function execute(
     return reply;
   } else if (name === "review") {
     if (a.decision === "revision")
-      fail(
-        a.issues.length &&
-          (!a.issues.includes("기타 (간단한 것)") || a.message.trim()),
-        "MVP_FEEDBACK_REQUIRED",
-      );
+      fail(a.message.trim(), "MVP_FEEDBACK_REQUIRED");
     for (const id of new Set<string>(a.ids)) {
       const reply = requireEntity(u, "replies", id, expected),
         l = get(reply.letterId),
@@ -657,7 +677,7 @@ export function execute(
         );
       Object.assign(reply, {
         memo: a.memo,
-        message: a.message,
+        message: a.decision === "revision" ? a.message.trim() : a.message,
         feedbackIssues: a.issues,
         evaluation: a.evaluation,
         status:

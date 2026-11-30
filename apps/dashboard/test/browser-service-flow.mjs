@@ -18,6 +18,7 @@ const allowed = new Set([
   ...defaults,
   "browser-details.mjs",
   "browser-processing.mjs",
+  "browser-policy-smoke.mjs",
 ]);
 const journeys = process.argv.length > 2 ? process.argv.slice(2) : defaults;
 if (journeys.some((name) => !allowed.has(name)))

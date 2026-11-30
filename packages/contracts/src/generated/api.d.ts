@@ -1447,6 +1447,18 @@ export interface operations {
               args: {
                 /** Format: uuid */
                 id: string;
+              };
+              /** Format: uuid */
+              requestId: string;
+              versions: {
+                [key: string]: number;
+              };
+            }
+          | {
+              actor: string;
+              args: {
+                /** Format: uuid */
+                id: string;
                 reason?: string;
                 /** @enum {string} */
                 target: "letter" | "reply";

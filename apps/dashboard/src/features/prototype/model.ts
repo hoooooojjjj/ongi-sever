@@ -81,6 +81,8 @@ export interface Letter {
   keywords?: string[];
   status: LetterStatus;
   decision?: "normal" | "risk" | "discard";
+  /** Set only when staff confirms disposal; legacy entries without this date are not purged. */
+  discardedAt?: string;
   memo: string;
   riskSignal: string;
   holdReason?: string;
@@ -242,6 +244,7 @@ export type Command =
     }
   | { type: "updateHeld"; id: string; reason: string; memo: string }
   | { type: "resumeReview"; id: string }
+  | { type: "restoreDiscarded"; id: string }
   | { type: "claim"; id: string; postmanId: string }
   | { type: "openLetter"; id: string; postmanId: string }
   | { type: "assign"; id: string; postmanId: string; approve: boolean }

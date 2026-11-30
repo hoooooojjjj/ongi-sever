@@ -27,6 +27,7 @@ export interface Bucket {
   upload(path: string, bytes: Buffer, type: string): Promise<void>;
   read(path: string): Promise<Buffer>;
   url(path: string): Promise<string>;
+  remove(path: string): Promise<void>;
 }
 @Injectable()
 export class MvpService {

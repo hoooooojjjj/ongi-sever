@@ -19,7 +19,7 @@ export interface FolderSummary {
   urgentCount: number;
   /** AI 일반 판정 수 */
   normalCount: number;
-  /** AI 미충족 판정(자동 폐기) 수 */
+  /** 직원이 답장 대상에서 제외해 휴지통에 넣은 편지 수 */
   discardCount: number;
   /** AI / OCR 분석 진행 중 여부 */
   isAnalyzing: boolean;
@@ -41,12 +41,7 @@ export function isLetterUrgent(l: Letter): boolean {
 }
 
 export function isLetterDiscarded(l: Letter): boolean {
-  return (
-    l.status === "discarded" ||
-    l.decision === "discard" ||
-    l.analysis.necessity === "unnecessary" ||
-    l.analysis.kind === "unnecessary"
-  );
+  return l.status === "discarded" || l.decision === "discard";
 }
 
 /** Counts always use the whole folder, independently of display filters. */

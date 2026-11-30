@@ -9,6 +9,7 @@ import {
 } from "./processing";
 import { needsDirectReview } from "./processing-model";
 import { revisionRequestError } from "./revision-feedback";
+import { discardExpired, purgeExpiredDiscards } from "./trash";
 import {
   canQuickLetter,
   canQuickReply,
@@ -285,6 +286,7 @@ export function applyCommand(
           l.holdReason = reason;
           l.heldAt = s.now;
           delete l.decision;
+          delete l.discardedAt;
         } else {
           l.decision = command.decision;
           l.status =
@@ -293,6 +295,11 @@ export function applyCommand(
               : command.decision === "risk"
                 ? "meeting"
                 : "discarded";
+          if (command.decision === "discard")
+            l.discardedAt = new Date(
+              Math.max(Date.parse(s.now), at),
+            ).toISOString();
+          else delete l.discardedAt;
         }
         record(
           l,
@@ -334,6 +341,22 @@ export function applyCommand(
         "보류 해제 · 분류 검토 재개",
         l.holdReason ?? "이전 보류 사유 기록 없음",
       );
+      break;
+    }
+    case "restoreDiscarded": {
+      const l = letter(command.id);
+      requireValue(
+        l.status === "discarded" && l.decision === "discard",
+        "휴지통의 편지만 복원할 수 있습니다.",
+      );
+      requireValue(
+        l.discardedAt && !discardExpired(l, Math.max(Date.parse(s.now), at)),
+        "복원 기간이 지났거나 폐기 시각을 확인할 수 없습니다.",
+      );
+      l.status = "pending";
+      delete l.decision;
+      delete l.discardedAt;
+      record(l, "휴지통에서 복원");
       break;
     }
     case "claim": {
@@ -735,5 +758,5 @@ export function applyCommand(
       break;
     }
   }
-  return s;
+  return purgeExpiredDiscards(s, Date.parse(s.now));
 }

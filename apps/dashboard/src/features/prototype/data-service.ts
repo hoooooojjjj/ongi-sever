@@ -79,6 +79,8 @@ export function createPrototypeDataService(
     classify: (input) => repository.execute({ type: "classify", ...input }),
     updateHeld: (input) => repository.execute({ type: "updateHeld", ...input }),
     resumeReview: (id) => repository.execute({ type: "resumeReview", id }),
+    restoreDiscarded: (id) =>
+      repository.execute({ type: "restoreDiscarded", id }),
     requestDetailedReview: (input) =>
       repository.execute({ type: "requestDetailedReview", ...input }),
     async listAvailableLetters(account) {

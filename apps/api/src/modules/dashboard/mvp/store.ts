@@ -29,6 +29,8 @@ export interface Store {
   hasPendingWork?(): Promise<boolean>;
   load(): Promise<Rows>;
   commit(reads: unknown[], writes: unknown[]): Promise<void>;
+  expiredDiscards?(): Promise<{ id: string; paths: string[] }[]>;
+  purgeExpiredDiscard?(id: string): Promise<boolean>;
 }
 /** Request-local unit of work. Reads are validated with writes in one DB transaction. */
 export class UnitOfWork {
@@ -88,6 +90,27 @@ export class SupabaseMvpStore implements Store {
     const { data, error } = await this.db.rpc("service_deployment_ready");
     if (error || data !== true)
       throw new ServiceUnavailableException("MVP_SCHEMA_NOT_READY");
+    const { error: retentionError } = await this.db.rpc(
+      "service_expired_discard_candidates",
+    );
+    if (retentionError)
+      throw new ServiceUnavailableException("MVP_SCHEMA_NOT_READY");
+  }
+  async expiredDiscards(): Promise<{ id: string; paths: string[] }[]> {
+    const { data, error } = await this.db.rpc(
+      "service_expired_discard_candidates",
+    );
+    if (error)
+      throw new ServiceUnavailableException("MVP_DATABASE_UNAVAILABLE");
+    return data ?? [];
+  }
+  async purgeExpiredDiscard(id: string): Promise<boolean> {
+    const { data, error } = await this.db.rpc("service_purge_expired_discard", {
+      p_id: id,
+    });
+    if (error)
+      throw new ServiceUnavailableException("MVP_DATABASE_UNAVAILABLE");
+    return data === true;
   }
   async hasPendingWork(): Promise<boolean> {
     const { data, error } = await this.db
@@ -120,6 +143,83 @@ export class SupabaseMvpStore implements Store {
 /** Test implementation, never used as a runtime fallback. */
 export class MemoryMvpStore implements Store {
   rows = emptyRows();
+  async expiredDiscards() {
+    return this.rows.letters
+      .filter(
+        (row) =>
+          row.data.status === "discarded" &&
+          row.data.decision === "discard" &&
+          row.data.discardedAt &&
+          Number.isFinite(Date.parse(row.data.discardedAt)) &&
+          Date.now() >= Date.parse(row.data.discardedAt) + 30 * 86400000,
+      )
+      .filter(
+        (row) =>
+          !this.rows.replies.some((reply) => reply.data.letterId === row.id) &&
+          !this.rows.claims.some((claim) => claim.data.letterId === row.id) &&
+          !this.rows.meetings.some((meeting) =>
+            meeting.data.letterIds?.includes(row.id),
+          ) &&
+          !this.rows.documents.some(
+            (doc) =>
+              doc.data.letterId === row.id &&
+              this.rows.runs.some(
+                (run) =>
+                  run.data.documentId === doc.id &&
+                  ["queued", "running"].includes(run.data.status),
+              ),
+          ),
+      )
+      .map((row) => ({
+        id: row.id,
+        paths: this.rows.assets
+          .filter((asset) =>
+            this.rows.documents.some(
+              (doc) =>
+                doc.data.letterId === row.id &&
+                asset.data.documentId === doc.id,
+            ),
+          )
+          .map((asset) => asset.data.path)
+          .filter(Boolean),
+      }));
+  }
+  async purgeExpiredDiscard(id: string) {
+    if (!(await this.expiredDiscards()).some((item) => item.id === id))
+      return false;
+    const folderId = this.rows.letters.find((row) => row.id === id)?.data
+      .folderId;
+    const documentIds = new Set(
+      this.rows.documents
+        .filter((row) => row.data.letterId === id)
+        .map((row) => row.id),
+    );
+    const runIds = new Set(
+      this.rows.runs
+        .filter((row) => documentIds.has(row.data.documentId))
+        .map((row) => row.id),
+    );
+    this.rows.run_attempts = this.rows.run_attempts.filter(
+      (row) => !runIds.has(row.data.runId),
+    );
+    this.rows.runs = this.rows.runs.filter((row) => !runIds.has(row.id));
+    this.rows.assets = this.rows.assets.filter(
+      (row) => !documentIds.has(row.data.documentId),
+    );
+    this.rows.documents = this.rows.documents.filter(
+      (row) => !documentIds.has(row.id),
+    );
+    this.rows.events = this.rows.events.filter(
+      (row) => row.data.entityId !== id,
+    );
+    this.rows.letters = this.rows.letters.filter((row) => row.id !== id);
+    this.rows.folders = this.rows.folders.filter(
+      (row) =>
+        row.id !== folderId ||
+        this.rows.letters.some((letter) => letter.data.folderId === row.id),
+    );
+    return true;
+  }
   async hasPendingWork(): Promise<boolean> {
     return this.rows.runs.some((r) =>
       ["queued", "running"].includes(r.data.status),

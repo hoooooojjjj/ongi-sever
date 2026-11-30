@@ -1,9 +1,6 @@
 import { useState } from "react";
 import type { Reply } from "../prototype/model";
 import { shortCode } from "../../shared/code";
-import { canQuickReply } from "../prototype/review-routing";
-import { ReviewSelectionBar } from "../../shared/ui/ReviewListUI";
-import { Button } from "../../shared/ui/Primitives";
 import downIcon from "../../assets/icons/figma-down.svg";
 import rightIcon from "../../assets/icons/figma-right.svg";
 import alertIcon from "../../assets/icons/figma-alert.svg";
@@ -20,19 +17,13 @@ export type ReplyReviewTab = "needs" | "complete";
 
 export function ReplyReviewList({
   replies,
-  selected,
-  onSelect,
   onOpen,
-  onBulk,
   sort,
   onSort,
   initialTab = "needs",
 }: {
   replies: Reply[];
-  selected: string[];
-  onSelect: (ids: string[]) => void;
   onOpen: (id: string) => void;
-  onBulk: () => void;
   sort: string;
   onSort: (sort: string) => void;
   initialTab?: ReplyReviewTab;
@@ -41,7 +32,6 @@ export function ReplyReviewList({
   const needs = replies.filter((r) => r.status === "review");
   const complete = replies.filter((r) => r.status === "shipping");
   const visible = tab === "needs" ? needs : complete;
-  const selectable = needs.filter(canQuickReply);
   const unreadable = needs.filter(unreadableReply).length;
   const rewrite = needs.filter(
     (r) => !unreadableReply(r) && r.recommendation === "rewrite",
@@ -119,34 +109,10 @@ export function ReplyReviewList({
         </button>
       </div>
 
-      <ReviewSelectionBar count={selected.length}>
-        <Button variant="primary" onClick={onBulk}>
-          일괄 통과
-        </Button>
-      </ReviewSelectionBar>
-
       <div className="reply-table-wrap">
         <table aria-label="답장 검수 목록">
           <thead>
             <tr>
-              <th className="selection-column">
-                {tab === "needs" && (
-                  <input
-                    type="checkbox"
-                    aria-label="통과 추천 전체 선택"
-                    checked={
-                      !!selectable.length &&
-                      selected.length === selectable.length
-                    }
-                    disabled={!selectable.length}
-                    onChange={(e) =>
-                      onSelect(
-                        e.target.checked ? selectable.map((r) => r.id) : [],
-                      )
-                    }
-                  />
-                )}
-              </th>
               <th>답장 인덱스</th>
               <th>우체부</th>
               <th>제출일</th>
@@ -180,23 +146,6 @@ export function ReplyReviewList({
                   className={`${attention ? "attention" : ""} ${analyzing ? "analyzing" : ""}`}
                   onClick={() => onOpen(r.id)}
                 >
-                  <td onClick={(e) => e.stopPropagation()}>
-                    {tab === "needs" && (
-                      <input
-                        type="checkbox"
-                        aria-label={`${r.id} 선택`}
-                        disabled={!canQuickReply(r)}
-                        checked={selected.includes(r.id)}
-                        onChange={(e) =>
-                          onSelect(
-                            e.target.checked
-                              ? [...selected, r.id]
-                              : selected.filter((id) => id !== r.id),
-                          )
-                        }
-                      />
-                    )}
-                  </td>
                   <td>
                     <button
                       className="reply-code"

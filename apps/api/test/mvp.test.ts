@@ -35,6 +35,7 @@ class PgStore implements Store {
 }
 const bucket: Bucket = {
   upload: async () => {},
+  remove: async () => {},
   read: async () => Buffer.from("synthetic"),
   url: async (path) => "https://test.invalid/" + path,
 };
@@ -59,6 +60,15 @@ async function fixture(pg = false) {
       readFileSync(
         new URL(
           "../../../supabase/migrations/202611180003_fourth_postman.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    await db.exec(
+      readFileSync(
+        new URL(
+          "../../../supabase/migrations/202611300001_discard_retention.sql",
           import.meta.url,
         ),
         "utf8",
@@ -170,6 +180,138 @@ test("MVP high-risk classification permits only postman 라 to claim and submit"
   } finally {
     await f.db?.close();
   }
+});
+test("MVP trash restores before expiry and SQL purges all letter material after 30 days", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake();
+    const id = receipt.letterIds[0];
+    await f.command("classify", {
+      ids: [id],
+      decision: "discard",
+      manualReview: true,
+    });
+    assert.equal(
+      (await f.service.snapshot()).state.letters[0].status,
+      "discarded",
+    );
+    await f.command("restoreDiscarded", { id });
+    assert.equal(
+      (await f.service.snapshot()).state.letters[0].status,
+      "pending",
+    );
+    await f.command("classify", {
+      ids: [id],
+      decision: "discard",
+      manualReview: true,
+    });
+    assert.equal(
+      (
+        await f.db!.query<any>(
+          "select service_expired_discard_candidates() value",
+        )
+      ).rows[0].value.length,
+      0,
+    );
+    await f.service.transaction((u) => {
+      const l = u.get<any>("letters", id)!;
+      l.discardedAt = new Date(Date.now() - 31 * 86400000).toISOString();
+      u.put("letters", l);
+    });
+    // The AI queue is completed before a discarded letter can be purged.
+    await f.db!.query(
+      "update service_runs set data=jsonb_set(data,'{status}','\"completed\"'::jsonb) where document_id in (select id from service_documents where letter_id=$1)",
+      [id],
+    );
+    const candidates = (
+      await f.db!.query<any>(
+        "select service_expired_discard_candidates() value",
+      )
+    ).rows[0].value;
+    assert.deepEqual(
+      candidates.map((item: any) => item.id),
+      [id],
+    );
+    assert.equal(
+      (
+        await f.db!.query<any>(
+          "select service_purge_expired_discard($1) value",
+          [id],
+        )
+      ).rows[0].value,
+      true,
+    );
+    const rows = await f.store.load();
+    assert.equal(
+      rows.letters.some((row) => row.id === id),
+      false,
+    );
+    assert.equal(
+      rows.documents.some((row) => row.data.letterId === id),
+      false,
+    );
+    assert.equal(
+      rows.events.some((row) => row.data.entityId === id),
+      false,
+    );
+    assert.equal(rows.runs.length, 0);
+    assert.equal(rows.folders.length, 0);
+    assert.equal(
+      (
+        await f.db!.query<any>(
+          "select service_purge_expired_discard($1) value",
+          [id],
+        )
+      ).rows[0].value,
+      false,
+    );
+  } finally {
+    await f.db?.close();
+  }
+});
+
+test("MVP worker removes image objects before purging an expired discard", async () => {
+  const store = new MemoryMvpStore();
+  const id = randomUUID(),
+    documentId = randomUUID();
+  store.rows.folders.push({
+    id: randomUUID(),
+    revision: 1,
+    data: { id: randomUUID() },
+  });
+  store.rows.letters.push({
+    id,
+    revision: 1,
+    data: {
+      id,
+      folderId: store.rows.folders[0].id,
+      status: "discarded",
+      decision: "discard",
+      discardedAt: new Date(Date.now() - 31 * 86400000).toISOString(),
+    },
+  });
+  store.rows.documents.push({
+    id: documentId,
+    revision: 1,
+    data: { id: documentId, letterId: id },
+  });
+  store.rows.assets.push({
+    id: randomUUID(),
+    revision: 1,
+    data: { documentId, path: "test/letter-image" },
+  });
+  const removed: string[] = [];
+  const service = new MvpService(store, {
+    ...bucket,
+    remove: async (path) => {
+      removed.push(path);
+    },
+  });
+  const worker = new MvpWorker(config(), service, {} as AiGateway);
+  assert.equal(await worker.tick(), true);
+  assert.deepEqual(removed, ["test/letter-image"]);
+  assert.equal(store.rows.letters.length, 0);
+  assert.equal(store.rows.assets.length, 0);
 });
 test("counselor and external meeting decisions reach the eligible postman, including historical records", async () => {
   for (const scenario of [

@@ -165,6 +165,7 @@
 - [apps/dashboard/src/features/prototype/service.ts](../../apps/dashboard/src/features/prototype/service.ts)
 - [apps/dashboard/src/features/prototype/StorageRecovery.tsx](../../apps/dashboard/src/features/prototype/StorageRecovery.tsx)
 - [apps/dashboard/src/features/prototype/transitions.ts](../../apps/dashboard/src/features/prototype/transitions.ts)
+- [apps/dashboard/src/features/prototype/trash.ts](../../apps/dashboard/src/features/prototype/trash.ts)
 - [apps/dashboard/src/features/prototype/useIntake.ts](../../apps/dashboard/src/features/prototype/useIntake.ts)
 - [apps/dashboard/src/features/reply-review/mailboxes.ts](../../apps/dashboard/src/features/reply-review/mailboxes.ts)
 - [apps/dashboard/src/features/reply-review/README.md](../../apps/dashboard/src/features/reply-review/README.md)

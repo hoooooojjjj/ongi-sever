@@ -1303,6 +1303,14 @@ dialog::backdrop {
   background-color: #f8f7f4;
 }
 
+.intake-folders-table tbody tr.folder-row.folder-row-disabled {
+  cursor: default;
+}
+
+.intake-folders-table tbody tr.folder-row.folder-row-disabled:hover {
+  background-color: inherit;
+}
+
 /* 검수 중 행 하이라이트 (Figma EL-2eaca4e3: 좌측 4px 노란색 바 & 연노랑 배경) */
 .intake-folders-table tbody tr.folder-row.folder-row-highlight {
   background-color: #fffcf0;

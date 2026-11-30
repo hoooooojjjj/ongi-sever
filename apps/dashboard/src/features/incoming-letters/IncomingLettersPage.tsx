@@ -10,11 +10,10 @@ import {
   priority,
   statusLabels,
 } from "../prototype/model";
-import type { Letter, ReviewConfirmation } from "../prototype/model";
+import type { Letter } from "../prototype/model";
 import {
   canQuickLetter,
   quickLetterReasons,
-  reviewStamp,
 } from "../prototype/review-routing";
 import { QuickReviewCards } from "../prototype/QuickReviewCards";
 import { ReviewModeTabs } from "../../shared/ui/ReviewModeTabs";
@@ -86,17 +85,10 @@ export function IncomingLettersPage({
   const [view, setView] = useState(initialView ?? "letters");
   const [progress, setProgress] = useState("");
   const [classification, setClassification] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [bulk, setBulk] = useState<"normal" | "risk">();
   const [reviewMode, setReviewMode] = useState<ReviewMode>("quick");
-  const [bulkReviewed, setBulkReviewed] = useState(false);
-  const [bulkIds, setBulkIds] = useState<string[]>([]);
   const [folderNavigation, setFolderNavigation] = useState<string[]>([]);
   const [showDiscardLog, setShowDiscardLog] = useState(false);
   const [folderTab, setFolderTab] = useState<"needs" | "complete">("needs");
-  const [bulkProofs, setBulkProofs] = useState<
-    Record<string, ReviewConfirmation>
-  >({});
   // A detail deep-link chooses its return queue; live analysis never switches tabs.
   useEffect(() => {
     const opened = state.letters.find((l) => l.id === letterId);
@@ -108,7 +100,6 @@ export function IncomingLettersPage({
     setRegion("");
     setProgress("");
     setClassification("");
-    setSelected([]);
     if (!folderId && mailbox === "all") setView(initialView ?? "letters");
   }, [folderId, mailbox, initialView]);
   const folder = state.folders.find((f) => f.id === folderId);
@@ -166,53 +157,6 @@ export function IncomingLettersPage({
         : l && !filtered.some((x) => x.id === l.id)
           ? matching
           : filtered;
-  const selectables = filtered.filter(
-    (l) => pending(l) && l.processing.aiStatus === "completed",
-  );
-  const activeIds = selected.filter((id) =>
-    selectables.some((l) => l.id === id),
-  );
-  const canBulkNormal =
-    !!activeIds.length &&
-    activeIds.every((id) => {
-      const item = state.letters.find((x) => x.id === id);
-      return !!item && canQuickLetter(item);
-    });
-  const bulkValid =
-    !!bulkIds.length &&
-    bulkIds.every((id) => {
-      const item = state.letters.find((x) => x.id === id);
-      return (
-        !!item &&
-        pending(item) &&
-        item.processing.aiStatus === "completed" &&
-        (bulk !== "normal" ||
-          (canQuickLetter(item) && reviewStamp(item) === bulkProofs[id]?.stamp))
-      );
-    });
-  function openBulk(decision: "normal" | "risk") {
-    setBulkReviewed(false);
-    setBulkIds([...activeIds]);
-    setBulkProofs(
-      Object.fromEntries(
-        activeIds.map((id) => [
-          id,
-          {
-            stamp: reviewStamp(state.letters.find((l) => l.id === id)!),
-            confirmed: false,
-          },
-        ]),
-      ),
-    );
-    setBulk(decision);
-  }
-  function toggle(id: string) {
-    setSelected(
-      selected.includes(id)
-        ? selected.filter((x) => x !== id)
-        : [...selected, id],
-    );
-  }
   if (folderId && !folder)
     return (
       <Empty>
@@ -431,7 +375,7 @@ export function IncomingLettersPage({
               type="button"
               className="kpi-link-btn"
               onClick={() => setShowDiscardLog(true)}
-              aria-label="폐기·미충족 판정 기록 보기"
+              aria-label="휴지통 기록 보기"
             >
               기록 보기
             </button>
@@ -609,43 +553,10 @@ export function IncomingLettersPage({
         />
       ) : showLetters ? (
         <>
-          {activeIds.length > 0 && (
-            <div className="selection-bar">
-              <strong>{activeIds.length}통 선택됨</strong>
-              <Button onClick={() => openBulk("risk")}>회의 안건으로</Button>
-              <Button
-                variant="primary"
-                disabled={!canBulkNormal}
-                onClick={() => openBulk("normal")}
-              >
-                일반 편지로 확정
-              </Button>
-              {!canBulkNormal && (
-                <small>
-                  정밀 검토 항목은 상세에서 직원이 각각 판단해 주세요.
-                </small>
-              )}
-            </div>
-          )}
           <div className="table-wrap">
             <table className="workflow-table">
               <thead>
                 <tr>
-                  <th className="selection-column">
-                    <input
-                      aria-label="분류 가능한 편지 전체 선택"
-                      type="checkbox"
-                      checked={
-                        !!selectables.length &&
-                        activeIds.length === selectables.length
-                      }
-                      onChange={(e) =>
-                        setSelected(
-                          e.target.checked ? selectables.map((l) => l.id) : [],
-                        )
-                      }
-                    />
-                  </th>
                   <th>편지 코드</th>
                   <th>접수일 · 폴더</th>
                   <th>카테고리</th>
@@ -658,16 +569,6 @@ export function IncomingLettersPage({
               <tbody>
                 {filtered.map((l) => (
                   <tr key={l.id}>
-                    <td>
-                      {pending(l) && l.processing.aiStatus === "completed" && (
-                        <input
-                          aria-label={l.id + " 선택"}
-                          type="checkbox"
-                          checked={activeIds.includes(l.id)}
-                          onChange={() => toggle(l.id)}
-                        />
-                      )}
-                    </td>
                     <td>
                       <strong>{shortCode(l.id)}</strong>
                       {!state.inbox.folderIds.includes(l.folderId) && (
@@ -737,13 +638,13 @@ export function IncomingLettersPage({
       )}
       {showDiscardLog && (
         <Modal
-          title="폐기·미충족 판정 기록 (읽기 전용)"
+          title="휴지통 기록 (읽기 전용)"
           onClose={() => setShowDiscardLog(false)}
         >
           <div className="discard-log-wrap">
             <p className="notice">
-              직원 폐기 결정과 AI의 답장 미충족 판정을 함께 보여줍니다. AI
-              판정만으로 폐기가 확정되지는 않습니다.
+              직원이 답장 불필요로 확정한 편지만 보여줍니다. AI 추천만으로
+              휴지통에 들어가지 않습니다.
             </p>
             <div className="table-wrap">
               <table className="workflow-table">
@@ -791,7 +692,7 @@ export function IncomingLettersPage({
                 </tbody>
               </table>
               {!kpi.discard.letters.length && (
-                <Empty>자동 폐기된 편지 기록이 없습니다.</Empty>
+                <Empty>휴지통에 보관된 편지가 없습니다.</Empty>
               )}
             </div>
             <div
@@ -804,71 +705,6 @@ export function IncomingLettersPage({
               <Button onClick={() => setShowDiscardLog(false)}>닫기</Button>
             </div>
           </div>
-        </Modal>
-      )}
-      {bulk && (
-        <Modal
-          title={
-            bulk === "risk"
-              ? "선택한 편지를 회의 안건으로 보낼까요?"
-              : "일반 편지로 확정할까요?"
-          }
-          onClose={() => {
-            if (!task.busy) setBulk(undefined);
-          }}
-        >
-          <p>
-            {bulkIds.length}통을 직원 판단으로 처리합니다. 판독 불가는 상세에서
-            직접 확인해야 합니다.
-          </p>
-          {bulk === "normal" && (
-            <label className="check">
-              <input
-                type="checkbox"
-                aria-label="선택 편지 사본과 근거 직접 확인"
-                checked={bulkReviewed}
-                onChange={(e) => setBulkReviewed(e.target.checked)}
-              />
-              선택한 모든 편지의 사본과 판단 근거를 직접 확인했습니다.
-            </label>
-          )}
-          {!bulkValid && (
-            <p role="alert">
-              선택 항목의 상태나 분석 결과가 바뀌었습니다. 최신 목록을 다시
-              확인해 주세요.
-            </p>
-          )}
-          <TaskFeedback {...task} />
-          <Button
-            variant="primary"
-            disabled={
-              task.busy || !bulkValid || (bulk === "normal" && !bulkReviewed)
-            }
-            onClick={async () => {
-              if (
-                await task.run(() =>
-                  data.classify({
-                    ids: bulkIds,
-                    decision: bulk,
-                    quickReview:
-                      bulk === "normal"
-                        ? Object.fromEntries(
-                            bulkIds.map((id) => [
-                              id,
-                              { ...bulkProofs[id], confirmed: bulkReviewed },
-                            ]),
-                          )
-                        : undefined,
-                  }),
-                )
-              ) {
-                setBulk(undefined);
-                setSelected([]);
-              }
-            }}
-          >
-            일괄 분류 확정
-          </Button>
         </Modal>
       )}
     </>

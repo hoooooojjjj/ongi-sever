@@ -3,6 +3,7 @@ import type { Folder, Letter } from "../prototype/model";
 import { isLetterUrgent } from "./folders";
 import { dateLabel } from "../../shared/ui/Primitives";
 import rightIcon from "../../assets/icons/figma-w02-right.svg";
+import { usePrototype, useTask } from "../prototype/PrototypeContext";
 
 export type IntakeLetterList = "needs" | "complete" | "discarded";
 
@@ -21,6 +22,8 @@ export function IntakeLetterOverview({
   onOpen: (letter: Letter) => void;
   initialList?: IntakeLetterList;
 }) {
+  const { data } = usePrototype();
+  const task = useTask();
   const [list, setList] = useState<IntakeLetterList>(initialList);
   const needs = letters
     .filter((letter) => letter.status === "pending" || letter.status === "held")
@@ -50,6 +53,7 @@ export function IntakeLetterOverview({
 
   return (
     <section className="intake-letter-overview" aria-label={label}>
+      {task.error && <p role="alert">{task.error}</p>}
       <div className="intake-letter-overview-heading">
         <h2>
           {label} {visible.length}통이 있어요.
@@ -134,6 +138,7 @@ export function IntakeLetterOverview({
                   aria-label={`${letter.id} 편지 상세 보기`}
                   onClick={() => onOpen(letter)}
                   onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
                       onOpen(letter);
@@ -181,7 +186,23 @@ export function IntakeLetterOverview({
                     )}
                   </td>
                   <td>
-                    <img src={rightIcon} alt="" />
+                    {list === "discarded" &&
+                    letter.discardedAt &&
+                    Date.now() <
+                      Date.parse(letter.discardedAt) + 30 * 86400000 ? (
+                      <button
+                        type="button"
+                        disabled={task.busy}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void task.run(() => data.restoreDiscarded(letter.id));
+                        }}
+                      >
+                        복원
+                      </button>
+                    ) : (
+                      <img src={rightIcon} alt="" />
+                    )}
                   </td>
                 </tr>
               );

@@ -263,6 +263,7 @@ export function createApiPrototypeService(): PrototypeDataService {
     },
     updateHeld: (input) => command("updateHeld", input),
     resumeReview: (id) => command("resumeReview", { id }),
+    restoreDiscarded: (id) => command("restoreDiscarded", { id }),
     requestDetailedReview: (input) => command("requestDetailedReview", input),
     listAvailableLetters: async (account) => {
       await refresh();

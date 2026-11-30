@@ -5,10 +5,7 @@ import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import {
-  guidelineItems as mockGuidelineItems,
-  revisionOptions,
-} from "../prototype/fixtures";
+import { guidelineItems as mockGuidelineItems } from "../prototype/fixtures";
 import { analysisLabels, statusLabels } from "../prototype/model";
 import type { Letter, Reply, ReviewConfirmation } from "../prototype/model";
 import {
@@ -19,10 +16,7 @@ import {
 import { QuickReviewCards } from "../prototype/QuickReviewCards";
 import { ReviewModeTabs } from "../../shared/ui/ReviewModeTabs";
 import type { ReviewMode } from "../../shared/ui/ReviewModeTabs";
-import {
-  requiresRevisionMessage,
-  revisionRequestError,
-} from "../prototype/revision-feedback";
+import { revisionRequestError } from "../prototype/revision-feedback";
 import {
   Badge,
   Button,
@@ -179,10 +173,7 @@ export function ReplyReviewPage({
           <TaskFeedback {...task} />
           <ReplyReviewList
             replies={replies}
-            selected={ids}
-            onSelect={setSelected}
             onOpen={(id) => navigate(replyMailboxPath(mailbox, id))}
-            onBulk={openBulk}
             sort={sort}
             onSort={setSort}
             initialTab={initialTab}
@@ -499,7 +490,6 @@ export function LegacyReplyDetail({
     "",
   );
   const [modal, setModal] = useState(false);
-  const [issues, setIssues] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [evaluation, setEvaluation] = useState<(boolean | undefined)[]>(
     Array(4).fill(undefined),
@@ -522,7 +512,7 @@ export function LegacyReplyDetail({
           ids: [r.id],
           decision,
           memo,
-          issues,
+          issues: [],
           message,
           evaluation: manualMode ? (evaluation as boolean[]) : [],
           manualReview,
@@ -765,44 +755,16 @@ export function LegacyReplyDetail({
         >
           {decision === "revision" ? (
             <>
-              <p>
-                간단한 수정 항목만 선택하세요. 어조·내용 문제는 반려로
-                처리합니다.
-              </p>
-              {revisionOptions.map((i) => (
-                <label className="check" key={i}>
-                  <input
-                    type="checkbox"
-                    checked={issues.includes(i)}
-                    onChange={(e) =>
-                      setIssues(
-                        e.target.checked
-                          ? [...issues, i]
-                          : issues.filter((x) => x !== i),
-                      )
-                    }
-                  />
-                  {i}
-                </label>
-              ))}
-              <Field label="추가 메시지 (선택)">
+              <Field label="수정 요청 내용 (필수)">
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  required={requiresRevisionMessage(issues)}
-                  aria-describedby={
-                    requiresRevisionMessage(issues)
-                      ? "revision-message-help"
-                      : undefined
-                  }
+                  required
+                  maxLength={4000}
+                  placeholder="우체부가 고쳐야 할 내용을 구체적으로 입력해 주세요."
                 />
               </Field>
-              {requiresRevisionMessage(issues) && (
-                <p id="revision-message-help" className="muted">
-                  ‘기타’를 선택한 경우 구체적인 수정 내용을 추가 메시지에 반드시
-                  입력해 주세요. 공백만 입력할 수 없습니다.
-                </p>
-              )}
+              <p className="muted">입력한 내용은 같은 우체부에게 전달됩니다.</p>
             </>
           ) : (
             <p>
@@ -820,8 +782,7 @@ export function LegacyReplyDetail({
               variant={decision === "reject" ? "danger" : "primary"}
               disabled={
                 task.busy ||
-                (decision === "revision" &&
-                  !!revisionRequestError(issues, message))
+                (decision === "revision" && !!revisionRequestError([], message))
               }
               onClick={() => {
                 void review();

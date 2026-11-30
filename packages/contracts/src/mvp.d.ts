@@ -87,6 +87,7 @@ export interface Letter {
   category: Category;
   status: LetterStatus;
   decision?: "normal" | "risk" | "discard";
+  discardedAt?: string;
   memo: string;
   riskSignal: string;
   holdReason?: string;

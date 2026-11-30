@@ -5,11 +5,8 @@ import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { latestMvp } from "../prototype/api-service";
 import { apiMode } from "../prototype/api-mode";
 import { mvpGuidelineItems } from "../prototype/mvp-guidelines";
-import { guidelineItems, revisionOptions } from "../prototype/fixtures";
-import {
-  revisionRequestError,
-  requiresRevisionMessage,
-} from "../prototype/revision-feedback";
+import { guidelineItems } from "../prototype/fixtures";
+import { revisionRequestError } from "../prototype/revision-feedback";
 import { selectReplies } from "./mailboxes";
 import { Button, Field, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { DocumentViewer } from "../../shared/ui/DocumentViewer";
@@ -58,7 +55,6 @@ export function ReplyReviewDetail({
   const [modal, setModal] = useState(false);
   const [memo, setMemo] = useState(r.memo);
   const [message, setMessage] = useState("");
-  const [issues, setIssues] = useState<string[]>([]);
   const [processed, setProcessed] = useState<ReviewResult>();
   const [evaluation, setEvaluation] = useState<(boolean | undefined)[]>(
     Array(4).fill(undefined),
@@ -164,7 +160,7 @@ export function ReplyReviewDetail({
   });
   const checks = apiMode() ? mvpGuidelineItems : guidelineItems.slice(0, 4);
   const ready = !manual || evaluation.every((v) => v !== undefined);
-  const revisionError = revisionRequestError(issues, message);
+  const revisionError = revisionRequestError([], message);
   async function save() {
     if (
       !decision ||
@@ -179,7 +175,7 @@ export function ReplyReviewDetail({
         decision,
         memo,
         message,
-        issues: decision === "revision" ? issues : [],
+        issues: [],
         evaluation: manual ? (evaluation as boolean[]) : [],
         manualReview: manual,
         versions: { [r.id]: r.version },
@@ -544,44 +540,20 @@ export function ReplyReviewDetail({
           <div className="reply-decision-modal">
             {decision === "revision" ? (
               <>
-                <fieldset className="reply-revision-options">
-                  <legend>우체부에게 전달할 요청 사항</legend>
-                  <p>간단히 고쳐 다시 보낼 수 있는 항목을 선택해 주세요.</p>
-                  {revisionOptions.map((option) => (
-                    <label
-                      className={issues.includes(option) ? "selected" : ""}
-                      key={option}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={issues.includes(option)}
-                        disabled={task.busy}
-                        onChange={(event) =>
-                          setIssues((current) =>
-                            event.target.checked
-                              ? [...current, option]
-                              : current.filter((item) => item !== option),
-                          )
-                        }
-                      />
-                      <span>{option}</span>
-                    </label>
-                  ))}
-                </fieldset>
-                <Field label="추가 메시지 (선택)">
+                <Field label="수정 요청 내용 (필수)">
                   <textarea
                     value={message}
                     maxLength={4000}
                     disabled={task.busy}
-                    required={requiresRevisionMessage(issues)}
+                    required
                     aria-describedby="reply-revision-help"
-                    placeholder="우체부에게 전할 내용을 입력해 주세요."
+                    placeholder="우체부가 고쳐야 할 내용을 구체적으로 입력해 주세요."
                     onChange={(e) => setMessage(e.target.value)}
                   />
                 </Field>
                 <p id="reply-revision-help" className="reply-modal-help">
                   {revisionError ||
-                    "선택한 항목은 같은 우체부에게 전달됩니다. 어조·내용 문제는 반려로 검토해 주세요."}
+                    "입력한 내용은 같은 우체부에게 전달됩니다. 반려는 다른 우체부에게 다시 공개하는 별도 처리입니다."}
                 </p>
               </>
             ) : decision === "reject" ? (
