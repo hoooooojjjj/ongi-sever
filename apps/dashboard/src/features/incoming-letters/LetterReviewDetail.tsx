@@ -104,13 +104,14 @@ export function LetterReviewDetail({
   useEffect(() => {
     if (!memoEdited) setMemo(l.memo);
   }, [l.memo, memoEdited]);
-  // The AI recommendation is only a starting selection; staff must still confirm it.
+  // Pending letters start from the AI recommendation; completed letters show the staff decision.
   const [decision, setDecision] = useState<Decision | "">(
-    l.analysis.kind === "risk"
-      ? "risk"
-      : l.analysis.kind === "normal"
-        ? "normal"
-        : "",
+    l.decision ??
+      (l.analysis.kind === "risk"
+        ? "risk"
+        : l.analysis.kind === "normal"
+          ? "normal"
+          : ""),
   );
   const [confirm, setConfirm] = useState<"hold">();
   const [holdReason, setHoldReason] = useState(l.holdReason ?? "");
@@ -301,12 +302,15 @@ export function LetterReviewDetail({
                             ? "일반 편지"
                             : "AI 판단 유보 · 직원 확인 필요"}
                 </strong>
-                {confidence != null &&
-                  confidence < 100 &&
-                  l.processing.aiStatus === "completed" && (
+                {l.processing.aiStatus === "completed" &&
+                  (risk || normalAnalysis) && (
                     <div className="review-confidence">
                       고위험 가능성 {risk ? "높음" : "낮음"} · 신뢰도{" "}
-                      <strong>{confidence}%</strong>
+                      <strong>
+                        {confidence != null && confidence < 100
+                          ? `${confidence}%`
+                          : "미제공"}
+                      </strong>
                     </div>
                   )}
               </div>

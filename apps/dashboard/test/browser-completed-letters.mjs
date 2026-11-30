@@ -116,13 +116,78 @@ try {
   );
   assert.equal(resumed.status, "pending");
   assert.ok(resumed.history.some((item) => item.action === "직원 분류: hold"));
+
+  const decisions = await browser.evaluate(`(()=>{
+    const key='ongi.prototype.v1';
+    const state=JSON.parse(localStorage.getItem(key));
+    const source=state.letters.find(letter=>letter.decision==='normal');
+    const risk={...structuredClone(source),id:'L-COMPLETED-RISK-ROUTE',decision:'risk',status:'meeting',analysis:{...source.analysis,kind:'normal',confidence:76}};
+    const normal={...structuredClone(source),id:'L-COMPLETED-NORMAL-ROUTE',decision:'normal',status:'available',analysis:{...source.analysis,kind:'risk'}};
+    risk.history.push({at:new Date().toISOString(),actor:'시연 직원',action:'직원 분류: risk',note:''});
+    normal.history.push({at:new Date().toISOString(),actor:'시연 직원',action:'직원 분류: normal',note:''});
+    state.letters.push(risk,normal);
+    localStorage.setItem(key,JSON.stringify(state));
+    location.reload();
+    return {riskId:risk.id,normalId:normal.id};
+  })()`);
+  await browser.waitFor("document.body.innerText.length > 0");
+  await browser.call("Page.navigate", {
+    url: `http://127.0.0.1:5173/dashboard/#/staff/letters/records/letters/${decisions.riskId}`,
+  });
+  await browser.waitFor("!!document.querySelector('.review-form')");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('input[name=decision][value=risk]')?.checked",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate("document.querySelector('.review-form')?.disabled"),
+    true,
+  );
+  assert.match(
+    await browser.evaluate(
+      "document.querySelector('.review-confidence')?.textContent",
+    ),
+    /고위험 가능성 낮음 · 신뢰도 76%/,
+  );
+  await browser.call("Page.navigate", {
+    url: `http://127.0.0.1:5173/dashboard/#/staff/letters/records/letters/${decisions.normalId}`,
+  });
+  await browser.waitFor("!!document.querySelector('.review-form')");
+  assert.equal(
+    await browser.evaluate(
+      "document.querySelector('input[name=decision][value=normal]')?.checked",
+    ),
+    true,
+  );
+  assert.equal(
+    await browser.evaluate("document.querySelector('.review-form')?.disabled"),
+    true,
+  );
+  assert.match(
+    await browser.evaluate(
+      "document.querySelector('.review-confidence')?.textContent",
+    ),
+    /고위험 가능성 높음 · 신뢰도 미제공/,
+  );
+  await browser.call("Page.navigate", {
+    url: "http://127.0.0.1:5173/dashboard/#/staff/letters/records",
+  });
+  await browser.waitFor("!!document.querySelector('.completed-letter-table')");
+  await browser.evaluate(`Array.from(document.querySelectorAll('.completed-letter-table tbody tr'))
+    .find(row=>row.querySelector('.completed-letter-destination')?.textContent.includes('회의 안건으로 이동')).click()`);
+  await browser.waitFor("location.hash.includes('/staff/meetings/items/')");
+  assert.ok(
+    await browser.evaluate("!!document.querySelector('.meeting-item-detail')"),
+  );
   assert.deepEqual(browser.errors, []);
   assert.deepEqual(
     browser.requests.filter((url) => /\/v1\//.test(url)),
     [],
   );
   console.log(
-    "W-02-1 completed letters PASS: sorting, held reason, region, detail, resume, mobile",
+    "W-02-1 completed letters PASS: sorting, held reason, region, detail, resume, decisions, meeting route, mobile",
   );
 } finally {
   browser.close();

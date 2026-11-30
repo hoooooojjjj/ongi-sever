@@ -231,7 +231,11 @@ export function IncomingLettersPage({
     );
   if (initialList === "complete" && !folderId)
     return (
-      <CompletedLettersPage letters={state.letters} folders={state.folders} />
+      <CompletedLettersPage
+        letters={state.letters}
+        folders={state.folders}
+        meetings={state.meetings}
+      />
     );
   if (initialList === "discarded" && !folderId)
     return <TrashLettersPage letters={state.letters} folders={state.folders} />;

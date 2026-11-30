@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { Folder, Letter } from "../prototype/model";
+import type { Folder, Letter, Meeting } from "../prototype/model";
 import { meetingIndex } from "../meetings/meetingIndex";
+import { selectCompletedMeetingRecords } from "../meetings/agenda";
 import { navigate } from "../../app/router";
 import { mailboxPath } from "./mailboxes";
 import backIcon from "../../assets/icons/figma-w021-back.svg";
@@ -40,14 +41,21 @@ function confirmationTime(letter: Letter) {
 export function CompletedLettersPage({
   letters,
   folders,
+  meetings,
 }: {
   letters: Letter[];
   folders: Folder[];
+  meetings: Meeting[];
 }) {
   const [region, setRegion] = useState("");
   const regions = Array.from(
     new Set(folders.map((folder) => folder.region)),
   ).filter(Boolean);
+  const completedMeetingIds = new Set(
+    selectCompletedMeetingRecords(meetings, letters).map(
+      (record) => record.letter.id,
+    ),
+  );
   const visible = letters
     .filter(
       (letter) =>
@@ -112,14 +120,28 @@ export function CompletedLettersPage({
                 : letter.decision === "risk"
                   ? "고위험군"
                   : "일반 편지";
+              const meetingPending =
+                letter.decision === "risk" && letter.status === "meeting";
+              const meetingCompleted =
+                letter.decision === "risk" &&
+                completedMeetingIds.has(letter.id) &&
+                !meetingPending;
               const destination = held
                 ? `분류 대기 · 사유: ${letter.holdReason?.trim() || "기록 없음"}`
-                : letter.decision === "risk"
+                : meetingPending
                   ? "회의 안건으로 이동"
-                  : "우체부 앱에 등록";
+                  : meetingCompleted
+                    ? "회의 결정 완료"
+                    : letter.decision === "risk"
+                      ? "회의 기록 확인 필요"
+                      : "우체부 앱에 등록";
               const open = () =>
                 navigate(
-                  `staff/letters/records/letters/${encodeURIComponent(letter.id)}`,
+                  meetingPending
+                    ? `staff/meetings/items/${encodeURIComponent(letter.id)}`
+                    : meetingCompleted
+                      ? `staff/meetings/completed/${encodeURIComponent(letter.id)}`
+                      : `staff/letters/records/letters/${encodeURIComponent(letter.id)}`,
                 );
               return (
                 <tr
