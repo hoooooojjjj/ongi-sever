@@ -147,6 +147,16 @@ try {
   );
   assert.match(
     await browser.evaluate(
+      "document.querySelector('.review-final-decision')?.textContent",
+    ),
+    /직원 최종 분류\s*고위험군 회의 필요/,
+  );
+  assert.equal(
+    await browser.evaluate("!!document.querySelector('.review-actions')"),
+    false,
+  );
+  assert.match(
+    await browser.evaluate(
       "document.querySelector('.review-confidence')?.textContent",
     ),
     /고위험 가능성 낮음 · 신뢰도 76%/,
@@ -164,6 +174,22 @@ try {
   assert.equal(
     await browser.evaluate("document.querySelector('.review-form')?.disabled"),
     true,
+  );
+  assert.match(
+    await browser.evaluate(
+      "document.querySelector('.review-final-decision')?.textContent",
+    ),
+    /직원 최종 분류\s*일반 편지/,
+  );
+  assert.equal(
+    await browser.evaluate("!!document.querySelector('.review-actions')"),
+    false,
+  );
+  assert.equal(
+    await browser.evaluate(
+      "getComputedStyle(document.querySelector('input[name=decision][value=normal]').closest('label')).borderTopColor",
+    ),
+    "rgb(25, 158, 86)",
   );
   assert.match(
     await browser.evaluate(

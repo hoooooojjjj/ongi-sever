@@ -87,6 +87,13 @@ export function LetterReviewDetail({
   const normalAnalysis =
     l.analysis.kind === "normal" && l.processing.aiStatus === "completed";
   const editable = l.status === "pending" && !l.decision;
+  const finalized = !editable && !!l.decision;
+  const finalDecisionLabel =
+    l.decision === "risk"
+      ? "고위험군 회의 필요"
+      : l.decision === "normal"
+        ? "일반 편지"
+        : "폐기 · 답장 불필요";
   const [labels, setLabels] = useState(l.keywords ?? []);
   const [labelsEdited, setLabelsEdited] = useState(false);
   useEffect(() => {
@@ -195,7 +202,7 @@ export function LetterReviewDetail({
       (signal === "모르겠음" && decision === "normal"));
   return (
     <div
-      className={`review-detail ${unreadable ? "review-detail-unreadable" : risk ? "review-detail-risk" : l.analysis.kind === "normal" ? "review-detail-normal" : ""}`}
+      className={`review-detail ${finalized ? "review-detail-finalized" : ""} ${unreadable ? "review-detail-unreadable" : risk ? "review-detail-risk" : l.analysis.kind === "normal" ? "review-detail-normal" : ""}`}
     >
       <nav className="review-crumb">
         <button className="review-back" onClick={onBack}>
@@ -268,6 +275,16 @@ export function LetterReviewDetail({
           />
         </section>
         <section className="review-panel">
+          {finalized && (
+            <div className={`review-final-decision ${l.decision}`}>
+              <span>직원 최종 분류</span>
+              <strong>{finalDecisionLabel}</strong>
+              <small>
+                직원이 확정한 결과입니다. 아래 AI 분석은 당시의 참고용
+                추천입니다.
+              </small>
+            </div>
+          )}
           <header>
             <h2>{unreadable ? "직원 판독 필요" : "AI 사전 분석"}</h2>
             <span className={`review-chip ${unreadable ? "unreadable" : ""}`}>
@@ -396,7 +413,12 @@ export function LetterReviewDetail({
             <div className="review-category-heading">
               <p className="review-label">
                 카테고리 (
-                {unreadable ? "직접 선택 · 복수" : "AI 추천 · 수정 가능"})
+                {finalized
+                  ? "확정 당시 저장값"
+                  : unreadable
+                    ? "직접 선택 · 복수"
+                    : "AI 추천 · 수정 가능"}
+                )
               </p>
               {unreadable && (
                 <button type="button" onClick={() => setEditing(!editing)}>
@@ -524,7 +546,9 @@ export function LetterReviewDetail({
               </>
             )}
             <div className="review-classification">
-              <p className="review-label">분류 선택</p>
+              <p className="review-label">
+                {finalized ? "직원 확정 분류" : "분류 선택"}
+              </p>
               <div className="review-decisions">
                 {(
                   [
@@ -575,19 +599,21 @@ export function LetterReviewDetail({
                   }}
                 />
               )}
-              <div className="review-actions">
-                <Button onClick={() => setConfirm("hold")}>보류</Button>
-                <Button
-                  variant="primary"
-                  disabled={!decision || !!invalid}
-                  onClick={() => decision && void save(decision)}
-                >
-                  분류 확정
-                </Button>
-              </div>
+              {editable && (
+                <div className="review-actions">
+                  <Button onClick={() => setConfirm("hold")}>보류</Button>
+                  <Button
+                    variant="primary"
+                    disabled={!decision || !!invalid}
+                    onClick={() => decision && void save(decision)}
+                  >
+                    분류 확정
+                  </Button>
+                </div>
+              )}
             </div>
           </fieldset>
-          {!editable && (
+          {!editable && !finalized && (
             <p className="review-muted">
               {statusLabels[l.status]} · 처리 완료된 편지입니다.
             </p>
