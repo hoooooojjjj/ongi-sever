@@ -1,17 +1,15 @@
+import { useCaptureLimits } from "../../shared/camera/useCaptureLimits";
 import { apiMode } from "../prototype/api-mode";
 import { useEffect, useRef, useState } from "react";
 import type { BatchReceipt, LetterDraft, Page } from "../prototype/model";
 import { createLetterDraft } from "../prototype/model";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { useStoredState } from "../../shared/useStoredState";
+import { useEncryptedDraft } from "../../shared/storage/useEncryptedDraft";
+import type { EncryptedStore } from "../../shared/storage/encryptedStore";
 import { Button, Modal, TaskFeedback } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
 import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
-import {
-  clearEncryptedDraft,
-  loadEncryptedDraft,
-  saveEncryptedDraft,
-} from "./draftStorage";
+import { volunteerDraftStore } from "./draftStorage";
 import { currentKstDateTimeLocal } from "./format";
 import { VolunteerReadyView } from "./VolunteerReadyView";
 import { VolunteerReviewList } from "./VolunteerReviewList";
@@ -127,18 +125,20 @@ function CheckIcon() {
 export function VolunteerPage({ name }: { name: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
+  const captureLimits = useCaptureLimits(apiMode());
   const initialRegion = readRememberedRegion();
-  const [storedDraft, save, error] = useStoredState<Draft>(
-    "ongi.prototype.volunteer-draft",
-    {
-      region: initialRegion,
-      mailbox: readRememberedMailbox(initialRegion),
-      collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
-      letters: [],
-      pages: [],
-    },
-    !apiMode(),
-  );
+  const [storedDraft, save, error, draftReady, draftBlocked] =
+    useEncryptedDraft<Draft>(
+      volunteerDraftStore as EncryptedStore<Draft>,
+      "ongi.prototype.volunteer-draft",
+      {
+        region: initialRegion,
+        mailbox: readRememberedMailbox(initialRegion),
+        collectedAt: currentKstDateTimeLocal(apiMode() ? undefined : state.now),
+        letters: [],
+        pages: [],
+      },
+    );
 
   // If no region has been explicitly remembered yet and there are no unsent letters,
   // ignore any legacy default region left in old draft storage so V-01 starts unselected.
@@ -169,7 +169,6 @@ export function VolunteerPage({ name }: { name: string }) {
   const [editor, setEditor] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [sendFailed, setSendFailed] = useState(false);
-  const hydratedRef = useRef(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const mailboxDropdownRef = useRef<HTMLDivElement>(null);
   const mailboxSearchInputRef = useRef<HTMLInputElement>(null);
@@ -258,43 +257,6 @@ export function VolunteerPage({ name }: { name: string }) {
     setMailboxOpen(false);
   }
 
-  // Restore encrypted unsent draft from IndexedDB on mount if present
-  useEffect(() => {
-    let active = true;
-    void loadEncryptedDraft().then((restored) => {
-      hydratedRef.current = true;
-      if (!active || !restored || draft.receipt || draft.letters.length > 0) {
-        return;
-      }
-      save({
-        ...draft,
-        region: restored.region || draft.region,
-        mailbox: restored.mailbox || draft.mailbox || "",
-        collectedAt: restored.collectedAt || draft.collectedAt,
-        letters: restored.letters,
-      });
-    });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Persist unsent letters in encrypted IndexedDB whenever letters change
-  useEffect(() => {
-    if (!hydratedRef.current) return;
-    if (draft.letters.length > 0) {
-      void saveEncryptedDraft({
-        region: draft.region,
-        mailbox: draft.mailbox,
-        collectedAt: draft.collectedAt,
-        letters: draft.letters,
-      });
-    } else {
-      void clearEncryptedDraft();
-    }
-  }, [draft.collectedAt, draft.letters, draft.mailbox, draft.region]);
-
   function saveLetter(
     pagesToSave: Page[] = draft.pages,
     options: { goToReview?: boolean } = {},
@@ -337,7 +299,6 @@ export function VolunteerPage({ name }: { name: string }) {
     }, "묶음 전송을 완료했습니다.");
 
     if (ok && receipt) {
-      await clearEncryptedDraft();
       save({
         ...draft,
         collectedAt: uploadedKst,
@@ -363,6 +324,16 @@ export function VolunteerPage({ name }: { name: string }) {
     setScreen("region");
   }
 
+  if (draftBlocked)
+    return (
+      <main className="mobile-frame">
+        <h1>임시 보관 자료를 확인해 주세요</h1>
+        <p role="alert">{error}</p>
+        <Button onClick={() => window.location.reload()}>다시 불러오기</Button>
+      </main>
+    );
+  if (!draftReady) return <p role="status">암호화 초안을 확인하고 있어요…</p>;
+
   // V-06: Sending screen
   if (screen === "sending") {
     return <VolunteerSendingView letterCount={draft.letters.length} />;
@@ -380,12 +351,19 @@ export function VolunteerPage({ name }: { name: string }) {
     const complete = draft.receipt;
     const latest = complete?.folder;
     return (
-      <VolunteerCompleteView
-        region={latest?.region ?? displayLocation}
-        collectedAt={latest?.collectedAt ?? draft.collectedAt}
-        letterCount={complete?.letterIds.length ?? 0}
-        onResetToHome={resetToHome}
-      />
+      <>
+        {error && (
+          <p className="notice error camera-storage-warning" role="alert">
+            {error}
+          </p>
+        )}
+        <VolunteerCompleteView
+          region={latest?.region ?? displayLocation}
+          collectedAt={latest?.collectedAt ?? draft.collectedAt}
+          letterCount={complete?.letterIds.length ?? 0}
+          onResetToHome={resetToHome}
+        />
+      </>
     );
   }
 
@@ -393,6 +371,11 @@ export function VolunteerPage({ name }: { name: string }) {
 
   return (
     <>
+      {error && (
+        <p className="notice error camera-storage-warning" role="alert">
+          {error}
+        </p>
+      )}
       {screen === "ready" ? (
         /* V-01-3: Capture entry & temporary saved letters (0명 / N명) */
         <VolunteerReadyView
@@ -621,7 +604,9 @@ export function VolunteerPage({ name }: { name: string }) {
         }
         continuousBatch={false}
         guideTooltip="사각 프레임에 편지가 들어오게 찍어 주세요"
-        maxCaptureDimension={apiMode() ? 1600 : 1200}
+        maxCaptureDimension={2048}
+        maxPhotos={captureLimits.maxPages}
+        maxFileBytes={captureLimits.maxFileBytes}
         onSave={(photos) => {
           setCameraOpen(false);
           saveLetter(photos, { goToReview: true });

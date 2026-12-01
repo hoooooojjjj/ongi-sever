@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 import { apiUrl } from "../../shared/api/url";
 import type { MvpEnvelope } from "@ongi/contracts";
 import type { PrototypeDataService } from "./service";
@@ -103,7 +104,7 @@ export function createApiPrototypeService(): PrototypeDataService {
     name: string,
     args: unknown,
     actor = "staff",
-    requestId: string = crypto.randomUUID(),
+    requestId: string = createId(),
   ) {
     try {
       const value = await mvpFetch("/commands/" + name, {

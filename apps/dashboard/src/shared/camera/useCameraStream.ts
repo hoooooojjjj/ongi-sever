@@ -7,166 +7,146 @@ export interface CameraStreamState {
   errorMessage?: string;
   retry: () => void;
 }
-
-function classifyCameraError(err: unknown): {
+export function classifyCameraError(err: unknown): {
   kind: CameraErrorKind;
   message: string;
 } {
-  if (typeof window !== "undefined" && !window.isSecureContext) {
+  if (typeof window !== "undefined" && !window.isSecureContext)
     return {
       kind: "insecure-context",
       message:
-        "카메라는 HTTPS 또는 localhost 환경에서만 사용할 수 있습니다. 아래 버튼으로 파일을 직접 선택해 등록해 주세요.",
+        "카메라는 HTTPS 또는 localhost에서 사용할 수 있어요. 파일로 등록하기를 이용해 주세요.",
     };
-  }
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+  if (["NotAllowedError", "PermissionDeniedError"].includes(name))
     return {
       kind: "permission-denied",
       message:
-        "카메라 접근 권한이 차단되어 있습니다. 브라우저 설정에서 카메라 권한을 허용하거나 파일로 등록해 주세요.",
+        "카메라 권한이 차단됐어요. 브라우저에서 권한을 허용하거나 파일로 등록해 주세요.",
     };
-  }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+  if (["NotFoundError", "DevicesNotFoundError"].includes(name))
     return {
       kind: "not-found",
-      message:
-        "사용 가능한 카메라를 찾지 못했습니다. 파일로 등록하기를 이용해 주세요.",
+      message: "사용 가능한 카메라가 없어요. 파일로 등록하기를 이용해 주세요.",
     };
-  }
   return {
     kind: "unknown",
-    message:
-      "카메라를 시작하지 못했습니다. 다시 시도하거나 파일로 등록해 주세요.",
+    message: "카메라 재생이 중단됐어요. 다시 시도하거나 파일로 등록해 주세요.",
   };
 }
-
-/**
- * Manages rear-facing getUserMedia stream lifecycle, safe continuous autofocus,
- * and guaranteed hardware track cleanup on close/unmount.
- */
 export function useCameraStream(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   active: boolean,
 ): CameraStreamState {
-  const [status, setStatus] = useState<"initializing" | "ready" | "error">(
-    "initializing",
-  );
+  const [status, setStatus] =
+    useState<CameraStreamState["status"]>("initializing");
   const [errorKind, setErrorKind] = useState<CameraErrorKind>();
   const [errorMessage, setErrorMessage] = useState<string>();
   const [attempt, setAttempt] = useState(0);
+  const [visible, setVisible] = useState(
+    () => typeof document === "undefined" || !document.hidden,
+  );
   const streamRef = useRef<MediaStream | null>(null);
-
-  const stopStream = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  }, [videoRef]);
-
-  const retry = useCallback(() => {
-    setAttempt((n) => n + 1);
-  }, []);
-
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
   useEffect(() => {
-    if (!active) {
-      stopStream();
+    const onVisibility = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  useEffect(() => {
+    if (!active || !visible) {
+      setStatus("initializing");
       return;
     }
-
     let cancelled = false;
+    let acquired: MediaStream | undefined;
+    let muteTimer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      acquired?.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === acquired) {
+        streamRef.current = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
+      }
+    };
+    const fail = (err: unknown) => {
+      clearTimeout(muteTimer);
+      stop();
+      if (cancelled) return;
+      const info = classifyCameraError(err);
+      setStatus("error");
+      setErrorKind(info.kind);
+      setErrorMessage(info.message);
+    };
     setStatus("initializing");
     setErrorKind(undefined);
     setErrorMessage(undefined);
-
-    async function start() {
-      if (
-        typeof navigator === "undefined" ||
-        !navigator.mediaDevices?.getUserMedia
-      ) {
-        const info = classifyCameraError(new Error("Unsupported"));
-        if (!cancelled) {
-          setStatus("error");
-          setErrorKind(
-            typeof window !== "undefined" && !window.isSecureContext
-              ? "insecure-context"
-              : "unsupported",
-          );
-          setErrorMessage(
-            typeof window !== "undefined" && !window.isSecureContext
-              ? info.message
-              : "이 브라우저는 내장 카메라 촬영을 지원하지 않습니다. 파일로 등록하기를 이용해 주세요.",
-          );
-        }
+    void (async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        const insecure = !window.isSecureContext;
+        setStatus("error");
+        setErrorKind(insecure ? "insecure-context" : "unsupported");
+        setErrorMessage(
+          insecure
+            ? classifyCameraError(null).message
+            : "이 브라우저는 카메라를 지원하지 않아요. 파일로 등록해 주세요.",
+        );
         return;
       }
-
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        acquired = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: "environment" },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
+            width: { ideal: 2560 },
+            height: { ideal: 1920 },
           },
           audio: false,
         });
-
         if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
+          stop();
           return;
         }
-
-        streamRef.current = stream;
+        streamRef.current = acquired;
         const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          await video.play().catch(() => {
-            /* Some browsers resolve play automatically via autoPlay + playsInline */
-          });
+        if (!video) throw new Error("VIDEO_UNAVAILABLE");
+        video.srcObject = acquired;
+        await video.play();
+        if (cancelled) {
+          stop();
+          return;
         }
-
-        // Apply continuous autofocus after stream acquisition for iOS Safari compatibility
-        const [videoTrack] = stream.getVideoTracks();
-        if (videoTrack && typeof videoTrack.getCapabilities === "function") {
-          const capabilities = videoTrack.getCapabilities() as {
-            focusMode?: string[];
-          };
-          if (capabilities.focusMode?.includes("continuous")) {
-            await videoTrack
+        const [track] = acquired.getVideoTracks();
+        track?.addEventListener("ended", () => fail(new Error("TRACK_ENDED")));
+        track?.addEventListener("mute", () => {
+          muteTimer = setTimeout(() => fail(new Error("TRACK_MUTED")), 3000);
+        });
+        track?.addEventListener("unmute", () => clearTimeout(muteTimer));
+        // Camera playback is sufficient for the shutter. Some mobile focus promises
+        // are slow or never settle, so optional focus must not gate readiness.
+        if (!cancelled) setStatus("ready");
+        // Focus support is optional and must not turn a usable camera into an error.
+        try {
+          const capabilities = track?.getCapabilities?.() as
+            { focusMode?: string[] } | undefined;
+          if (capabilities?.focusMode?.includes("continuous"))
+            void track
               .applyConstraints({
                 advanced: [
                   { focusMode: "continuous" } as MediaTrackConstraintSet,
                 ],
               })
-              .catch(() => {
-                /* Ignore devices that reject advanced focus constraints */
-              });
-          }
-        }
-
-        if (!cancelled) {
-          setStatus("ready");
+              .catch(() => {});
+        } catch {
+          /* Optional focus constraint. */
         }
       } catch (err) {
-        if (!cancelled) {
-          const info = classifyCameraError(err);
-          setStatus("error");
-          setErrorKind(info.kind);
-          setErrorMessage(info.message);
-        }
+        fail(err);
       }
-    }
-
-    void start();
-
+    })();
     return () => {
       cancelled = true;
-      stopStream();
+      clearTimeout(muteTimer);
+      stop();
     };
-  }, [active, attempt, stopStream, videoRef]);
-
+  }, [active, visible, attempt, videoRef]);
   return { status, errorKind, errorMessage, retry };
 }

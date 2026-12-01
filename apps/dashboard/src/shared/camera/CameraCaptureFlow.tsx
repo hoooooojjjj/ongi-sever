@@ -1,14 +1,11 @@
-import { useCallback, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CameraViewfinder,
   type CapturedFramePayload,
 } from "./CameraViewfinder";
-import { detectAndExtractDocument } from "./documentDetector";
-import {
-  assessCapturedPhoto,
-  rgbaToGrayscale,
-  type CaptureIssue,
-} from "./frameAnalysis";
+import { releaseDocumentDetector } from "./documentDetector";
+import { CameraShotProcessor } from "./CameraShotProcessor";
+import type { CaptureIssue } from "./frameAnalysis";
 import type { CameraQualityConfig, CapturedPhoto } from "./types";
 import { useCameraCaptureFlow } from "./useCameraCaptureFlow";
 
@@ -31,6 +28,7 @@ export interface CameraCaptureFlowProps {
   maxCaptureDimension?: number;
   /** Maximum number of photos allowed in one capture session. */
   maxPhotos?: number;
+  maxFileBytes?: number;
   /** Whether to prompt "다음 장이 있나요?" after each shot (default: true). */
   askNextPage?: boolean;
   /** Keep flow open after saving an item so user can pick "다른 편지도 찍기" or "편지 보내기". */
@@ -58,6 +56,9 @@ const ISSUE_CHIPS: { id: CaptureIssue; label: string }[] = [
   { id: "dark", label: "어두움" },
   { id: "shadow", label: "그림자" },
   { id: "clipped", label: "잘림" },
+  { id: "unverified-crop", label: "영역 확인" },
+  { id: "overexposed", label: "빛 반사" },
+  { id: "uncertain", label: "글씨 확인" },
 ];
 
 /**
@@ -78,8 +79,9 @@ function CameraCaptureSession({
   totalSavedCount = 0,
   latestSavedThumbSrc,
   guideTooltip = "사각 프레임에 편지가 들어오게 찍어 주세요",
-  maxCaptureDimension = 1400,
-  maxPhotos = 12,
+  maxCaptureDimension = 2048,
+  maxPhotos = 10,
+  maxFileBytes = 10485760,
   askNextPage = true,
   continuousBatch = false,
   existingPhotos = [],
@@ -91,7 +93,10 @@ function CameraCaptureSession({
   onClose,
   onFallbackToFile,
 }: CameraCaptureFlowProps) {
-  const [processingShot, setProcessingShot] = useState(false);
+  const [review, setReview] = useState<CapturedFramePayload | null>(null);
+  const shotLock = useRef(false);
+  const processingShot = review !== null;
+  useEffect(() => () => releaseDocumentDetector(), []);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -101,72 +106,24 @@ function CameraCaptureSession({
     continuousBatch: isRetakeSingle ? false : continuousBatch,
     maxPhotos: isRetakeSingle
       ? 1
-      : Math.max(1, maxPhotos - existingPhotos.length),
+      : Math.max(0, maxPhotos - existingPhotos.length),
     onSave,
   });
 
-  const handleCaptureFrame = useCallback(
-    async ({
-      photo,
-      canvas,
-      preShotMotion,
-      liveQuad,
-    }: CapturedFramePayload) => {
-      if (processingShot) return;
-      setProcessingShot(true);
-      try {
-        const sampleCanvas = document.createElement("canvas");
-        const sampleW = 480;
-        const sampleH = Math.max(
-          160,
-          Math.round((sampleW * canvas.height) / canvas.width),
-        );
-        sampleCanvas.width = sampleW;
-        sampleCanvas.height = sampleH;
-        const sctx = sampleCanvas.getContext("2d", {
-          willReadFrequently: true,
-        });
-
-        const { quad, croppedSrc } = await detectAndExtractDocument(
-          canvas,
-          0.84,
-          qualityConfig?.quad,
-        );
-        const evalQuad = quad ?? liveQuad;
-
-        if (sctx) {
-          sctx.drawImage(canvas, 0, 0, sampleW, sampleH);
-          const imgData = sctx.getImageData(0, 0, sampleW, sampleH);
-          const gray = rgbaToGrayscale(imgData.data);
-          const report = assessCapturedPhoto(
-            gray,
-            sampleW,
-            sampleH,
-            evalQuad,
-            preShotMotion,
-            qualityConfig?.capture,
-            qualityConfig?.quad,
-          );
-
-          const finalPhoto: CapturedPhoto = croppedSrc
-            ? { ...photo, src: croppedSrc }
-            : photo;
-
-          if (!report.passed) {
-            flow.rejectPhoto(finalPhoto, report);
-            return;
-          }
-          flow.acceptPhoto(finalPhoto);
-          return;
-        }
-
-        flow.acceptPhoto(croppedSrc ? { ...photo, src: croppedSrc } : photo);
-      } finally {
-        setProcessingShot(false);
-      }
-    },
-    [flow, processingShot, qualityConfig],
-  );
+  function handleCaptureFrame(frame: CapturedFramePayload) {
+    if (
+      shotLock.current ||
+      review ||
+      flow.photos.length + existingPhotos.length >= maxPhotos
+    )
+      return;
+    shotLock.current = true;
+    setReview(frame);
+  }
+  function retakeShot() {
+    shotLock.current = false;
+    flow.retakeRejected();
+  }
 
   const count = flow.photos.length;
   const allPhotos = isRetakeSingle
@@ -187,6 +144,11 @@ function CameraCaptureSession({
   const canAddMorePages = !isRetakeSingle && totalPageCount < maxPhotos;
 
   function requestClose() {
+    if (review) {
+      setReview(null);
+      shotLock.current = false;
+      return;
+    }
     if (!isRetakeSingle && count > 0) {
       setCancelConfirmOpen(true);
       return;
@@ -208,6 +170,7 @@ function CameraCaptureSession({
 
   function handleFallback() {
     setCancelConfirmOpen(false);
+    if (flow.photos.length) onSave(flow.photos);
     flow.close();
     onFallbackToFile?.();
   }
@@ -233,14 +196,16 @@ function CameraCaptureSession({
   return (
     <>
       <CameraViewfinder
-        active={
+        active={flow.step !== "closed"}
+        analyzing={
           flow.step === "capturing" &&
+          (isRetakeSingle || totalPageCount < maxPhotos) &&
           !processingShot &&
           !cancelConfirmOpen &&
           !helpOpen
         }
         title={viewfinderTitle}
-        backgroundHint={isContinuation ? "" : "깔끔한 배경에서 찍어 주세요"}
+        backgroundHint={isContinuation ? "" : "편지 전체가 보이게 맞춰 주세요"}
         guideTooltip={isContinuation ? "" : guideTooltip}
         maxCaptureDimension={maxCaptureDimension}
         fallbackLabel={fallbackLabel}
@@ -405,9 +370,23 @@ function CameraCaptureSession({
               <button
                 type="button"
                 className="button primary camera-sheet-btn"
-                onClick={flow.retakeRejected}
+                onClick={retakeShot}
               >
                 다시 찍기
+              </button>
+              <button
+                type="button"
+                className="camera-sheet-link"
+                onClick={flow.acceptRejectedPhoto}
+              >
+                확인했어요 · 이 사진 사용
+              </button>
+              <button
+                type="button"
+                className="camera-sheet-link"
+                onClick={requestClose}
+              >
+                촬영 닫기
               </button>
               {flow.consecutiveFailures >= 3 && (
                 <div className="camera-sheet-sublinks">
@@ -529,7 +508,10 @@ function CameraCaptureSession({
                   <button
                     type="button"
                     className="button camera-sheet-btn camera-sheet-secondary"
-                    onClick={flow.retakeLast}
+                    onClick={() => {
+                      shotLock.current = false;
+                      flow.retakeLast();
+                    }}
                   >
                     다시 찍기
                   </button>
@@ -570,7 +552,10 @@ function CameraCaptureSession({
                     <button
                       type="button"
                       className="button camera-sheet-btn camera-sheet-secondary"
-                      onClick={flow.continueNext}
+                      onClick={() => {
+                        shotLock.current = false;
+                        flow.continueNext();
+                      }}
                     >
                       {`있어요 · ${totalPageCount + 1}번째 장 이어 찍기`}
                     </button>
@@ -578,7 +563,10 @@ function CameraCaptureSession({
                   <button
                     type="button"
                     className="camera-sheet-link"
-                    onClick={flow.retakeLast}
+                    onClick={() => {
+                      shotLock.current = false;
+                      flow.retakeLast();
+                    }}
                   >
                     {totalPageCount === 1 ? "다시 찍기" : "마지막 장 다시 찍기"}
                   </button>
@@ -622,7 +610,10 @@ function CameraCaptureSession({
               <button
                 type="button"
                 className="button camera-sheet-btn camera-sheet-secondary"
-                onClick={flow.startAnotherItem}
+                onClick={() => {
+                  shotLock.current = false;
+                  flow.startAnotherItem();
+                }}
               >
                 다른 {itemLabel}도 찍기
               </button>
@@ -706,6 +697,25 @@ function CameraCaptureSession({
             </button>
           </div>
         </div>
+      )}
+      {review && (
+        <CameraShotProcessor
+          frame={review}
+          qualityConfig={qualityConfig}
+          maxDimension={maxCaptureDimension}
+          maxFileBytes={maxFileBytes}
+          onCancel={() => {
+            setReview(null);
+            shotLock.current = false;
+            if (flow.step === "review-issue") flow.retakeRejected();
+          }}
+          onResult={({ photo, report }) => {
+            if (report.passed) flow.acceptPhoto(photo);
+            else flow.rejectPhoto(photo, report);
+            setReview(null);
+            shotLock.current = false;
+          }}
+        />
       )}
     </>
   );

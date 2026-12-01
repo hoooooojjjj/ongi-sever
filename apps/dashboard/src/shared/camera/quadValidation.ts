@@ -93,8 +93,13 @@ export function checkQuadAngles(
   quad: DocumentQuad,
   minDeg = DEFAULT_OPTIONS.minAngleDeg,
   maxDeg = DEFAULT_OPTIONS.maxAngleDeg,
+  width = 1,
+  height = 1,
 ): boolean {
-  const pts = quadPoints(quad);
+  const pts = quadPoints(quad).map((p) => ({
+    x: p.x * width,
+    y: p.y * height,
+  }));
   for (let i = 0; i < 4; i++) {
     const prev = pts[(i + 3) % 4];
     const curr = pts[i];
@@ -139,6 +144,8 @@ export function computeQuadInnerRoi(quad: DocumentQuad): NormalizedRect {
 export function evaluateQuadPlacement(
   quad: DocumentQuad | null,
   options: QuadValidationOptions = {},
+  width = 1,
+  height = 1,
 ): QuadPlacementResult {
   const fallbackRoi: NormalizedRect = {
     x: 0.15,
@@ -162,8 +169,9 @@ export function evaluateQuadPlacement(
   const boundingRoi = computeQuadInnerRoi(quad);
 
   if (
+    pts.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
     !isConvexQuad(quad) ||
-    !checkQuadAngles(quad, cfg.minAngleDeg, cfg.maxAngleDeg)
+    !checkQuadAngles(quad, cfg.minAngleDeg, cfg.maxAngleDeg, width, height)
   ) {
     return {
       status: "invalid-shape",

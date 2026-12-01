@@ -8,14 +8,24 @@ export function PrototypePageEditor({
   pages,
   onChange,
   reply = false,
+  singleReplacement = false,
 }: {
   pages: Page[];
   onChange: (pages: Page[]) => void;
   reply?: boolean;
+  singleReplacement?: boolean;
 }) {
-  if (apiMode()) return <MvpPageEditor pages={pages} onChange={onChange} />;
+  if (apiMode())
+    return (
+      <MvpPageEditor
+        pages={pages}
+        onChange={onChange}
+        singleReplacement={singleReplacement}
+      />
+    );
   return (
     <PageEditor
+      singleReplacement={singleReplacement}
       pages={pages}
       onChange={onChange}
       pageLabel={reply ? "답장" : "편지"}

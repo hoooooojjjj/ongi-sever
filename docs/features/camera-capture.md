@@ -1,64 +1,58 @@
-<!-- feature: {"id":"camera-capture","title":"모바일 웹 내장 카메라 촬영","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/shared/camera/","apps/dashboard/src/features/volunteer/","apps/dashboard/test/camera-analysis.test.ts","apps/dashboard/test/camera-quad.test.ts","apps/dashboard/test/volunteer-flow.test.ts"]} -->
+<!-- feature: {"id":"camera-capture","title":"모바일 웹 내장 카메라 촬영","owner":"대시보드","status":"개발 중","paths":["apps/dashboard/src/shared/camera/","apps/dashboard/src/features/volunteer/","apps/dashboard/src/shared/storage/","apps/dashboard/src/shared/id.ts","apps/dashboard/test/camera-flow.test.ts","apps/dashboard/test/browser-camera.mjs","apps/dashboard/test/browser-camera-storage.mjs","apps/dashboard/test/camera-analysis.test.ts","apps/dashboard/test/camera-quad.test.ts","apps/dashboard/test/volunteer-flow.test.ts"]} -->
 
 # 모바일 웹 내장 카메라 촬영
 
 ## 목적
 
-봉사자(`/dashboard/upload/`)와 우체부(`/dashboard/postman/`)가 모바일 앱웹 환경에서 기기 앨범에 사본을 남기지 않고 고민 편지·답장을 연속 촬영하고, 실시간 가장자리 인식·선명도 피드백·원근 크롭·"다음 장이 있나요?" 확인 흐름을 통해 안전하게 접수할 수 있도록 합니다.
+봉사자와 우체부가 흰 테이블·연노란 편지지·주변 물체가 있는 장면에서도 촬영을 시도하고, 인식이 어려우면 원본 전체와 글씨를 확인해 접수를 마칠 수 있게 합니다. 어두운 받침이나 평평한 바닥을 필수 사용 조건으로 두지 않습니다. 실제 저대비·손에 든 종이·조명별 성공률은 실기기 검증 전입니다.
 
 ## 현재 가능한 것
 
-- **도메인 독립 공통 모듈 (`apps/dashboard/src/shared/camera/`)**:
-  - `CameraCaptureFlow`, `useCameraCaptureFlow`: 버튼 클릭 → V-02/P-06 뷰파인더 → 셔터 직후 정지 이미지 품질 검사(흔들림·어두움·그림자·잘림) → 불합격 시 V-03 재촬영 안내(3회 연속 실패 시 `촬영 도움말 보기`), 통과 시 `scanic` 원근 크롭(`detectAndExtractDocument`) 후 V-02-1("다음 장이 있나요?") → 갈래 B(V-02-2 이어 찍기 ↔ V-02-3 여러 장 묶어 저장) → 저장 분기를 공통 플로우로 제공합니다.
-  - **역할별 모드 지원**:
-    - 봉사자 연속 묶음(`continuousBatch={true}`, `itemIndex` 전달): 저장 후 토스트(`N번째 편지 저장`) + `다른 편지도 찍기`(V-02) / `편지 보내기`(V-04) 분기 제공.
-    - 우체부 단건 답장(`continuousBatch={false}`, `itemIndex` 생략): `답장 · 1장 촬영됨` 등 단건 문구 표시, `existingPhotos`로 **P-06-2(이 답장에 장 추가)** 이어 찍기 지원, `retakePageNumber`로 **특정 1장 다시 찍기** 교체 확인 지원.
-  - `CameraViewfinder`, `useCameraStream`: `getUserMedia` 후면 카메라(`facingMode: { ideal: "environment" }`)와 `continuous` 오토포커스 안전 적용, 상단 배경 안내 지시문(`깔끔한 배경에서 찍어 주세요`) 상시 표시, 전체 화면 인식 기반 **동적 노란 4모서리 L-브래킷 오버레이**(미감지 시 화면 외곽 반투명 대기 → 감지 시 60fps `requestAnimationFrame` 보간으로 편지 네 모서리·기울기에 밀착, 유실 프레임 3틱 히스테리시스 + 적응형 스무딩·데드밴드), `자동`/`수동` 토글(`AUTO_SHUTTER_STREAK = 3`, 실패 시 1씩 완화 감소), 셔터 플래시, 좌측 하단 썸네일 카운트 배지, 종료 시 하드웨어 트랙 즉시 해제를 처리합니다.
-  - `documentDetector.ts`, `quadValidation.ts`: `scanic@1.8.0`(Rust/WASM, `minDetectionConfidence` 라이브 `0.42` / 정지 `0.45`)으로 실제 편지지 4꼭짓점 사각형(Quad)을 검출하고 `Scanner.extract`로 원근 보정 크롭을 수행합니다. 전체 화면 촬영이 가능하도록 경계 여백(`0.8%` 이상)·적정 면적(`12%~96%`)·볼록성·내각(`45°~135°`)을 검증하며, `object-fit: cover` 실제 표시 영역과 1:1로 좌표를 일치시킵니다.
-  - `frameAnalysis.ts`: 감지된 편지 사각형 내부 ROI(단일 8% 축소, 이중 축소 제거)를 **6×6 타일로 분할해 상위 25% 블록의 4-이웃 라플라시안 분산**(여백 희석 방지)으로 선명도를 측정합니다(라이브 `320px` 기준 `18` / 정지 `480px` 기준 `14`). 프레임 간 MAD(손떨림: 라이브 `18` / 정지 `24`), 평균 휘도(조도), 3×3 격자 휘도 편차(그림자: `95`)를 평가하며 `CameraQualityConfig`(`live`, `capture`, `quad`)로 외부 임계값 오버라이드를 지원합니다.
-- **개인정보 보호 및 Fallback**:
-  - 촬영 이미지는 브라우저 메모리 JPEG DataURL로만 다루어 기기 앨범에 저장하지 않습니다.
-  - 카메라 권한 거부·미지원·HTTP 환경에서는 안내와 함께 **파일로 등록하기** Fallback(`PrototypePageEditor`)으로 전환할 수 있습니다.
-  - 로컬 모바일 HTTPS 테스트용으로 `apps/dashboard/vite.config.ts`에 `server.allowedHosts: [".trycloudflare.com"]`를 허용했습니다.
-- **봉사자 앱 전체 흐름 (`/dashboard/upload/`, V-01~V-07)**:
-  - **V-01-1/2 수거 지역 선택 (`VolunteerPage.tsx`)**: 촬영 전 수거 지역을 먼저 선택하는 전용 화면입니다(지역 미선택 시 하단 `다음` 버튼 회색 비활성 `#F2F2F1`, 커스텀 드롭다운 선택 시 노란색 `#FDD509` 활성화 및 마지막 지역 `localStorage` 기억). 수거 일시 수동 입력을 제거하고 업로드 시점에 접수 시각을 자동 기록합니다.
-  - **V-01-3 촬영 시작 & 임시 저장 목록 (`VolunteerReadyView.tsx`, `VolunteerLetterGrid.tsx`, `draftStorage.ts`)**: V-01에서 `다음` 클릭 또는 V-04에서 뒤로가기(`<`) 시 진입합니다. 한 화면에서 0명(`촬영한 고민 편지 0명`, `고민 편지 촬영하기` 카드 + `아직 촬영한 편지가 없어요`, 비활성 `업로드하기`)과 N명(`촬영한 고민 편지 N명`, 동일 패딩의 촬영 카드에서 빈 문구만 제거 + 바로 아래 `+ 더 찍기` 없는 3열 그리드, 활성 `업로드하기`) 두 상태를 분기합니다. `고민 편지 촬영하기`는 V-04 `+ 더 찍기`와 동일하게 기존 임시 편지 뒤에 누적 추가되며, Web Crypto AES-GCM(256-bit) + IndexedDB(`ongi-volunteer-draft-v1`)로 앱 내부에 암호화 임시 보관됩니다.
-  - **V-02-2 취소 확인 팝업 & V-03 도움말**: 1장 이상 촬영 중 `✕` 클릭 시 `지금까지 찍은 N장 저장 / 계속 이어 찍기 / 저장하지 않고 나가기` 확인 팝업 표시, 같은 편지 3회 연속 실패 시 `촬영 도움말 보기` 링크 노출.
-  - **V-04 촬영 목록 (`VolunteerReviewList.tsx`, `VolunteerLetterGrid.tsx`)**: 촬영 흐름에서 `편지 보내기` 클릭 시 진입하며 `{N}명의 고민 편지` + 피그마 `930:194` 3열 썸네일 그리드(복수 장 스택 겹침, 좌상단 노란 번호 배지, 우상단 `×` 삭제, 좌하단 `{N}장` 배지, `+ 더 찍기` 타일) + `{N}명의 고민 편지 업로드하기`를 제공합니다. 뒤로가기(`<`) 시 V-01-3으로 돌아가며 임시 저장 목록이 유지됩니다.
-  - **V-06 전송 중 & V-07 완료 (`VolunteerSendingView.tsx`, `VolunteerCompleteView.tsx`, `format.ts`)**: 전송 중 뒤로가기·앱 종료 경고, 실패 시 `전송하지 못했어요 · 다시 보내기` 팝업(V-04 목록 유지), 완료 화면에서 편지 고유 코드 비노출(묶음명 `YY.MM.DD.(요일).HH:mm.지역`과 통 수만 표시), `처음으로` 클릭 시 지역 유지·수거 일시 현재 초기화.
-- **우체부 앱 적용 (`/dashboard/postman/`, P-06~P-08)**:
-  - 상세 흐름은 [우체부 모바일 앱 (P-01~P-08)](postman-mobile.md)을 참고하세요.
+- 공통 카메라는 `scanic@1.8.0`과 `scanic-ml@0.2.0`의 문서 모서리 모델을 Worker에서 실행합니다. 모델·단일 스레드 WASM은 앱과 같은 출처의 `assets/camera-ml/`에서 로딩하며 프레임이나 모델 요청을 외부 CDN으로 보내지 않습니다. 로딩·추론 오류에는 classical 검출을 시도하며, 경계가 불확실하면 원본 전체를 유지합니다. 밝은 저대비 장면은 검출용 픽셀만 대비를 높여 한 번 재시도하고, 원본 경계 근거가 더 좋은 후보만 선택합니다. 저장 JPEG의 색상에는 대비 보정을 적용하지 않습니다.
+- 카메라 재생이 시작되면 셔터를 활성화합니다. 선택 기능인 연속 자동초점 설정·문서 모델 준비는 셔터를 막지 않습니다. 권한 요청과 영상 재생 자체에 필요한 시간은 브라우저·기기에 따라 남습니다. 자동 인식 중에는 셔터로 즉시 촬영할 수 있음을 표시합니다.
+- 라이브 분석은 한 번에 한 프레임만 처리합니다. 검출에는 잘린 세로 미리보기 대신 원래 영상 비율의 전체 프레임(긴 변 최대 640px)을 사용하고, 검출 좌표를 `object-fit: cover` 미리보기로 변환합니다. 노란 네 모서리 표시는 스무딩·RAF로 보간하며, 자동 셔터는 새 검출과 모서리·품질 안정 상태가 최소 600ms 유지될 때 동작합니다. 유실 검출을 자동 셔터에 재사용하지 않습니다.
+- 촬영은 화면 비율로 자르기 전 전체 영상 프레임을 메모리에 확보합니다(원본 최대 긴 변 2560px, 사용 가능한 영상보다 확대하지 않음). `object-fit: cover` 라이브 좌표를 원본 좌표로 변환하고 정지 사진에서 재검출합니다.
+- 정지 사진 검출 대기는 최대 1.2초입니다(원근 추출·JPEG 생성 시간을 포함한 전체 처리 시간 보장은 아님). 검출 지연·불일치·기하 오류·네 변의 경계 근거 부족·원근 추출 실패에는 **원본 전체를 유지**하고, 품질 경고에서 다시 찍기 또는 명시적 사진 사용을 선택합니다. 흰 편지와 흰 배경처럼 실제 경계가 보이지 않으면 문서 존재 점수만 믿고 자르지 않습니다. 경계 검사는 원본의 작은 픽셀 영역 평균과 변을 따라 반복되는 대비로 판단하며, 종이 옆 펜 하나로 경계 전체를 확정하지 않습니다. 초기 휴리스틱이므로 실물 보정 대상입니다.
+- 사용자 요청으로 촬영·파일 등록의 모서리 편집기, **편지 영역 수정**, **마지막 사진 확대**, 별도 확대 확인 화면을 제거했습니다. 사진 미리보기·다시 찍기·다음 장 이어 찍기·저장은 유지합니다. 저장된 장의 기존 역할별 크게 보기/재촬영은 유지합니다.
+- 최종 JPEG(긴 변 최대 2048px, 품질 0.9) 자체에서 선명도·조도·그림자·반사·글씨 근거를 평가합니다. 배경이 포함된 경계 상자 대신 원근 보정 결과를 검사합니다. 기존 상위 25% 선명도와 함께 글씨 후보 타일의 선명도 분포를 검사해 일부 선명한 물체가 전체 흐림을 숨기지 않도록 보완했습니다. 지표는 OCR 성공이나 실제 가독성을 보장하지 않습니다.
+- 흐림·잘림·영역 불확실·글씨 근거 부족은 경고 후 사진 미리보기·재촬영을 제공합니다. 사용자가 **확인했어요 · 이 사진 사용**을 눌러 예외 사용할 수 있습니다. 디코딩·캔버스·잘못된 모서리로 사진을 만들 수 없는 오류는 저장하지 않습니다.
+- 수동 셔터도 항상 사용할 수 있으며 카메라 준비·권한 대기 중에는 파일 등록 버튼을 표시하지 않습니다. 권한 거부·미지원·일반 HTTP 등 카메라 오류 환경에서는 파일 등록을 선택할 수 있습니다. 사진 파일도 동일한 자동 경계·품질 확인을 거치고 JPEG로 정규화합니다. 파일 입력의 용량 제한을 최종 JPEG 검사에도 전달합니다. OS 파일 선택기가 제공하는 별도 카메라의 앨범 보관 동작은 웹 앱이 보장하지 않습니다.
+- 세션 동안 스트림을 재사용하고 닫기·완료·파일 전환·백그라운드 전환에 트랙을 해제합니다. 복귀 시 재획득하며 재생 실패·트랙 종료·장기 mute를 오류로 처리합니다. 늦게 도착한 촬영 처리 결과는 닫힌 검토 화면에 반영하지 않습니다.
+- MVP `/config`의 장수·파일 제한을 확인하며 카메라는 최대 10장을 기본 상한으로 둡니다. 우체부 기존 사진이 상한이면 추가 촬영을 차단합니다.
+
+## 역할별 연결
+
+- 봉사자는 수거 지역·우체통 선택 → 준비 목록 → 촬영 → 한 사람의 여러 장 저장 → V-04 목록 → 업로드로 진행합니다. **현재 실제 호출은 `continuousBatch={false}`**이며 한 통 저장 시 목록으로 돌아갑니다. 다음 편지는 목록의 더 찍기로 추가합니다. 공통 모듈의 연속 묶음 분기는 유지하지만 기본 호출에는 사용하지 않습니다.
+- 우체부는 `continuousBatch={false}`로 단건 답장을 촬영합니다. `existingPhotos`는 추가 촬영 화면 표시용이며 공통 모듈은 새 장만 반환합니다. 특정 장 재촬영은 사진 ID로 원래 순서에 한 장만 교체합니다.
+- 봉사자는 `ongi-volunteer-draft-v1`, 우체부는 `ongi-postman-draft-v1`의 기존 키·레코드 ID를 유지한 AES-GCM 256비트 암호화 초안을 사용합니다. 저장·삭제는 직렬화하고 키는 추출 불가로 보관합니다. 전송 성공 후 초안 상태에서 사진을 제거합니다.
+- Mock/API 모드 모두 사진 초안을 평문 localStorage에 새로 쓰지 않습니다. 기존 평문은 암호화 저장·재조회 확인 후 제거합니다. 충돌·손상·접근 실패에는 덮어쓰지 않고 오류를 표시합니다. Mock 제출 후 업무 자료도 별도 암호화 IndexedDB(`ongi-prototype-state-v1`)에 보관합니다.
+- 암호화가 불가능한 일반 HTTP에서는 새 사진을 메모리에만 보관하고 새로고침 시 유실을 안내합니다. 기존 암호화/평문 자료의 안전한 복원이 필요한 경우 HTTPS를 안내하고 덮어쓰지 않습니다. 촬영 세션에서 아직 한 통으로 저장하지 않은 사진은 탭 종료 시 복원 대상이 아닙니다.
 
 ## 아직 안 되는 것
 
-- 실제 스마트폰(iOS Safari / Android Chrome) 다양한 조명·배경 환경에 맞춘 선명도·그림자·가장자리 임계값 현장 미세 조정
-- 네이티브 앱 패키징·PWA 오프라인 설치 및 카메라 하드웨어 토치(플래시) 제어
+- 흰 배경과 흰 종이의 완전한 자동 분리, 휘어진 편지의 외곽·글씨 복원
+- 실제 iOS Safari·Android Chrome에서 흰 배경·볼펜·손에 든 종이·기울기별 인식률과 처리 시간의 정량 검증, 한글 손글씨 품질 임계값 현장 보정
+- 심하게 휘어진 종이 자동 펼침·손에 가려진 글씨 복원·종이 뒤 글씨 복원
+- 저장 후 모든 장의 촬영 원본 영구 보관, 기기 앨범 저장, 토치 제어, 오프라인 PWA 설치
+- 실물 자료에 대한 95% 검출률·잘림 무경고 0건·흐림 오통과 5% 이하 목표 달성 확인. 이 수치는 출하 평가 목표이며 측정 결과가 아닙니다.
 
 ## 관련 코드·API
 
-- `apps/dashboard/src/shared/camera/types.ts`: `CapturedPhoto`, `CameraErrorKind`, `CameraQualityConfig`
-- `apps/dashboard/src/shared/camera/documentDetector.ts`: `scanic` WASM 문서 사각형 검출 및 원근 보정 크롭 (`detectDocumentQuad`, `detectAndExtractDocument`)
-- `apps/dashboard/src/shared/camera/quadValidation.ts`: `evaluateQuadPlacement`, `computeCoverCropRect`, `smoothQuad`
-- `apps/dashboard/src/shared/camera/frameAnalysis.ts`: `evaluateFrameQuality`, `assessCapturedPhoto`, `analyzeSharpness`, `analyzeDocumentEdges`, `computeFrameMotion`, `rgbaToGrayscale`
-- `apps/dashboard/src/shared/camera/useCameraStream.ts`: `useCameraStream`
-- `apps/dashboard/src/shared/camera/CameraViewfinder.tsx`: `CameraViewfinder`
-- `apps/dashboard/src/shared/camera/useCameraCaptureFlow.ts`: `useCameraCaptureFlow`
-- `apps/dashboard/src/shared/camera/CameraCaptureFlow.tsx`: `CameraCaptureFlow`
-- `apps/dashboard/src/features/volunteer/VolunteerPage.tsx`: 봉사자 V-01 홈 및 전체 화면 상태 제어
-- `apps/dashboard/src/features/volunteer/VolunteerReviewList.tsx`: 봉사자 V-04 촬영 목록(3열 그리드)
-- `apps/dashboard/src/features/volunteer/VolunteerSendingView.tsx`: 봉사자 V-06 전송 중(뒤로가기/이탈 경고)
-- `apps/dashboard/src/features/volunteer/VolunteerCompleteView.tsx`: 봉사자 V-07 전송 완료(코드 비노출)
-- `apps/dashboard/src/features/volunteer/draftStorage.ts`: 봉사자 미전송 묶음 암호화 IndexedDB 임시 저장소(`ongi-volunteer-draft-v1`)
-- `apps/dashboard/src/features/volunteer/format.ts`: `formatCollectedShort`, `formatBatchLabel`, `currentKstDateTimeLocal`
-- 우체부 연동: [우체부 모바일 앱 (P-01~P-08)](postman-mobile.md)
+- `apps/dashboard/src/shared/camera/`: 검출 Worker·좌표 변환·원근 추출·원본 유지·품질 검사·상태 머신·스트림 수명 관리
+- `apps/dashboard/src/shared/storage/`: 암호화 저장과 기존 초안 이전
+- `apps/dashboard/src/features/volunteer/`, `apps/dashboard/src/features/postman/`: 역할별 묶음·장 추가·교체·전송
+- `apps/dashboard/src/shared/ui/PageEditor.tsx`: 파일 입력·JPEG 변환·공통 검토
+- `apps/dashboard/vite.config.ts`: 같은 출처 모델·런타임 제공과 빌드 포함
 
 ## 검증 방법
 
-- `node --import tsx --test apps/dashboard/test/camera-analysis.test.ts apps/dashboard/test/camera-quad.test.ts apps/dashboard/test/volunteer-flow.test.ts`: 선명도·조도·움직임·그림자·임계치 오버라이드(7건), 사각형 잘림·면적·내각·비율 크롭·스무딩(9건), 봉사자 포맷·서버 주입 임계치(4건) 총 **20개 테스트** 통과
-- `npm run typecheck && npm run architecture:check && npm run build && npm run docs:check && npm run docs:coverage:strict && npm run format:check`: 전체 정적 검사·모듈 경계·빌드·문서 커버리지 통과
-- **미실시 검증**: 실물 모바일 기기(iOS Safari / Android Chrome) 다양한 조명·배경 조건별 자동 셔터 감도 검증은 HTTPS 터널(`cloudflared`) 또는 배포 환경에서 수동 확인이 필요합니다.
+- 단위 검사: `node --import tsx --test apps/dashboard/test/camera-analysis.test.ts apps/dashboard/test/camera-quad.test.ts apps/dashboard/test/camera-flow.test.ts apps/dashboard/test/volunteer-flow.test.ts`.
+- 격리 Chrome(9227)·Vite(5181)에서 `node apps/dashboard/test/browser-camera.mjs`: 실제 ML 추론을 수행하는 합성 저대비 이미지, 원근 추출·경계 없는 원본 유지·촬영·장 교체·트랙 해제·외부 CDN 요청 없음 확인. 해결되지 않는 자동초점 Promise·응답 없는 검출 Worker에서도 수동 촬영이 가능하고, 편집/확대 UI가 없는지 확인합니다. 합성 영상의 프레임·가시성은 모의하며 실물 카메라 검증과 다릅니다.
+- `node apps/dashboard/test/browser-camera-storage.mjs`: 실제 IndexedDB/Web Crypto의 동시 키 생성·저장/삭제 순서·추출 불가 키·손상 암호문 거절과 복구를 검증합니다.
+- 저장 검증은 실제 브라우저 IndexedDB를 사용합니다. Node 단위 검사는 알고리즘·상태 전이를 검사하며 실제 모바일 초점·노출을 보장하지 않습니다.
+- 최종 검사: `npm run finish`. 원격 DB·OCR·AI·배포를 실행하지 않습니다.
 
 ## 다음 작업
 
-- HTTPS 환경의 실물 모바일 기기(iOS Safari / Android Chrome)에서 후면 카메라 초점·조명별 임계값 테스트 및 필요 시 `CameraQualityConfig`로 서버 설정 연동
-- 저조도 환경을 위한 토치(플래시) 토글 지원 검토
+- 흰/연노란 편지와 흰 테이블, 펜 유무, 손에 들기, 기울기, 그림자에서 실제 폰으로 촬영해 잘림·흐림·수정 빈도를 기록합니다.
+- 무료 개선이 실물 평가 목표를 충족하지 못하면 동일 자료로 상용 웹 SDK를 비교합니다.

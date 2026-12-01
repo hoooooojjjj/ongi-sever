@@ -1,132 +1,149 @@
-import { useCallback, useState } from "react";
+import { useReducer, useRef } from "react";
 import type { CaptureQualityReport } from "./frameAnalysis";
 import type { CapturedPhoto } from "./types";
 
 export type CaptureFlowStep =
   "closed" | "capturing" | "review-issue" | "confirm-next" | "saved-next";
-
 export interface PendingIssuePhoto {
   photo: CapturedPhoto;
   report: CaptureQualityReport;
 }
-
 export interface UseCameraCaptureFlowOptions {
-  /** Called when the user confirms saving all captured photos for one item. */
   onSave: (photos: CapturedPhoto[]) => void;
-  /** Whether to ask "Are there more pages?" after each capture (default: true). */
   askNextPage?: boolean;
-  /** Keep flow open after saving an item so user can choose "다른 편지도 찍기" / "편지 보내기". */
   continuousBatch?: boolean;
-  /** Optional limit on total photos per item. */
   maxPhotos?: number;
 }
-
-/**
- * Domain-independent state controller for the complete capture flow:
- * V-02 -> V-03 (quality warning, 3x failure help) / V-02-1 -> V-02-2 -> V-02-3 -> saved-next (V-02 / V-04).
- */
+export interface CaptureFlowState {
+  step: CaptureFlowStep;
+  photos: CapturedPhoto[];
+  pendingIssue: PendingIssuePhoto | null;
+  consecutiveFailures: number;
+  lastSavedCount: number;
+}
+export const initialCaptureState: CaptureFlowState = {
+  step: "capturing",
+  photos: [],
+  pendingIssue: null,
+  consecutiveFailures: 0,
+  lastSavedCount: 0,
+};
+export type CaptureAction =
+  | {
+      type: "accept";
+      photo: CapturedPhoto;
+      limit: number;
+      ask: boolean;
+      replace?: boolean;
+    }
+  | {
+      type: "reject";
+      photo: CapturedPhoto;
+      report: CaptureQualityReport;
+      replace?: boolean;
+    }
+  | { type: "retake"; removeLast?: boolean }
+  | { type: "continue"; limit: number }
+  | { type: "complete"; continuous: boolean }
+  | { type: "close" | "another" };
+export function captureFlowReducer(
+  state: CaptureFlowState,
+  action: CaptureAction,
+): CaptureFlowState {
+  switch (action.type) {
+    case "accept": {
+      if (state.step === "closed") return state;
+      if (!action.replace && state.photos.length >= action.limit) return state;
+      const photos = action.replace
+        ? [...state.photos.slice(0, -1), action.photo]
+        : [...state.photos, action.photo];
+      return {
+        ...state,
+        photos,
+        pendingIssue: null,
+        consecutiveFailures: 0,
+        step: action.ask ? "confirm-next" : "capturing",
+      };
+    }
+    case "reject":
+      return {
+        ...state,
+        photos: action.replace ? state.photos.slice(0, -1) : state.photos,
+        pendingIssue: { photo: action.photo, report: action.report },
+        consecutiveFailures: state.consecutiveFailures + 1,
+        step: "review-issue",
+      };
+    case "retake":
+      return {
+        ...state,
+        pendingIssue: null,
+        photos: action.removeLast ? state.photos.slice(0, -1) : state.photos,
+        step: "capturing",
+      };
+    case "continue":
+      return state.photos.length < action.limit
+        ? { ...state, step: "capturing" }
+        : state;
+    case "complete":
+      return state.photos.length
+        ? {
+            ...initialCaptureState,
+            lastSavedCount: state.photos.length,
+            step: action.continuous ? "saved-next" : "closed",
+          }
+        : state;
+    case "close":
+      return { ...initialCaptureState, step: "closed" };
+    case "another":
+      return { ...initialCaptureState };
+  }
+}
 export function useCameraCaptureFlow({
   onSave,
   askNextPage = true,
   continuousBatch = false,
-  maxPhotos = 12,
+  maxPhotos = 10,
 }: UseCameraCaptureFlowOptions) {
-  const [step, setStep] = useState<CaptureFlowStep>("capturing");
-  const [photos, setPhotos] = useState<CapturedPhoto[]>([]);
-  const [pendingIssue, setPendingIssue] = useState<PendingIssuePhoto | null>(
-    null,
-  );
-  const [consecutiveFailures, setConsecutiveFailures] = useState(0);
-  const [lastSavedCount, setLastSavedCount] = useState(0);
-
-  const close = useCallback(() => {
-    setStep("closed");
-    setPhotos([]);
-    setPendingIssue(null);
-    setConsecutiveFailures(0);
-  }, []);
-
-  const acceptPhoto = useCallback(
-    (photo: CapturedPhoto) => {
-      setConsecutiveFailures(0);
-      setPhotos((prev) => {
-        const next = [...prev, photo];
-        if (askNextPage) {
-          setStep("confirm-next");
-        }
-        return next;
-      });
-    },
-    [askNextPage],
-  );
-
-  const rejectPhoto = useCallback(
-    (photo: CapturedPhoto, report: CaptureQualityReport) => {
-      setConsecutiveFailures((n) => n + 1);
-      setPendingIssue({ photo, report });
-      setStep("review-issue");
-    },
-    [],
-  );
-
-  const retakeRejected = useCallback(() => {
-    setPendingIssue(null);
-    setStep("capturing");
-  }, []);
-
-  const acceptRejectedPhoto = useCallback(() => {
-    if (!pendingIssue) return;
-    const { photo } = pendingIssue;
-    setPendingIssue(null);
-    acceptPhoto(photo);
-  }, [acceptPhoto, pendingIssue]);
-
-  const continueNext = useCallback(() => {
-    if (photos.length >= maxPhotos) return;
-    setStep("capturing");
-  }, [maxPhotos, photos.length]);
-
-  const retakeLast = useCallback(() => {
-    setPhotos((prev) => prev.slice(0, -1));
-    setStep("capturing");
-  }, []);
-
-  const complete = useCallback(() => {
-    if (photos.length === 0) return;
-    const result = photos;
-    setLastSavedCount(result.length);
-    setPhotos([]);
-    setPendingIssue(null);
-    setConsecutiveFailures(0);
-    onSave(result);
-    if (continuousBatch) {
-      setStep("saved-next");
-    } else {
-      setStep("closed");
-    }
-  }, [continuousBatch, onSave, photos]);
-
-  const startAnotherItem = useCallback(() => {
-    setPhotos([]);
-    setPendingIssue(null);
-    setConsecutiveFailures(0);
-    setStep("capturing");
-  }, []);
-
+  const [state, dispatch] = useReducer(captureFlowReducer, initialCaptureState);
+  const committed = useRef("");
   return {
-    step,
-    photos,
-    pendingIssue,
-    consecutiveFailures,
-    lastSavedCount,
-    close,
-    acceptPhoto,
-    rejectPhoto,
-    retakeRejected,
-    acceptRejectedPhoto,
-    continueNext,
-    retakeLast,
-    complete,
-    startAnotherItem,
+    ...state,
+    close: () => dispatch({ type: "close" }),
+    acceptPhoto: (photo: CapturedPhoto, replace = false) =>
+      dispatch({
+        type: "accept",
+        photo,
+        replace,
+        limit: maxPhotos,
+        ask: askNextPage,
+      }),
+    rejectPhoto: (
+      photo: CapturedPhoto,
+      report: CaptureQualityReport,
+      replace = false,
+    ) => dispatch({ type: "reject", photo, report, replace }),
+    retakeRejected: () => dispatch({ type: "retake" }),
+    acceptRejectedPhoto: () => {
+      if (state.pendingIssue)
+        dispatch({
+          type: "accept",
+          photo: state.pendingIssue.photo,
+          limit: maxPhotos,
+          ask: askNextPage,
+        });
+    },
+    continueNext: () => dispatch({ type: "continue", limit: maxPhotos }),
+    retakeLast: () => dispatch({ type: "retake", removeLast: true }),
+    complete: () => {
+      const key = state.photos.map((p) => p.id).join("/");
+      if (!key || committed.current === key) return;
+      committed.current = key;
+      onSave(state.photos);
+      dispatch({ type: "complete", continuous: continuousBatch });
+    },
+    startAnotherItem: () => {
+      committed.current = "";
+      dispatch({ type: "another" });
+    },
   };
 }

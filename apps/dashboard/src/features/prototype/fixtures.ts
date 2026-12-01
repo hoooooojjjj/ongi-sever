@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 import type {
   AnalysisKind,
   DemoState,
@@ -62,7 +63,7 @@ export function samplePage(index = 0, reply = false): Page {
     : texts[index % texts.length].split("\n");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="620" height="800"><rect width="620" height="800" fill="#fffbec"/><text x="48" y="65" fill="#8c7b4c" font-size="16">온기종기 · 합성 ${reply ? "답장" : "편지"} ${index + 1}</text>${Array.from({ length: 13 }, (_, i) => `<path d="M45 ${140 + i * 44}H575" stroke="#e7dfc7"/>`).join("")}${lines.map((line, i) => `<text x="48" y="${130 + i * 44}" fill="#393529" font-size="17">${line.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</text>`).join("")}<text x="48" y="750" fill="#8c7b4c" font-size="15">실제 편지 · OCR · AI 결과가 아닙니다.</text></svg>`;
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     name: `합성 ${reply ? "답장" : "편지"} ${index + 1}`,
     src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
   };
@@ -78,7 +79,7 @@ export function sampleLetter(
     ["normal", "risk", "unreadable", "unnecessary", "normal"] as const
   )[index % 5];
   return {
-    id: `A-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    id: `A-${createId().slice(0, 8).toUpperCase()}`,
     processing: settledJob(1, kind === "unreadable"),
     folderId,
     receivedAt: now,
@@ -128,7 +129,7 @@ export function sampleReply(
   pages = [samplePage(0, true)],
 ): Reply {
   return {
-    id: `R-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    id: `R-${createId().slice(0, 8).toUpperCase()}`,
     processing:
       recommendation === "analyzing"
         ? queuedJob(2, 1, Date.now())

@@ -1,5 +1,6 @@
+import { useCaptureLimits } from "../../shared/camera/useCaptureLimits";
 import { apiMode } from "../prototype/api-mode";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import {
   availableLetters,
@@ -8,7 +9,7 @@ import {
   waitingDays,
 } from "../prototype/model";
 import type { Letter, Page } from "../prototype/model";
-import { useStoredState } from "../../shared/useStoredState";
+import { useEncryptedDraft } from "../../shared/storage/useEncryptedDraft";
 import {
   Badge,
   Button,
@@ -18,10 +19,7 @@ import {
 } from "../../shared/ui/Primitives";
 import { PrototypePageEditor } from "../prototype/PrototypePageEditor";
 import { CameraCaptureFlow } from "../../shared/camera/CameraCaptureFlow";
-import {
-  loadEncryptedReplyDrafts,
-  saveEncryptedReplyDrafts,
-} from "./draftStorage";
+import { postmanDraftStore } from "./draftStorage";
 import { PostmanGuidelineView } from "./PostmanGuidelineView";
 import { PostmanReplyReviewView } from "./PostmanReplyReviewView";
 import {
@@ -233,6 +231,7 @@ function minePriority(status: Letter["status"]): number {
 export function PostmanPage({ account }: { account: string }) {
   const { state, data } = usePrototype();
   const task = useTask();
+  const captureLimits = useCaptureLimits(apiMode());
   const [tab, setTab] = useState<"choose" | "mine">("choose");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("old");
@@ -242,6 +241,9 @@ export function PostmanPage({ account }: { account: string }) {
   const [upload, setUpload] = useState("");
   const [cameraMode, setCameraMode] = useState<ReplyCameraMode>(null);
   const [fileEditorOpen, setFileEditorOpen] = useState(false);
+  const [fileReplacementId, setFileReplacementId] = useState<string | null>(
+    null,
+  );
   const [guide, setGuide] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
@@ -262,36 +264,9 @@ export function PostmanPage({ account }: { account: string }) {
   useEffect(() => {
     setReminderDismissed(readReminderDismissed(account));
   }, [account]);
-  const [drafts, save, error] = useStoredState<Record<string, Page[]>>(
-    "ongi.prototype.reply-drafts",
-    {},
-    !apiMode(),
-  );
-  const hydratedRef = useRef(false);
-
-  // Restore encrypted unsent reply drafts from IndexedDB on mount (same as Volunteer V-04/V-06)
-  useEffect(() => {
-    let active = true;
-    void loadEncryptedReplyDrafts().then((restored) => {
-      hydratedRef.current = true;
-      if (!active || !restored) return;
-      const merged = { ...restored, ...drafts };
-      if (Object.keys(merged).length > Object.keys(drafts).length) {
-        save(merged);
-      }
-    });
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Persist unsent reply photos in encrypted IndexedDB whenever drafts change
-  useEffect(() => {
-    if (!hydratedRef.current) return;
-    void saveEncryptedReplyDrafts(drafts);
-  }, [drafts]);
-
+  const [drafts, save, error, draftReady, draftBlocked] = useEncryptedDraft<
+    Record<string, Page[]>
+  >(postmanDraftStore, "ongi.prototype.reply-drafts", {});
   const draftKey = `${account}/${upload}`;
   const pages = drafts[draftKey] ?? [];
   const savePages = (nextPages: Page[]) => {
@@ -424,7 +399,6 @@ export function PostmanPage({ account }: { account: string }) {
       const nextDrafts = { ...drafts };
       delete nextDrafts[draftKey];
       save(nextDrafts);
-      await saveEncryptedReplyDrafts(nextDrafts);
       setCompleteInfo(summary);
       setUpload("");
       setCameraMode(null);
@@ -435,6 +409,16 @@ export function PostmanPage({ account }: { account: string }) {
       setSendFailed(true);
     }
   }
+
+  if (draftBlocked)
+    return (
+      <main className="mobile-frame">
+        <h1>임시 보관 자료를 확인해 주세요</h1>
+        <p role="alert">{error}</p>
+        <Button onClick={() => window.location.reload()}>다시 불러오기</Button>
+      </main>
+    );
+  if (!draftReady) return <p role="status">암호화 초안을 확인하고 있어요…</p>;
 
   // P-05: Full-screen writing guidelines page
   if (guide) {
@@ -708,20 +692,27 @@ export function PostmanPage({ account }: { account: string }) {
   // P-08: Full-screen reply submission complete view
   if (completeInfo) {
     return (
-      <PostmanCompleteView
-        collectedDate={completeInfo.collectedDate}
-        submittedDate={completeInfo.submittedDate}
-        pageCount={completeInfo.pageCount}
-        onGoHome={() => {
-          setCompleteInfo(null);
-          setTab("choose");
-        }}
-        onChooseAnother={() => {
-          setCompleteInfo(null);
-          setCategory("");
-          setTab("choose");
-        }}
-      />
+      <>
+        {error && (
+          <p className="notice error camera-storage-warning" role="alert">
+            {error}
+          </p>
+        )}
+        <PostmanCompleteView
+          collectedDate={completeInfo.collectedDate}
+          submittedDate={completeInfo.submittedDate}
+          pageCount={completeInfo.pageCount}
+          onGoHome={() => {
+            setCompleteInfo(null);
+            setTab("choose");
+          }}
+          onChooseAnother={() => {
+            setCompleteInfo(null);
+            setCategory("");
+            setTab("choose");
+          }}
+        />
+      </>
     );
   }
 
@@ -729,6 +720,11 @@ export function PostmanPage({ account }: { account: string }) {
   if (upload && uploadLetter) {
     return (
       <>
+        {error && (
+          <p className="notice error camera-storage-warning" role="alert">
+            {error}
+          </p>
+        )}
         <PostmanReplyReviewView
           letter={uploadLetter}
           letterDate={formatLetterDate(uploadLetter.receivedAt)}
@@ -745,11 +741,15 @@ export function PostmanPage({ account }: { account: string }) {
               setSendFailed(false);
             }
           }}
+          maxPages={captureLimits.maxPages}
           onAddByCamera={() => setCameraMode({ kind: "append" })}
           onRetakePage={(pageId, pageNumber) =>
             setCameraMode({ kind: "retake", pageId, pageNumber })
           }
-          onAddByFile={() => setFileEditorOpen(true)}
+          onAddByFile={() => {
+            setFileReplacementId(null);
+            setFileEditorOpen(true);
+          }}
           onDeletePage={(pageId) =>
             savePages(pages.filter((page) => page.id !== pageId))
           }
@@ -771,7 +771,9 @@ export function PostmanPage({ account }: { account: string }) {
             cameraMode?.kind === "retake" ? cameraMode.pageNumber : undefined
           }
           guideTooltip="사각 프레임에 답장이 들어오게 찍어 주세요"
-          maxCaptureDimension={apiMode() ? 1600 : 1200}
+          maxCaptureDimension={2048}
+          maxPhotos={captureLimits.maxPages}
+          maxFileBytes={captureLimits.maxFileBytes}
           onSave={(photos) => {
             if (cameraMode?.kind === "retake" && photos[0]) {
               savePages(
@@ -789,6 +791,9 @@ export function PostmanPage({ account }: { account: string }) {
             }
           }}
           onFallbackToFile={() => {
+            setFileReplacementId(
+              cameraMode?.kind === "retake" ? cameraMode.pageId : null,
+            );
             setCameraMode(null);
             setFileEditorOpen(true);
           }}
@@ -799,7 +804,26 @@ export function PostmanPage({ account }: { account: string }) {
             title="답장 파일 · 텍스트 추가"
             onClose={() => setFileEditorOpen(false)}
           >
-            <PrototypePageEditor pages={pages} onChange={savePages} reply />
+            <PrototypePageEditor
+              pages={
+                fileReplacementId
+                  ? pages.filter((p) => p.id === fileReplacementId)
+                  : pages
+              }
+              onChange={(next) => {
+                if (fileReplacementId) {
+                  if (next[0])
+                    savePages(
+                      pages.map((p) =>
+                        p.id === fileReplacementId ? next[0] : p,
+                      ),
+                    );
+                  setFileReplacementId(next[0]?.id ?? fileReplacementId);
+                } else savePages(next);
+              }}
+              singleReplacement={fileReplacementId !== null}
+              reply
+            />
             <Button variant="primary" onClick={() => setFileEditorOpen(false)}>
               확인 ({pages.length}장)
             </Button>

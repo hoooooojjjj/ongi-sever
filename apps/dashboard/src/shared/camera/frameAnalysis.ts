@@ -367,7 +367,7 @@ export function evaluateFrameQuality(
   // evaluate placement (no clipping, reasonable size) and measure sharpness inside the paper ROI.
   const useQuadDetector = detectedQuad !== undefined;
   const placement = useQuadDetector
-    ? evaluateQuadPlacement(detectedQuad, quadOptions)
+    ? evaluateQuadPlacement(detectedQuad, quadOptions, width, height)
     : null;
   const activeRoi = placement ? placement.boundingRoi : guideRect;
 
@@ -444,7 +444,14 @@ export function evaluateFrameQuality(
   };
 }
 
-export type CaptureIssue = "blur" | "dark" | "shadow" | "clipped";
+export type CaptureIssue =
+  | "blur"
+  | "dark"
+  | "shadow"
+  | "clipped"
+  | "unverified-crop"
+  | "overexposed"
+  | "uncertain";
 
 export interface CaptureQualityReport {
   passed: boolean;
@@ -500,6 +507,65 @@ export function computeShadowSpread(
   return Math.max(0, maxCell - minCell);
 }
 
+/** Document-only tile coverage. Blank margins do not count as readable text evidence. */
+export function analyzeDetailCoverage(
+  gray: Uint8Array,
+  width: number,
+  height: number,
+  roi: NormalizedRect,
+  minSharpness: number,
+) {
+  const { left, top, right, bottom } = toPixelBounds(width, height, roi);
+  let contentTiles = 0,
+    sharpTiles = 0;
+  for (let gy = 0; gy < 6; gy++)
+    for (let gx = 0; gx < 6; gx++) {
+      const x0 = left + Math.floor(((right - left) * gx) / 6);
+      const x1 = left + Math.floor(((right - left) * (gx + 1)) / 6);
+      const y0 = top + Math.floor(((bottom - top) * gy) / 6);
+      const y1 = top + Math.floor(((bottom - top) * (gy + 1)) / 6);
+      let low = 255,
+        high = 0,
+        lapSum = 0,
+        lapSq = 0,
+        gradient = 0,
+        n = 0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const k = y * width + x,
+            c = gray[k];
+          low = Math.min(low, c);
+          high = Math.max(high, c);
+          const lap =
+            4 * c -
+            gray[k - 1] -
+            gray[k + 1] -
+            gray[k - width] -
+            gray[k + width];
+          const dx = gray[k + 1] - gray[k - 1],
+            dy = gray[k + width] - gray[k - width];
+          lapSum += lap;
+          lapSq += lap * lap;
+          gradient += dx * dx + dy * dy;
+          n++;
+        }
+      // Starting engineering heuristics; not an OCR-readability claim. Calibrate on physical letters.
+      if (n && high - low >= 12) {
+        contentTiles++;
+        const variance = Math.max(0, lapSq / n - (lapSum / n) ** 2);
+        if (
+          variance >= minSharpness &&
+          variance / Math.max(1, gradient / n) >= 0.35
+        )
+          sharpTiles++;
+      }
+    }
+  return {
+    contentTiles,
+    sharpFraction: contentTiles ? sharpTiles / contentTiles : 0,
+  };
+}
+
 export interface CaptureQualityThresholds {
   minSharpness?: number;
   maxPreShotMotion?: number;
@@ -530,7 +596,7 @@ export function assessCapturedPhoto(
   const cfg = { ...DEFAULT_CAPTURE_THRESHOLDS, ...thresholds };
   const placement =
     detectedQuad !== undefined
-      ? evaluateQuadPlacement(detectedQuad, quadOptions)
+      ? evaluateQuadPlacement(detectedQuad, quadOptions, width, height)
       : null;
   const roi = placement ? placement.boundingRoi : DEFAULT_GUIDE_RECT;
 
@@ -542,9 +608,20 @@ export function assessCapturedPhoto(
     placement ? 0 : 0.1,
   );
   const shadowSpread = computeShadowSpread(gray, width, height, roi);
+  const detail = analyzeDetailCoverage(
+    gray,
+    width,
+    height,
+    roi,
+    cfg.minSharpness,
+  );
 
   const issues: CaptureIssue[] = [];
-  if (variance < cfg.minSharpness || preShotMotion > cfg.maxPreShotMotion) {
+  if (
+    variance < cfg.minSharpness ||
+    preShotMotion > cfg.maxPreShotMotion ||
+    (detail.contentTiles >= 2 && detail.sharpFraction < 0.6)
+  ) {
     issues.push("blur");
   }
   if (meanBrightness < cfg.minBrightness) {
@@ -556,23 +633,37 @@ export function assessCapturedPhoto(
   ) {
     issues.push("shadow");
   }
-  if (placement && placement.status === "clipped") {
-    issues.push("clipped");
+  if (detail.contentTiles < 2) issues.push("uncertain");
+  if (meanBrightness > 245) issues.push("overexposed");
+  if (placement && placement.status !== "ok") {
+    issues.push(placement.status === "clipped" ? "clipped" : "unverified-crop");
   }
 
   let title = "촬영 품질 확인 완료";
   let description = "";
 
-  if (issues.includes("blur")) {
-    title = "초점이 흐려서 저장하지 않았어요";
+  if (issues.includes("unverified-crop")) {
+    title = "편지 영역을 확인해 주세요";
     description =
-      "흔들림이 감지됐어요. 밝은 곳에서 편지를 평평하게 두고 다시 찍어 주세요.";
+      "편지 전체를 확인하지 못했어요. 영역을 수정하거나 원본을 확대해 글씨가 잘리지 않았는지 확인해 주세요.";
+  } else if (issues.includes("overexposed")) {
+    title = "빛 반사로 글씨가 사라지지 않았는지 확인해 주세요";
+    description =
+      "글씨를 확대해 확인하거나 빛 반사를 피해서 다시 촬영해 주세요.";
+  } else if (issues.includes("uncertain")) {
+    title = "글씨를 확대해서 확인해 주세요";
+    description =
+      "글씨가 적거나 옅어 자동 판정이 어려워요. 선명하게 읽히는지 확인한 뒤 사용해 주세요.";
+  } else if (issues.includes("blur")) {
+    title = "초점이 흐릴 수 있어요";
+    description =
+      "글씨를 확대해서 확인해 주세요. 흐리다면 잠시 멈추고 다시 찍어 주세요.";
   } else if (issues.includes("clipped")) {
     title = "편지 모서리가 잘렸어요";
     description =
       "편지 전체가 화면 안에 모두 들어오도록 조금 뒤로 물러서 다시 찍어 주세요.";
   } else if (issues.includes("dark")) {
-    title = "사진이 너무 어두워서 저장하지 않았어요";
+    title = "사진이 너무 어두울 수 있어요";
     description =
       "조금 더 밝은 곳에서 편지 글씨가 선명하게 보이도록 다시 찍어 주세요.";
   } else if (issues.includes("shadow")) {

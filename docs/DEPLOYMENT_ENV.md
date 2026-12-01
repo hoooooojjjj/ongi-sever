@@ -52,3 +52,5 @@ Railway와 Vercel은 연결된 GitHub `main`을 각각 자동 배포합니다. G
 ## 로컬 확인
 
 루트 `.env`에 Railway용 설정을 준비했다면 `npm run deploy:check`로 값 노출 없이 형식을 검사합니다. 이 명령은 로컬 파일만 읽고 DB/AI/배포를 호출하지 않습니다. 실제 연결은 배포 후 health/ready에서 확인합니다.
+
+카메라 ML은 앱 빌드에 포함된 같은 출처의 정적 모델·단일 스레드 WASM을 사용하며 추가 환경변수나 브라우저 AI 키가 없습니다. `deployment/env-contract.json`에 새 항목을 추가하지 않습니다. `/`·`/dashboard/` base별 정적 자산 제공은 [배포 가이드](DEPLOYMENT.md)의 카메라 항목을 확인합니다.
