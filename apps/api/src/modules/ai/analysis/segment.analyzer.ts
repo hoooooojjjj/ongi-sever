@@ -25,6 +25,7 @@ const output = z
           .object({
             segmentId: z.string().min(1),
             guidelineClauseId: z.string(),
+            reason: z.string().trim().min(1).max(200).optional(),
           })
           .strict(),
       )
@@ -110,6 +111,11 @@ export async function judgeSegments(
     selected.map((s) => s.id);
   requestSchema.properties.evidence.items.properties.guidelineClauseId.enum =
     guideline.clauses.map((c) => c.id);
+  requestSchema.properties.evidence.items.required = [
+    "segmentId",
+    "guidelineClauseId",
+    "reason",
+  ];
   const raw = await callGeminiJson(
     {
       systemInstruction: {
@@ -117,7 +123,7 @@ export async function judgeSegments(
           {
             text:
               instruction +
-              " 판단을 직접 뒷받침하는 근거 문장만 최소한으로 선택하고, 본문 전체나 관련 없는 앞뒤 문장은 선택하지 마라.\n" +
+              " 판단을 직접 뒷받침하는 근거 문장만 최소한으로 선택하고, 본문 전체나 관련 없는 앞뒤 문장은 선택하지 마라. 각 근거 항목의 reason에는 해당 문장이 왜 그 조항의 근거인지 짧은 한 줄 설명(예: '삶에 대한 심한 무기력 표현', '순수 광고·판매 유도 문구')을 작성하라.\n" +
               JSON.stringify(guideline),
           },
         ],

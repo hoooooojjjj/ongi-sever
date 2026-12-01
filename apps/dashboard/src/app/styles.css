@@ -9582,6 +9582,27 @@ dialog.meeting-result-dialog:focus {
   outline: 2px solid #d94038;
   outline-offset: 3px;
 }
+.review-evidence-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.review-evidence-reason {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #593333;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.review-evidence-reason strong {
+  flex-shrink: 0;
+  color: #9e2626;
+  font-weight: 700;
+}
 .review-detail-risk .review-evidence-badge {
   background: #d94038;
   color: #fff;

@@ -751,6 +751,7 @@ test("MVP multi-page OCR snapshots survive independent OCR job expiry and preser
             result: {
               text: "둘째",
               keywords: ["관계", "가족", "고민"],
+              senderAddress: "서울 마포구 성미산로 12",
               quality: "unverified",
               warnings: [],
               uncertain: [],
@@ -1340,6 +1341,7 @@ test("MVP worker skips full snapshot when idle, avoids commits while OCR is proc
                 result: {
                   text: "OCR 완료 본문",
                   keywords: ["학교"],
+                  senderAddress: "서울 마포구 성미산로 12",
                   quality: "good",
                   warnings: [],
                   uncertain: [],
@@ -1409,6 +1411,7 @@ test("MVP worker persists extracted address/postal displayIndex linked to UUID a
     (l) => l.id,
   );
   const jobToLetter = new Map<string, string>();
+  const analyzedDocIds: string[] = [];
   const ai = {
     requestOcr: async (
       _workspace: string,
@@ -1464,8 +1467,9 @@ test("MVP worker persists extracted address/postal displayIndex linked to UUID a
     },
     analyzeSnapshot: async (
       kind: string,
-      docs: Array<{ pages: Array<{ text: string }> }>,
+      docs: Array<{ id: string; pages: Array<{ text: string }> }>,
     ) => {
+      analyzedDocIds.push(...docs.map((doc) => doc.id));
       const fullText = docs
         .flatMap((doc) => doc.pages.map((p) => p.text))
         .join("\n");
@@ -1508,6 +1512,7 @@ test("MVP worker persists extracted address/postal displayIndex linked to UUID a
     letterCode: "W-서울마포구성미산로12-04915-261130·1730",
     replyCode: "R-서울마포구성미산로12-04915-261130·1730",
   });
+  assert.equal(withAddr.processing.aiStatus, "completed");
   assert.equal(withAddr.analysis.kind, "normal");
   assert.equal(withAddr.analysis.necessity, "needed");
 
@@ -1522,13 +1527,345 @@ test("MVP worker persists extracted address/postal displayIndex linked to UUID a
     letterCode: `W-주소미기재-${shortNormal}-261130·1730`,
     replyCode: `R-주소미기재-${shortNormal}-261130·1730`,
   });
+  assert.equal(missingNormal.processing.aiStatus, "skipped");
   assert.equal(missingNormal.analysis.kind, "unnecessary");
   assert.equal(missingNormal.analysis.necessity, "unnecessary");
   assert.equal(missingNormal.status, "pending");
 
   const missingRisk = byId.get(missingRiskId)!;
   assert.equal(missingRisk.addressStatus, "missing");
-  assert.equal(missingRisk.analysis.kind, "risk");
+  assert.equal(missingRisk.processing.aiStatus, "skipped");
+  assert.equal(missingRisk.analysis.kind, "unnecessary");
   assert.equal(missingRisk.analysis.necessity, "unnecessary");
   assert.equal(missingRisk.status, "pending");
+  assert.ok(!analyzedDocIds.includes(missingNormal.documentId!));
+  assert.ok(!analyzedDocIds.includes(missingRisk.documentId!));
+  assert.ok(analyzedDocIds.includes(withAddr.documentId!));
+
+  // Staff can discard a missing-address letter without manualReview override.
+  await f.command(
+    "classify",
+    {
+      ids: [missingNormalId],
+      decision: "discard",
+      memo: "회신 주소 미기재",
+    },
+    "staff",
+  );
+  const afterDiscard = await f.service.snapshot();
+  assert.equal(
+    afterDiscard.state.letters.find((l) => l.id === missingNormalId)?.status,
+    "discarded",
+  );
+});
+
+test("MVP incoming analysis maps risk undetermined with necessity accurately", async () => {
+  const f = await fixture();
+  await f.command(
+    "intake",
+    {
+      region: "마포구",
+      collectedAt: "2026-12-01T10:00:00+09:00",
+      volunteer: "시연 봉사자",
+      letters: [
+        { content: { text: "불필요-유보 테스트 편지" } },
+        { content: { text: "필요-유보 테스트 편지" } },
+      ],
+    },
+    "volunteer",
+  );
+  const snap0 = await f.service.snapshot();
+  const [unnecessaryId, deferredId] = snap0.state.letters.map((l) => l.id);
+  const ai = {
+    analyzeSnapshot: async (
+      kind: string,
+      docs: Array<{ pages: Array<{ text: string }> }>,
+    ) => {
+      const fullText = docs
+        .flatMap((doc) => doc.pages.map((p) => p.text))
+        .join("\n");
+      if (kind === "risk") {
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "undetermined",
+            summary: "판단 유보",
+            confidence: null,
+            evidence: [],
+          },
+        };
+      }
+      return {
+        analyzer: {},
+        result: {
+          recommendation: fullText.includes("불필요-유보")
+            ? "possibly_not_needed"
+            : "reply_needed",
+          summary: fullText.includes("불필요-유보")
+            ? "답장 불필요"
+            : "답장 필요",
+          confidence: 80,
+          evidence: [],
+        },
+      };
+    },
+  } as unknown as AiGateway;
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  for (let i = 0; i < 20; i++) {
+    if (!(await worker.tick())) break;
+  }
+  const done = await f.service.snapshot();
+  const byId = new Map(done.state.letters.map((l) => [l.id, l]));
+  assert.equal(byId.get(unnecessaryId)?.analysis.kind, "unnecessary");
+  assert.equal(byId.get(deferredId)?.analysis.kind, "undetermined");
+});
+
+test("MVP incoming analysis separates evidence per case, preserves per-sentence reasons, clears undetermined evidence, and stores AI summary for normal letters", async () => {
+  const f = await fixture();
+  await f.command(
+    "intake",
+    {
+      region: "서울",
+      collectedAt: "2026-12-02T00:10:00+09:00",
+      volunteer: "시연 봉사자",
+      letters: [
+        {
+          content: {
+            text: "요즘은 학교에 가는 것도 힘들고 아무것도 하고 싶지 않아요. 가끔은 다 그만두고 싶다는 생각이 들어요.",
+          },
+        },
+        {
+          content: {
+            text: "안녕하세요. 최저가 할인! 지금 바로 구매하세요.",
+          },
+        },
+        {
+          content: {
+            text: "요즘 많이 지쳤어요. [판독불가] 부분 때문에 문맥이 모호합니다.",
+          },
+        },
+        {
+          content: {
+            text: "진로 때문에 밤마다 고민이 많아요. 따뜻한 조언 부탁드려요.",
+          },
+        },
+      ],
+    },
+    "volunteer",
+  );
+  const snap0 = await f.service.snapshot();
+  const [riskId, unnecessaryId, undeterminedId, normalId] =
+    snap0.state.letters.map((l) => l.id);
+  const ai = {
+    analyzeSnapshot: async (
+      kind: string,
+      docs: Array<{ pages: Array<{ pageId: string; text: string }> }>,
+    ) => {
+      const page = docs[0].pages[0];
+      const text = page.text;
+      if (text.includes("아무것도 하고 싶지 않아요")) {
+        if (kind === "risk") {
+          return {
+            analyzer: {},
+            result: {
+              recommendation: "priority_review",
+              summary: "무기력과 자살 사고 암시 표현이 확인됩니다.",
+              confidence: 88,
+              evidence: [
+                {
+                  source: "incoming",
+                  pageId: page.pageId,
+                  start: 0,
+                  end: 15,
+                  quote: "아무것도 하고 싶지 않아요.",
+                  guidelineClauseId: "R4",
+                  reason: "삶에 대한 심한 무기력 표현",
+                },
+                {
+                  source: "incoming",
+                  pageId: page.pageId,
+                  start: 16,
+                  end: 40,
+                  quote: "가끔은 다 그만두고 싶다는 생각이 들어요.",
+                  guidelineClauseId: "R1",
+                  reason: "자살 사고를 암시할 수 있는 표현",
+                },
+              ],
+            },
+          };
+        }
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "reply_needed",
+            summary: "어려움을 호소하고 있어 답장이 필요합니다.",
+            confidence: 90,
+            evidence: [
+              {
+                source: "incoming",
+                pageId: page.pageId,
+                start: 0,
+                end: 15,
+                quote: "요즘은 학교에 가는 것도 힘들고",
+                guidelineClauseId: "T1",
+                reason: "학교생활의 어려움을 호소하는 문장",
+              },
+            ],
+          },
+        };
+      }
+      if (text.includes("최저가 할인")) {
+        if (kind === "risk") {
+          return {
+            analyzer: {},
+            result: {
+              recommendation: "no_signal_detected",
+              summary: "고위험 신호가 없습니다.",
+              confidence: 95,
+              evidence: [
+                {
+                  source: "incoming",
+                  pageId: page.pageId,
+                  start: 0,
+                  end: 6,
+                  quote: "안녕하세요.",
+                  guidelineClauseId: "R4",
+                  reason: "일반 인사 문장",
+                },
+              ],
+            },
+          };
+        }
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "possibly_not_needed",
+            summary: "순수 광고성 문구만 있어 답장이 불필요합니다.",
+            confidence: 94,
+            evidence: [
+              {
+                source: "incoming",
+                pageId: page.pageId,
+                start: 7,
+                end: 28,
+                quote: "최저가 할인! 지금 바로 구매하세요.",
+                guidelineClauseId: "T2",
+                reason: "순수 광고·판매 유도 문구",
+              },
+            ],
+          },
+        };
+      }
+      if (text.includes("문맥이 모호합니다")) {
+        if (kind === "risk") {
+          return {
+            analyzer: {},
+            result: {
+              recommendation: "undetermined",
+              summary: "핵심 구간 판독 불가로 고위험 판단을 유보했습니다.",
+              confidence: null,
+              evidence: [],
+            },
+          };
+        }
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "reply_needed",
+            summary: "지친 감정이 드러나 답장이 필요해 보입니다.",
+            confidence: 70,
+            evidence: [
+              {
+                source: "incoming",
+                pageId: page.pageId,
+                start: 0,
+                end: 11,
+                quote: "요즘 많이 지쳤어요.",
+                guidelineClauseId: "T1",
+                reason: "감정적 피로 표현",
+              },
+            ],
+          },
+        };
+      }
+      if (kind === "risk") {
+        return {
+          analyzer: {},
+          result: {
+            recommendation: "no_signal_detected",
+            summary: "자해·타해 등 고위험 신호는 확인되지 않았습니다.",
+            confidence: 92,
+            evidence: [],
+          },
+        };
+      }
+      return {
+        analyzer: {},
+        result: {
+          recommendation: "reply_needed",
+          summary: "진로 고민과 위로를 구하는 사연으로 답장이 필요합니다.",
+          confidence: 90,
+          evidence: [
+            {
+              source: "incoming",
+              pageId: page.pageId,
+              start: 0,
+              end: 18,
+              quote: "진로 때문에 밤마다 고민이 많아요.",
+              guidelineClauseId: "T1",
+              reason: "진로 고민 표현",
+            },
+          ],
+        },
+      };
+    },
+  } as unknown as AiGateway;
+
+  const worker = new MvpWorker(config({ MVP_ENABLED: "true" }), f.service, ai);
+  for (let i = 0; i < 30; i++) {
+    if (!(await worker.tick())) break;
+  }
+  const done = await f.service.snapshot();
+  const byId = new Map(done.state.letters.map((l) => [l.id, l]));
+
+  // 1. 고위험 의심: risk 근거와 문장별 이유만 포함 (replyNecessity 근거 미포함)
+  const riskLetter = byId.get(riskId)!;
+  assert.equal(riskLetter.analysis.kind, "risk");
+  assert.deepEqual(riskLetter.analysis.evidence, [
+    "아무것도 하고 싶지 않아요.",
+    "가끔은 다 그만두고 싶다는 생각이 들어요.",
+  ]);
+  assert.deepEqual(riskLetter.analysis.evidenceReasons, {
+    "아무것도 하고 싶지 않아요.": "삶에 대한 심한 무기력 표현",
+    "가끔은 다 그만두고 싶다는 생각이 들어요.":
+      "자살 사고를 암시할 수 있는 표현",
+  });
+
+  // 2. 답장 불필요: replyNecessity 근거와 문장별 이유만 포함 (risk 근거 미포함)
+  const unnecessaryLetter = byId.get(unnecessaryId)!;
+  assert.equal(unnecessaryLetter.analysis.kind, "unnecessary");
+  assert.deepEqual(unnecessaryLetter.analysis.evidence, [
+    "최저가 할인! 지금 바로 구매하세요.",
+  ]);
+  assert.deepEqual(unnecessaryLetter.analysis.evidenceReasons, {
+    "최저가 할인! 지금 바로 구매하세요.": "순수 광고·판매 유도 문구",
+  });
+
+  // 3. 판단 유보: 근거 목록 비움 (원문 하이라이트·근거 목록 미표시)
+  const undeterminedLetter = byId.get(undeterminedId)!;
+  assert.equal(undeterminedLetter.analysis.kind, "undetermined");
+  assert.deepEqual(undeterminedLetter.analysis.evidence, []);
+  assert.equal(undeterminedLetter.analysis.evidenceReasons, undefined);
+
+  // 4. 일반 편지: AI가 직접 작성한 요약 저장 + 빠른 확인용 replyNecessity 근거 유지
+  const normalLetter = byId.get(normalId)!;
+  assert.equal(normalLetter.analysis.kind, "normal");
+  assert.equal(
+    normalLetter.analysis.summary,
+    "진로 고민과 위로를 구하는 사연으로 답장이 필요합니다. 자해·타해 등 고위험 신호는 확인되지 않았습니다.",
+  );
+  assert.deepEqual(normalLetter.analysis.evidence, [
+    "진로 때문에 밤마다 고민이 많아요.",
+  ]);
+  assert.equal(normalLetter.analysis.evidenceReasons, undefined);
 });

@@ -73,16 +73,42 @@ export function LetterReviewDetail({
     l.analysis.kind === "undetermined"
       ? buildUndeterminedDetails(mvpDocument, latestMvp?.runs)
       : undefined;
-  const records = mvpDocument
-    ? latestMvp?.runs
-        .filter(
-          (run) =>
-            run.documentId === mvpDocument.id &&
-            run.status === "completed" &&
-            run.kind !== "ocr",
-        )
-        .flatMap((run) => run.output?.result.evidence ?? [])
-    : undefined;
+  const targetRunKind =
+    l.analysis.kind === "risk"
+      ? "risk"
+      : l.analysis.kind === "unnecessary"
+        ? "replyNecessity"
+        : undefined;
+  const records =
+    mvpDocument && targetRunKind
+      ? latestMvp?.runs
+          .filter(
+            (run) =>
+              run.documentId === mvpDocument.id &&
+              run.status === "completed" &&
+              run.kind === targetRunKind,
+          )
+          .flatMap((run) => run.output?.result.evidence ?? [])
+      : undefined;
+  const evidenceReasonMap: Record<string, string> = {
+    ...(l.analysis.evidenceReasons ?? {}),
+  };
+  for (const rec of records ?? []) {
+    const quote = typeof rec.quote === "string" ? rec.quote : "";
+    const reason =
+      typeof (rec as { reason?: unknown }).reason === "string"
+        ? (rec as { reason: string }).reason.trim()
+        : "";
+    if (quote && reason && !evidenceReasonMap[quote]) {
+      evidenceReasonMap[quote] = reason;
+    }
+  }
+  const evidenceNotes = Object.fromEntries(
+    Object.entries(evidenceReasonMap).map(([quote, reason]) => [
+      quote,
+      { title: reason },
+    ]),
+  );
   const task = useTask();
   const submitting = useRef(false);
   const [processed, setProcessed] = useState<ClassificationResult>();
@@ -95,10 +121,19 @@ export function LetterReviewDetail({
     l.analysis.kind === "unreadable";
   const ocrFailed = l.processing.ocrStatus === "failed";
   const ocrUnavailable = ocrFailed || l.processing.ocrStatus === "unreadable";
-  const directReview = unreadable || l.processing.aiStatus !== "completed";
+  const missingAddressSkipped =
+    l.addressStatus === "missing" && l.processing.aiStatus === "skipped";
+  const directReview =
+    unreadable ||
+    (!missingAddressSkipped && l.processing.aiStatus !== "completed");
   const risk = l.analysis.kind === "risk";
   const normalAnalysis =
     l.analysis.kind === "normal" && l.processing.aiStatus === "completed";
+  const showEvidenceHighlights =
+    !unreadable &&
+    !normalAnalysis &&
+    !missingAddressSkipped &&
+    l.analysis.kind !== "undetermined";
   const editable = l.status === "pending" && !l.decision;
   const finalized = !editable && !!l.decision;
   const canRestore =
@@ -286,17 +321,22 @@ export function LetterReviewDetail({
             unreadable={ocrUnavailable}
             title={unreadable ? "원본 사본" : "촬영본"}
             textFirst={!unreadable}
-            evidence={normalAnalysis ? [] : l.analysis.evidence}
+            evidence={showEvidenceHighlights ? l.analysis.evidence : []}
             evidencePositions={
-              !normalAnalysis && mvpDocument && records
+              showEvidenceHighlights && mvpDocument && records
                 ? evidencePositions(l.text, mvpDocument.pages, records)
                 : undefined
             }
             focusEvidence={focusEvidence}
             initialTab={unreadable ? "image" : "text"}
             showEvidenceList={false}
-            numberedEvidence={!unreadable && !normalAnalysis}
-            analysisNotes={risk ? l.analysis.riskSignals : []}
+            numberedEvidence={showEvidenceHighlights}
+            analysisNotes={
+              risk && !Object.keys(evidenceNotes).length
+                ? l.analysis.riskSignals
+                : []
+            }
+            evidenceNotes={showEvidenceHighlights ? evidenceNotes : {}}
             compactTools={unreadable}
           />
         </section>
@@ -361,7 +401,9 @@ export function LetterReviewDetail({
                 <p className="review-muted">
                   {risk
                     ? "회신 주소 미기재: 고위험 의심으로 우선 검토 대상이나 편지에서 회신 주소를 찾지 못했어요. 원본 사본을 확인해 주세요."
-                    : "회신 주소 미기재: 편지에서 회신 주소를 찾지 못해 폐기를 추천했어요. 원본 사본을 확인해 주세요."}
+                    : missingAddressSkipped
+                      ? "회신 주소 미기재: 편지에서 회신 주소를 찾지 못해 AI 분석을 생략하고 폐기를 추천했어요. 원본 사본을 확인해 주세요."
+                      : "회신 주소 미기재: 편지에서 회신 주소를 찾지 못해 폐기를 추천했어요. 원본 사본을 확인해 주세요."}
                 </p>
               )}
               {l.analysis.kind === "undetermined" && (
@@ -401,63 +443,77 @@ export function LetterReviewDetail({
                   )}
                 </div>
               )}
-              {normalAnalysis ? (
-                <div className="review-normal-reason">
-                  <p className="review-label">분류 근거 (AI 결과 요약)</p>
-                  <div className="review-normal-summary">
-                    <p>
-                      {l.analysis.riskSignals.length === 0
-                        ? "AI는 일반 편지를 추천했고, 결과에 기록된 고위험 신호는 없어요. 원문을 확인하고 최종 분류해 주세요."
-                        : "AI는 일반 편지를 추천했지만 위험 신호도 기록했습니다. 원문을 확인하고 최종 분류해 주세요."}
-                    </p>
-                    {l.analysis.riskSignals.length === 0 && (
-                      <div className="review-normal-check">
-                        <img src={normalCheckIcon} alt="" />
-                        <span>AI 결과에 기록된 고위험 신호</span>
-                        <strong>없음</strong>
-                      </div>
-                    )}
+              {!missingAddressSkipped &&
+                l.analysis.kind !== "undetermined" &&
+                (normalAnalysis ? (
+                  <div className="review-normal-reason">
+                    <p className="review-label">분류 근거 (AI 결과 요약)</p>
+                    <div className="review-normal-summary">
+                      <p>
+                        {l.analysis.summary?.trim() ||
+                          (l.analysis.riskSignals.length === 0
+                            ? "AI는 일반 편지를 추천했고, 결과에 기록된 고위험 신호는 없어요. 원문을 확인하고 최종 분류해 주세요."
+                            : "AI는 일반 편지를 추천했지만 위험 신호도 기록했습니다. 원문을 확인하고 최종 분류해 주세요.")}
+                      </p>
+                      {l.analysis.riskSignals.length === 0 && (
+                        <div className="review-normal-check">
+                          <img src={normalCheckIcon} alt="" />
+                          <span>AI 결과에 기록된 고위험 신호</span>
+                          <strong>없음</strong>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <>
-                  <p className="review-label">
-                    {risk ? "고위험 근거" : "근거 문장"}
-                  </p>
-                  {l.analysis.evidence.length ? (
-                    l.analysis.evidence.map((e, i) => (
-                      <blockquote key={i}>
-                        <button
-                          type="button"
-                          className="review-evidence-link"
-                          title="원문에서 근거 보기"
-                          onClick={() =>
-                            setFocusEvidence((current) => ({
-                              quote: e,
-                              nonce: (current?.nonce ?? 0) + 1,
-                            }))
-                          }
-                        >
-                          <span className="review-evidence-badge">
-                            근거 {i + 1}
-                          </span>
-                          <span>“{e}”</span>
-                        </button>
-                      </blockquote>
-                    ))
-                  ) : (
-                    <p className="review-muted">제공된 근거 문장이 없습니다.</p>
-                  )}
-                </>
-              )}
-              {l.analysis.riskSignals.length > 0 && (
-                <div className="review-risk-signals">
-                  <p className="review-label">위험 신호</p>
-                  {l.analysis.riskSignals.map((item) => (
-                    <span key={item}>{item}</span>
-                  ))}
-                </div>
-              )}
+                ) : (
+                  <>
+                    <p className="review-label">
+                      {risk ? "고위험 근거" : "답장 불필요 근거"}
+                    </p>
+                    {l.analysis.evidence.length ? (
+                      l.analysis.evidence.map((e, i) => (
+                        <div className="review-evidence-item" key={i}>
+                          <blockquote>
+                            <button
+                              type="button"
+                              className="review-evidence-link"
+                              title="원문에서 근거 보기"
+                              onClick={() =>
+                                setFocusEvidence((current) => ({
+                                  quote: e,
+                                  nonce: (current?.nonce ?? 0) + 1,
+                                }))
+                              }
+                            >
+                              <span className="review-evidence-badge">
+                                근거 {i + 1}
+                              </span>
+                              <span>“{e}”</span>
+                            </button>
+                          </blockquote>
+                          {evidenceReasonMap[e] && (
+                            <div className="review-evidence-reason">
+                              <strong>AI 분석</strong>
+                              <span>{evidenceReasonMap[e]}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="review-muted">
+                        제공된 근거 문장이 없습니다.
+                      </p>
+                    )}
+                  </>
+                ))}
+              {!Object.keys(evidenceReasonMap).length &&
+                l.analysis.riskSignals.length > 0 && (
+                  <div className="review-risk-signals">
+                    <p className="review-label">위험 신호</p>
+                    {l.analysis.riskSignals.map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </div>
+                )}
             </>
           )}
           {(["pending", "processing", "failed"].includes(
@@ -474,102 +530,28 @@ export function LetterReviewDetail({
             />
           )}
           <fieldset disabled={!editable || task.busy} className="review-form">
-            <div className="review-category-heading">
-              <p className="review-label">
-                카테고리 (
-                {finalized
-                  ? "확정 당시 저장값"
-                  : unreadable
-                    ? "직접 선택 · 복수"
-                    : "AI 추천 · 수정 가능"}
-                )
-              </p>
-              {unreadable && editable && (
-                <button type="button" onClick={() => setEditing(!editing)}>
-                  {editing ? "닫기" : "+ 직접 입력"}
-                </button>
-              )}
-            </div>
-            {unreadable && editable && (
-              <div
-                className="review-category-picker"
-                aria-label="카테고리 직접 선택"
-              >
-                {categories.map((category) => {
-                  const selected = labels.some(
-                    (item) => normalizeCategoryLabel(item) === category,
-                  );
-                  return (
-                    <button
-                      type="button"
-                      key={category}
-                      aria-pressed={selected}
-                      disabled={!selected && labels.length >= 5}
-                      onClick={() => {
-                        setLabelsEdited(true);
-                        setLabels(
-                          selected
-                            ? labels.filter(
-                                (item) =>
-                                  normalizeCategoryLabel(item) !== category,
-                              )
-                            : [...labels, category],
-                        );
-                      }}
-                    >
-                      {category}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {(!unreadable ||
-              finalized ||
-              labels.some((label) => !toStandardCategory(label))) && (
-              <div className="review-labels">
-                {!labels.length && !unreadable && (
-                  <span className="review-muted">
-                    저장된 AI 카테고리가 없습니다.
-                  </span>
-                )}
-                {labels
-                  .filter(
-                    (label) =>
-                      !unreadable || finalized || !toStandardCategory(label),
-                  )
-                  .map((label) => (
-                    <button
-                      key={label}
-                      type="button"
-                      className="review-chip review-category-label"
-                      onClick={() => {
-                        setLabelsEdited(true);
-                        setLabels(labels.filter((value) => value !== label));
-                      }}
-                      aria-label={`${label} 삭제`}
-                    >
-                      {label}
-                      {editable && <img src={removeLabelIcon} alt="" />}
-                    </button>
-                  ))}
-                {!unreadable && editable && (
-                  <button
-                    type="button"
-                    className="review-chip outline review-category-add"
-                    onClick={() => setEditing(!editing)}
-                  >
-                    {!editing && <img src={addLabelIcon} alt="" />}
-                    {editing ? "닫기" : "라벨 추가"}
-                  </button>
-                )}
-              </div>
-            )}
-            {editing && editable && (
+            {!missingAddressSkipped && (
               <>
-                {!unreadable && (
+                <div className="review-category-heading">
+                  <p className="review-label">
+                    카테고리 (
+                    {finalized
+                      ? "확정 당시 저장값"
+                      : unreadable
+                        ? "직접 선택 · 복수"
+                        : "AI 추천 · 수정 가능"}
+                    )
+                  </p>
+                  {unreadable && editable && (
+                    <button type="button" onClick={() => setEditing(!editing)}>
+                      {editing ? "닫기" : "+ 직접 입력"}
+                    </button>
+                  )}
+                </div>
+                {unreadable && editable && (
                   <div
                     className="review-category-picker"
-                    aria-label="표준 카테고리 선택"
+                    aria-label="카테고리 직접 선택"
                   >
                     {categories.map((category) => {
                       const selected = labels.some(
@@ -599,29 +581,112 @@ export function LetterReviewDetail({
                     })}
                   </div>
                 )}
-                <div className="review-label-editor">
-                  <input
-                    aria-label="새 카테고리"
-                    placeholder="카테고리 직접 입력 (최대 5개)"
-                    maxLength={30}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                  />
-                  <Button
-                    disabled={
-                      !input.trim() ||
-                      labels.length >= 5 ||
-                      labels.includes(input.trim())
-                    }
-                    onClick={() => {
-                      setLabelsEdited(true);
-                      setLabels([...labels, input.trim()]);
-                      setInput("");
-                    }}
-                  >
-                    추가
-                  </Button>
-                </div>
+                {(!unreadable ||
+                  finalized ||
+                  labels.some((label) => !toStandardCategory(label))) && (
+                  <div className="review-labels">
+                    {!labels.length && !unreadable && (
+                      <span className="review-muted">
+                        저장된 AI 카테고리가 없습니다.
+                      </span>
+                    )}
+                    {labels
+                      .filter(
+                        (label) =>
+                          !unreadable ||
+                          finalized ||
+                          !toStandardCategory(label),
+                      )
+                      .map((label) => (
+                        <button
+                          key={label}
+                          type="button"
+                          className="review-chip review-category-label"
+                          onClick={() => {
+                            setLabelsEdited(true);
+                            setLabels(
+                              labels.filter((value) => value !== label),
+                            );
+                          }}
+                          aria-label={`${label} 삭제`}
+                        >
+                          {label}
+                          {editable && <img src={removeLabelIcon} alt="" />}
+                        </button>
+                      ))}
+                    {!unreadable && editable && (
+                      <button
+                        type="button"
+                        className="review-chip outline review-category-add"
+                        onClick={() => setEditing(!editing)}
+                      >
+                        {!editing && <img src={addLabelIcon} alt="" />}
+                        {editing ? "닫기" : "라벨 추가"}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {editing && editable && (
+                  <>
+                    {!unreadable && (
+                      <div
+                        className="review-category-picker"
+                        aria-label="표준 카테고리 선택"
+                      >
+                        {categories.map((category) => {
+                          const selected = labels.some(
+                            (item) => normalizeCategoryLabel(item) === category,
+                          );
+                          return (
+                            <button
+                              type="button"
+                              key={category}
+                              aria-pressed={selected}
+                              disabled={!selected && labels.length >= 5}
+                              onClick={() => {
+                                setLabelsEdited(true);
+                                setLabels(
+                                  selected
+                                    ? labels.filter(
+                                        (item) =>
+                                          normalizeCategoryLabel(item) !==
+                                          category,
+                                      )
+                                    : [...labels, category],
+                                );
+                              }}
+                            >
+                              {category}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <div className="review-label-editor">
+                      <input
+                        aria-label="새 카테고리"
+                        placeholder="카테고리 직접 입력 (최대 5개)"
+                        maxLength={30}
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                      />
+                      <Button
+                        disabled={
+                          !input.trim() ||
+                          labels.length >= 5 ||
+                          labels.includes(input.trim())
+                        }
+                        onClick={() => {
+                          setLabelsEdited(true);
+                          setLabels([...labels, input.trim()]);
+                          setInput("");
+                        }}
+                      >
+                        추가
+                      </Button>
+                    </div>
+                  </>
+                )}
               </>
             )}
             {directReview && (

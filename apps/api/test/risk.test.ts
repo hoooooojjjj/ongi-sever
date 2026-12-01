@@ -334,3 +334,65 @@ test("risk HTTP is opt-in and authenticated, validates body/limits and never sen
     await off.close();
   }
 });
+
+test("risk requires per-evidence reason in Gemini JSON schema and preserves restored reason", async () => {
+  const t = input(
+    "아무것도 하고 싶지 않아요.\n가끔은 다 그만두고 싶다는 생각이 들어요.",
+  );
+  let requestedRequired: string[] = [];
+  const res = await judgeRisk(
+    [t],
+    "synthetic",
+    "gemini-test",
+    new AbortController().signal,
+    async (_url, init) => {
+      const body = JSON.parse(String(init?.body));
+      requestedRequired =
+        body.generationConfig.responseJsonSchema.properties.evidence.items
+          .required;
+      const page = JSON.parse(body.contents[0].parts[0].text).pages[0];
+      return Response.json({
+        candidates: [
+          {
+            finishReason: "STOP",
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    recommendation: "priority_review",
+                    summary: "무기력과 자살 사고 암시 표현이 확인됩니다.",
+                    confidence: 88,
+                    evidence: [
+                      {
+                        segmentId: page.segments[0].segmentId,
+                        guidelineClauseId: "R4",
+                        reason: "삶에 대한 심한 무기력 표현",
+                      },
+                      {
+                        segmentId: page.segments[1].segmentId,
+                        guidelineClauseId: "R1",
+                        reason: "자살 사고를 암시할 수 있는 표현",
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      });
+    },
+  );
+  assert.deepEqual(requestedRequired, [
+    "segmentId",
+    "guidelineClauseId",
+    "reason",
+  ]);
+  assert.equal(res.result.recommendation, "priority_review");
+  assert.equal(res.result.evidence.length, 2);
+  assert.equal(res.result.evidence[0].reason, "삶에 대한 심한 무기력 표현");
+  assert.equal(
+    res.result.evidence[1].reason,
+    "자살 사고를 암시할 수 있는 표현",
+  );
+});

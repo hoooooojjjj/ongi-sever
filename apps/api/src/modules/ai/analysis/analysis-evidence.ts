@@ -44,7 +44,11 @@ export function evidenceContext(inputs: Transcript[]) {
     )!.ref.role,
     id: `S${index + 1}`,
   }));
-  const restore = (e: { segmentId: string; guidelineClauseId: string }) => {
+  const restore = (e: {
+    segmentId: string;
+    guidelineClauseId: string;
+    reason?: string;
+  }) => {
     const segment = selected.find((s) => s.id === e.segmentId);
     if (!segment) throw new ServiceError("ANALYSIS_EVIDENCE_SEGMENT_UNKNOWN");
     const page = pages.find((p) => p.pageId === segment.pageId)!;
@@ -63,6 +67,7 @@ export function evidenceContext(inputs: Transcript[]) {
         at = page.text.indexOf(u.quote, at + 1);
       }
     }
+    const reason = e.reason?.trim();
     return {
       quote,
       guidelineClauseId: e.guidelineClauseId,
@@ -70,6 +75,7 @@ export function evidenceContext(inputs: Transcript[]) {
       source: segment.source,
       start: Array.from(page.text.slice(0, start)).length,
       end: Array.from(page.text.slice(0, end)).length,
+      ...(reason ? { reason } : {}),
     };
   };
   return { pages, selected, restore };

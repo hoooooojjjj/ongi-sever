@@ -15,7 +15,7 @@ export const guideline = {
     },
     {
       id: "T4",
-      text: "고민이나 추가 요청 없는 순수 인사·감사만 있으면 possibly_not_needed.",
+      text: "실질적인 고민·감정·근황·소감 없이 단순 한두 줄 의례적 인사나 형식적 감사만 적힌 경우에만 possibly_not_needed. 짧은 감사라도 감정·근황·후속 소감이 담겨 있으면 reply_needed.",
     },
     {
       id: "T5",
