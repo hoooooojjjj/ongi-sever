@@ -69,3 +69,14 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 ## 2026-12-01 촬영·파일 입력 호환
 
 카메라와 파일 입력은 브라우저 내부 ML 검출·모서리 수정·JPEG 품질 확인을 거친 뒤 기존 `/assets`와 업무 명령으로 제출합니다. 공개 `/config`의 장수·파일 제한을 화면에서 읽고 카메라 기본 상한은 10장입니다. HTTP·구형 브라우저의 요청 ID는 공통 UUID 도우미로 생성합니다. API 인증·비밀키·DB·AI 내부 모듈은 변경하지 않았으며 실제 외부 OCR/AI 검증은 포함하지 않습니다. 브라우저 사진 초안 암호화와 실물 미검증 범위는 [카메라 기능](camera-capture.md)을 확인합니다.
+
+## 2026-12-01 회신 주소 미기재 시 AI 분석 생략 및 최우선 폐기 추천
+
+- 고민 편지 이미지 OCR 완료 후 회신 주소가 미기재(`addressStatus === "missing"`)인 경우 `risk`·`replyNecessity` AI 분석 작업을 큐에 넣지 않고 생략(`processing.aiStatus = "skipped"`)하며, 최우선으로 폐기 추천(`analysis.kind = "unnecessary"`, `analysis.necessity = "unnecessary"`)으로 분류합니다.
+- 주소 미기재(`aiStatus: "skipped"`) 편지는 상세 화면에서 근거 문장·카테고리·수동 고위험 신호 입력 UI를 숨기고 직원이 원본 확인 후 바로 분류/폐기 확정할 수 있도록 정리했습니다.
+- 회신 주소가 기재된 편지에서는 `priority_review`(고위험 의심) → `possibly_not_needed`(답장 불필요, `risk=undetermined` 포함) → `normal`(일반 편지) → `undetermined`(판단 유보 · 직원 확인 필요) 순으로 매핑합니다.
+
+## 2026-12-02 케이스별 근거 분리 · 문장별 이유 · 일반 편지 AI 요약 저장
+
+- `MvpWorker.project()`에서 `analysis.evidence`와 `analysis.evidenceReasons`를 최종 분류(`kind`)에 맞는 분석기 결과만으로 분리합니다(`risk`는 고위험 근거만, `unnecessary`는 답장 불필요 근거만, `undetermined`는 빈 배열).
+- 일반 편지(`normal`)는 `replyNecessity.summary`와 `risk.summary`를 결합한 AI 직접 설명을 `analysis.summary`에 저장해 상세 화면의 분류 근거 요약으로 표시합니다.

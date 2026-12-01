@@ -333,8 +333,13 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             u.put("documents", document);
             if (document.replyId) queue(u, document, "rewrite");
             else {
-              queue(u, document, "risk");
-              queue(u, document, "replyNecessity");
+              const letter = document.letterId
+                ? u.get("letters", document.letterId)
+                : undefined;
+              if (letter?.addressStatus !== "missing") {
+                queue(u, document, "risk");
+                queue(u, document, "replyNecessity");
+              }
             }
           },
           "completed",
@@ -504,15 +509,21 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             : d.status === "processing"
               ? "processing"
               : "pending";
-    e.processing.aiStatus = ai.some((r) =>
-      ["failed", "blocked"].includes(r.status),
-    )
-      ? "failed"
-      : ai.length && ai.every((r) => r.status === "completed")
-        ? "completed"
-        : ai.some((r) => r.status === "running")
-          ? "processing"
-          : "pending";
+    const missingAddress =
+      !d.replyId &&
+      d.source === "image" &&
+      e.processing.ocrStatus === "completed" &&
+      e.addressStatus === "missing";
+    e.processing.aiStatus =
+      missingAddress && ai.length === 0
+        ? "skipped"
+        : ai.some((r) => ["failed", "blocked"].includes(r.status))
+          ? "failed"
+          : ai.length && ai.every((r) => r.status === "completed")
+            ? "completed"
+            : ai.some((r) => r.status === "running")
+              ? "processing"
+              : "pending";
     e.processing.error = runs.find((r) => r.error)?.error ?? "";
     e.processing.updatedAt = Date.now();
     const outputs = ai
@@ -535,13 +546,19 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
           .map((c) => `${c.criterionId}: ${c.explanation ?? c.status}`);
         e.evidence = [...new Set(result.evidence.map((q) => String(q.quote)))];
       }
+    } else if (missingAddress) {
+      e.analysis = {
+        confidence: null,
+        necessity: "unnecessary",
+        kind: "unnecessary",
+        summary: undefined,
+        evidence: [],
+        evidenceReasons: {},
+        riskSignals: [],
+      };
     } else {
       const risk = outputs.find((r) => r.kind === "risk")?.result,
         necessity = outputs.find((r) => r.kind === "replyNecessity")?.result;
-      const missingAddress =
-        d.source === "image" &&
-        e.processing.ocrStatus === "completed" &&
-        e.addressStatus === "missing";
       const isRisk = risk?.recommendation === "priority_review";
       const confidences = (
         [risk?.confidence, necessity?.confidence] as unknown[]
@@ -554,33 +571,58 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             ),
           )
         : null;
+      const kind = isRisk
+        ? "risk"
+        : necessity?.recommendation === "possibly_not_needed"
+          ? "unnecessary"
+          : risk?.recommendation === "no_signal_detected" &&
+              necessity?.recommendation === "reply_needed"
+            ? "normal"
+            : e.processing.aiStatus === "completed"
+              ? "undetermined"
+              : "awaiting";
+      const sourceEvidence =
+        kind === "risk"
+          ? (risk?.evidence ?? [])
+          : kind === "unnecessary" || kind === "normal"
+            ? (necessity?.evidence ?? [])
+            : [];
+      const evidenceReasons: Record<string, string> = {};
+      if (kind === "risk" || kind === "unnecessary") {
+        for (const item of sourceEvidence) {
+          const quote = String(item.quote ?? "");
+          const reason =
+            typeof (item as { reason?: unknown }).reason === "string"
+              ? (item as { reason: string }).reason.trim()
+              : "";
+          if (quote && reason && !evidenceReasons[quote]) {
+            evidenceReasons[quote] = reason;
+          }
+        }
+      }
+      const summary =
+        kind === "normal"
+          ? [necessity?.summary, risk?.summary]
+              .map((s) => (typeof s === "string" ? s.trim() : ""))
+              .filter(Boolean)
+              .join(" ") || undefined
+          : kind === "risk"
+            ? risk?.summary?.trim() || undefined
+            : kind === "unnecessary"
+              ? necessity?.summary?.trim() || undefined
+              : undefined;
       e.analysis = {
         confidence: averageConfidence,
-        necessity: missingAddress
-          ? "unnecessary"
-          : necessity?.recommendation === "reply_needed"
+        necessity:
+          necessity?.recommendation === "reply_needed"
             ? "needed"
             : necessity?.recommendation === "possibly_not_needed"
               ? "unnecessary"
               : "unknown",
-        kind: isRisk
-          ? "risk"
-          : necessity?.recommendation === "possibly_not_needed" ||
-              (missingAddress && e.processing.aiStatus === "completed")
-            ? "unnecessary"
-            : risk?.recommendation === "no_signal_detected" &&
-                necessity?.recommendation === "reply_needed"
-              ? "normal"
-              : e.processing.aiStatus === "completed"
-                ? "undetermined"
-                : "awaiting",
-        evidence: [
-          ...new Set(
-            outputs.flatMap((r) =>
-              r.result.evidence.map((q) => String(q.quote)),
-            ),
-          ),
-        ],
+        kind,
+        ...(summary ? { summary } : {}),
+        evidence: [...new Set(sourceEvidence.map((q) => String(q.quote)))],
+        ...(Object.keys(evidenceReasons).length ? { evidenceReasons } : {}),
         riskSignals: isRisk ? [risk.summary] : [],
       };
     }

@@ -51,3 +51,11 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 
 - `segment.analyzer.ts`에서 `no_signal_detected` 결과를 `uncertain`/`[판독불가]` 존재만으로 무조건 `undetermined`로 덮어쓰던 후처리 규칙을 제거했습니다. OCR의 `uncertain`·`[판독불가]` 정보는 이미 모델에 함께 전달되므로, `risk-sentence-v3` 프롬프트 기준으로 문맥 파악이 실제로 막혀 판단할 수 없을 때만 Gemini가 `undetermined`를 반환합니다. 전체 텍스트가 판독 불가인 경우는 기존처럼 모델 호출 없이 `undetermined`를 반환합니다.
 - 답장 필요성 분석의 키워드 추출(`necessity-sentence-category-v5`)도 11개 표준 카테고리 Enum(1~3개, 미해당 시 `기타`)으로 통일했습니다.
+
+## 2026-12-01 답장 필요성 T4 기준 초엄격화
+
+- `temporary-reply-necessity-v1`의 T4 조항을 실질적 고민·감정·근황·소감 없는 단순 한두 줄 의례적 인사/형식적 감사로 한정하고, 짧은 감사라도 감정·근황·후속 소감이 담겨 있으면 `reply_needed`로 분류하도록 기준을 강화했습니다.
+
+## 2026-12-02 근거 문장별 이유(`reason`) 추출 추가
+
+- `segment.analyzer.ts`의 Gemini 출력 JSON 스키마와 `analysis-evidence.ts` 복원 결과에 문장별 짧은 한 줄 이유(`evidence[].reason`)를 추가해, 고위험군(`risk`)과 답장 필요성(`replyNecessity`) 각 근거 문장이 왜 해당 조항에 해당하는지 함께 반환합니다.

@@ -462,6 +462,8 @@ export function execute(
       fail(
         a.decision === "hold" ||
           l.processing.aiStatus === "completed" ||
+          (l.addressStatus === "missing" &&
+            l.processing.aiStatus === "skipped") ||
           a.manualReview,
         "MVP_MANUAL_REVIEW_REQUIRED",
       );

@@ -59,7 +59,9 @@ export interface Analysis {
   confidence: number | null;
   /** Retained legacy illustrative number, never displayed as model confidence. */
   sampleConfidence?: number;
+  summary?: string;
   evidence: string[];
+  evidenceReasons?: Record<string, string>;
   riskSignals: string[];
 }
 export interface ReviewPreference {

@@ -490,6 +490,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -523,6 +524,7 @@ export interface operations {
                       /** Format: uuid */
                       pageId: string;
                       quote: string;
+                      reason?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -540,6 +542,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -573,6 +576,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -707,6 +711,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -740,6 +745,7 @@ export interface operations {
                       /** Format: uuid */
                       pageId: string;
                       quote: string;
+                      reason?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -757,6 +763,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -790,6 +797,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -931,6 +939,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -964,6 +973,7 @@ export interface operations {
                       /** Format: uuid */
                       pageId: string;
                       quote: string;
+                      reason?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -981,6 +991,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -1014,6 +1025,7 @@ export interface operations {
                     /** Format: uuid */
                     pageId: string;
                     quote: string;
+                    reason?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -1215,6 +1227,7 @@ export interface operations {
                   /** Format: uuid */
                   pageId: string;
                   quote: string;
+                  reason?: string;
                   /** @enum {string} */
                   source: "incoming" | "reply";
                   start: number;
@@ -1231,6 +1244,7 @@ export interface operations {
                 /** Format: uuid */
                 pageId: string;
                 quote: string;
+                reason?: string;
                 /** @enum {string} */
                 source: "incoming" | "reply";
                 start: number;
