@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 export type OcrStatus =
   "pending" | "processing" | "completed" | "failed" | "unreadable" | "skipped";
 export type AiStatus =
@@ -32,7 +33,7 @@ export function queuedJob(
   const ocrFinishedAt = ocrStartedAt + 1800 + (index % 5) * 700;
   const aiStartedAt = ocrFinishedAt + 700;
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     inputVersion,
     sampleIndex: index,
     scenario,

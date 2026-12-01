@@ -58,3 +58,9 @@ Railway 배포 healthcheck는 배포 준비 확인입니다. 별도로 외부 �
 공식 참고: [Vercel Vite](https://vercel.com/docs/frameworks/frontend/vite), [Railway Docker](https://docs.railway.com/builds/dockerfiles), [Railway rollback](https://docs.railway.com/deployments/deployment-actions), [Supabase environments](https://supabase.com/docs/guides/deployment/managing-environments).
 
 Railway 설정 파일은 절전 비활성화·싱가포르·인스턴스 1개·종료 대기 180초를 지정합니다. 설정 파일 값과 UI가 다르면 저장소 설정이 우선할 수 있으므로 Deploy 설정에서 반영 여부를 확인합니다. 이 종료 대기는 작업 영속성/lease를 대체하지 않습니다.
+
+## 카메라 ML 정적 자산 (2026-12-01)
+
+`npm ci`로 고정된 `scanic-ml@0.2.0`을 설치하고 Vite 빌드가 `assets/camera-ml/`에 모델·WASM·로더를 포함합니다. `publicDir`는 계속 비활성화합니다. `/` 및 `/dashboard/` 두 base에서 같은 출처로 로딩하며 `.wasm`은 `application/wasm`, `.mjs`는 JavaScript MIME으로 제공해야 합니다. 모델 URL을 SPA HTML로 바꾸지 않습니다. 추가 환경변수·API origin·DB 마이그레이션은 없으며 `deployment/env-contract.json`의 공개·비밀 경계는 그대로입니다. COOP/COEP를 추가하지 않고 단일 스레드 Worker를 사용합니다. 모델·사진을 외부 CDN으로 보내지 않습니다.
+
+사용자가 이미 가진 Mock 자료는 암호화 IndexedDB로 이전하므로 검증 시 기존 버전 탭을 닫습니다. 이전 실패·충돌 시 기존 값을 보존합니다. 브라우저 자료는 출처별로 분리되며 HTTPS 주소 변경은 자동 자료 이전이 아닙니다. 실물 모바일 촬영 확인 및 실제 배포는 별도입니다.

@@ -8,6 +8,7 @@ interface PostmanReplyReviewViewProps {
   revisionReply?: Reply;
   pages: Page[];
   busy: boolean;
+  maxPages?: number;
   failure: boolean;
   onFailureChange: (checked: boolean) => void;
   onBack: () => void;
@@ -24,6 +25,7 @@ export function PostmanReplyReviewView({
   revisionReply,
   pages,
   busy,
+  maxPages = 10,
   onBack,
   onAddByCamera,
   onRetakePage,
@@ -132,7 +134,7 @@ export function PostmanReplyReviewView({
           <button
             type="button"
             className="v04-add-tile p07-add-tile"
-            disabled={busy}
+            disabled={busy || pages.length >= maxPages}
             onClick={onAddByCamera}
           >
             <span className="v04-add-plus" aria-hidden="true">

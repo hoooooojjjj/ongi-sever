@@ -10087,3 +10087,59 @@ dialog.letter-hold-dialog .modal {
     margin: 0 0 10px;
   }
 }
+
+/* Automatic camera processing and read-only quality review. */
+.camera-processing-screen {
+  z-index: 1230;
+}
+.camera-processing-preview {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.camera-processing-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.camera-engine-label {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 3;
+  font-size: 11px;
+  color: white;
+  background: #0009;
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.camera-capture-error {
+  position: absolute;
+  bottom: 32px;
+  left: 8px;
+  right: 8px;
+  z-index: 4;
+  background: #8a2525;
+  color: white;
+  padding: 12px;
+}
+.camera-file-warning-image {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.camera-file-warning-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.camera-storage-warning {
+  position: fixed;
+  top: 4px;
+  left: 8px;
+  right: 8px;
+  z-index: 1270;
+  margin: 0;
+}

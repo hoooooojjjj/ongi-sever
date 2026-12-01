@@ -1,3 +1,6 @@
+import { CameraFileReview } from "../camera/CameraFileReview";
+import type { CapturedFramePayload } from "../camera/CameraViewfinder";
+import { createId } from "../id";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "./Primitives";
@@ -8,6 +11,7 @@ export interface EditablePage {
 }
 export interface PageEditorProps {
   maxPages?: number;
+  singleReplacement?: boolean;
   maxFileBytes?: number;
   acceptedTypes?: string[];
   pages: EditablePage[];
@@ -31,14 +35,16 @@ export function PageEditor({
   fileErrorMessage = "JPG·PNG·WebP 파일만 가능하며 장당 500KB 이하를 사용해 주세요.",
   validateAddition,
   renderActions,
-  maxPages = 12,
+  maxPages = 10,
+  singleReplacement = false,
   maxFileBytes = 500000,
   acceptedTypes = ["image/jpeg", "image/png", "image/webp"],
 }: PageEditorProps) {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const [reviewFrames, setReviewFrames] = useState<CapturedFramePayload[]>([]);
   const input = useRef<HTMLInputElement>(null);
-  const replace = useRef<number | null>(null);
+  const replace = useRef<number | null>(singleReplacement ? 0 : null);
   function add(next: EditablePage[]) {
     setError("");
     const validationError = validateAddition?.(next);
@@ -59,6 +65,13 @@ export function PageEditor({
   }
   async function load(files: FileList | null) {
     if (!files?.length) return;
+    if (
+      (replace.current === null ? pages.length + files.length : pages.length) >
+      maxPages
+    ) {
+      setError(`한 통에 최대 ${maxPages}장까지 등록할 수 있습니다.`);
+      return;
+    }
     setReading(true);
     setError("");
     try {
@@ -72,17 +85,36 @@ export function PageEditor({
             r.onerror = () => reject(new Error("이미지를 읽지 못했습니다."));
             r.readAsDataURL(f);
           });
+          const img = new Image();
           await new Promise<void>((resolve, reject) => {
-            const img = new Image();
             img.onload = () => resolve();
             img.onerror = () =>
               reject(new Error("열 수 없는 이미지 파일입니다."));
             img.src = src;
           });
-          return { id: crypto.randomUUID(), name: f.name, src };
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(
+            1,
+            2560 / Math.max(img.naturalWidth, img.naturalHeight),
+          );
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("이미지를 처리하지 못했습니다.");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          return {
+            photo: {
+              id: createId(),
+              name: f.name.replace(/\.[^.]+$/, "") + ".jpg",
+              src: canvas.toDataURL("image/jpeg", 0.9),
+            },
+            canvas,
+            preShotMotion: 0,
+            liveQuad: null,
+          };
         }),
       );
-      add(next);
+      setReviewFrames(replace.current === null ? next : next.slice(0, 1));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -92,6 +124,20 @@ export function PageEditor({
   }
   return (
     <div className="page-editor compact-upload">
+      {reviewFrames.length > 0 && (
+        <CameraFileReview
+          frames={reviewFrames}
+          maxFileBytes={maxFileBytes}
+          onCancel={() => {
+            setReviewFrames([]);
+            replace.current = null;
+          }}
+          onComplete={(photos) => {
+            setReviewFrames([]);
+            add(photos);
+          }}
+        />
+      )}
       {header}
       <div className="upload-intro">
         <strong>사진 {pages.length}장</strong>
@@ -134,13 +180,13 @@ export function PageEditor({
       </div>
       <div className="row wrap">
         <Button
-          disabled={reading}
+          disabled={reading || reviewFrames.length > 0}
           onClick={() => {
-            replace.current = null;
+            replace.current = singleReplacement ? 0 : null;
             input.current?.click();
           }}
         >
-          ＋ 사진 추가
+          {singleReplacement ? "사진 교체" : "＋ 사진 추가"}
         </Button>
         {renderActions?.({
           reading,
@@ -154,7 +200,7 @@ export function PageEditor({
         ref={input}
         type="file"
         accept={acceptedTypes.join(",")}
-        multiple
+        multiple={!singleReplacement}
         hidden
         onChange={(e) => {
           void load(e.target.files);

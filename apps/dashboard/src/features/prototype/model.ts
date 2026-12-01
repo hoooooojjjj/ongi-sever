@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 /** Browser-only demonstration models. These are not a published HTTP contract. */
 import type { ProcessingJob, ProcessingTarget } from "./processing-model";
 import { needsDirectReview } from "./processing-model";
@@ -247,7 +248,7 @@ export interface LetterDraft {
 }
 export function createLetterDraft(pages: Page[], id?: string): LetterDraft {
   return {
-    id: id ?? "A-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
+    id: id ?? "A-" + createId().slice(0, 8).toUpperCase(),
     pages,
   };
 }

@@ -1,9 +1,20 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
-import { createReadStream, existsSync } from "node:fs";
+import {
+  createReadStream,
+  existsSync,
+  readdirSync,
+  readFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
 import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 const guideRoot = fileURLToPath(new URL("./.guide/", import.meta.url));
+const modelRoot = resolve(
+  createRequire(import.meta.url).resolve("scanic-ml/package.json"),
+  "../dist",
+);
+const modelFiles = readdirSync(modelRoot);
 export default defineConfig(({ mode }) => {
   const env = loadEnv(
     mode,
@@ -16,6 +27,39 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      {
+        name: "ongi-camera-model-assets",
+        generateBundle() {
+          for (const file of modelFiles)
+            this.emitFile({
+              type: "asset",
+              fileName: `assets/camera-ml/${file}`,
+              source: readFileSync(resolve(modelRoot, file)),
+            });
+        },
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const path = (req.url ?? "").split("?")[0];
+            const marker = "/assets/camera-ml/";
+            if (!path.includes(marker)) return next();
+            const file = path.slice(path.indexOf(marker) + marker.length);
+            if (!modelFiles.includes(file)) {
+              res.statusCode = 404;
+              res.end();
+              return;
+            }
+            res.setHeader(
+              "Content-Type",
+              file.endsWith(".wasm")
+                ? "application/wasm"
+                : file.endsWith(".mjs")
+                  ? "text/javascript"
+                  : "application/octet-stream",
+            );
+            createReadStream(resolve(modelRoot, file)).pipe(res);
+          });
+        },
+      },
       {
         name: "ongi-local-guide",
         configureServer(server) {
@@ -61,6 +105,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
+    worker: { format: "es" },
     base,
     publicDir: false,
     // envDir stays here. Root .env is server-only, and envPrefix cannot expose it.

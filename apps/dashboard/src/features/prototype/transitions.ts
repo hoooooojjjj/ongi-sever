@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 import { initialState, sampleLetter, sampleReply } from "./fixtures";
 import { batchKey, categories, pending, isPendingMeetingReply } from "./model";
 import type { Command, DemoState, Letter, Page } from "./model";
@@ -80,7 +81,7 @@ export function applyCommand(
       );
       s.imports.push(requestKey);
       s.imports.push(...b.letters.map((l) => `letter:${l.id}`));
-      const id = `F-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+      const id = `F-${createId().slice(0, 8).toUpperCase()}`;
       s.folders.unshift({
         id,
         region: b.region,
@@ -644,7 +645,7 @@ export function applyCommand(
         .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
       requireValue(ls.length, "회의 안건이 없습니다.");
       s.meetings.push({
-        id: `M-${crypto.randomUUID().slice(0, 8)}`,
+        id: `M-${createId().slice(0, 8)}`,
         startedAt: s.now,
         letterIds: ls.map((l) => l.id),
         decisions: {},
@@ -707,7 +708,7 @@ export function applyCommand(
       const d = command.decision;
       requireValue(d.assignee.trim(), "담당자를 입력해 주세요.");
       s.meetings.push({
-        id: `M-${crypto.randomUUID().slice(0, 8)}`,
+        id: `M-${createId().slice(0, 8)}`,
         startedAt: s.now,
         finishedAt: s.now,
         letterIds: [l.id],

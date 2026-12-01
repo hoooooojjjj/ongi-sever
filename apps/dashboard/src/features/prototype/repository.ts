@@ -6,6 +6,8 @@ import { purgeExpiredDiscards } from "./trash";
 export const storageKey = "ongi.prototype.v1";
 export interface StorageAdapter {
   getItem(key: string): string | null;
+  flush?(): Promise<void>;
+  reload?(): Promise<void>;
   setItem(key: string, value: string): void;
 }
 /** Replace this interface's implementation when a verified dashboard API exists. */
@@ -119,7 +121,7 @@ export function createMockRepository(
       emit();
     }
   };
-  const refresh = () => {
+  const refreshCached = () => {
     const result = read();
     if (result.kind === "error") throw block(result.message);
     if (result.kind === "missing") throw block(missingError);
@@ -133,14 +135,28 @@ export function createMockRepository(
         throw block(writeError);
       }
     }
+    if (backing.flush) return backing.flush().then(() => accept(result.state));
     accept(result.state);
+  };
+  const refresh = () => {
+    if (backing.reload || backing.flush)
+      return (async () => {
+        await backing.flush?.();
+        await backing.reload?.();
+        await refreshCached();
+      })();
+    return refreshCached();
   };
   const onStorage = (e: StorageEvent) => {
     if (e.key === storageKey || e.key === null) {
       try {
-        refresh();
+        const task = refresh();
+        if (task)
+          void task.catch(() => {
+            block(readError);
+          });
       } catch {
-        /* The recovery UI subscribes to the error. */
+        /* Synchronous adapters publish their recovery error in refreshCached. */
       }
     }
   };
@@ -167,7 +183,15 @@ export function createMockRepository(
       return error || memoryWarning;
     },
     execute(command) {
-      const commit = () => {
+      const commit = async () => {
+        if (command.type !== "reset") {
+          try {
+            await backing.flush?.();
+            await backing.reload?.();
+          } catch {
+            throw block(readError);
+          }
+        }
         // Only a user's explicit reset may replace unreadable saved data.
         if (error && command.type !== "reset") throw new Error(error);
         let previous = state;
@@ -185,12 +209,17 @@ export function createMockRepository(
             throw block(writeError);
           }
         }
+        try {
+          await backing.flush?.();
+        } catch {
+          throw block(writeError);
+        }
         accept(next);
       };
       return enqueue(async () => {
         if (typeof window !== "undefined" && navigator.locks)
           await navigator.locks.request(storageKey, commit);
-        else commit();
+        else await commit();
       });
     },
     refresh: () => enqueue(refresh),

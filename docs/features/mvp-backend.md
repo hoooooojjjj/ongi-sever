@@ -65,3 +65,7 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - 우체부 편지 담기(`selectedAt`) 기준 21일(3주) 이상 미작성 시 `domain.ts` 및 `service.ts`(`snapshot` 조회 시)에서 `available`로 자동 반환하고 이전 우체부 식별자를 이력에 기록합니다.
 - 우체부가 작성 필요한 편지(`claimed`, `assignment_pending`, `revision`)를 4통 보유한 경우 추가 `claim`을 `MVP_POSTMAN_CLAIM_LIMIT`으로 차단합니다.
 - `MvpWorker`는 OCR 출력/일시 오류(`GEMINI_INVALID_OUTPUT`, `MVP_OCR_INCOMPLETE` 등)와 AI 분석 출력/근거/일시 오류(`ANALYSIS_INVALID_OUTPUT`, `ANALYSIS_INVALID_EVIDENCE`, `ANALYSIS_PROVIDER_ERROR`, `ANALYSIS_NETWORK` 등)에 대해 세대당 최대 1회 자동 재시도를 수행하며, 2회 실패 시 `failed`로 남겨 직원이 수동 `retry`할 수 있게 합니다.
+
+## 2026-12-01 촬영·파일 입력 호환
+
+카메라와 파일 입력은 브라우저 내부 ML 검출·모서리 수정·JPEG 품질 확인을 거친 뒤 기존 `/assets`와 업무 명령으로 제출합니다. 공개 `/config`의 장수·파일 제한을 화면에서 읽고 카메라 기본 상한은 10장입니다. HTTP·구형 브라우저의 요청 ID는 공통 UUID 도우미로 생성합니다. API 인증·비밀키·DB·AI 내부 모듈은 변경하지 않았으며 실제 외부 OCR/AI 검증은 포함하지 않습니다. 브라우저 사진 초안 암호화와 실물 미검증 범위는 [카메라 기능](camera-capture.md)을 확인합니다.

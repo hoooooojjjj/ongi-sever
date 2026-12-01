@@ -1,3 +1,4 @@
+import { createId } from "../../shared/id";
 import { useState } from "react";
 import { usePrototype, useTask } from "./PrototypeContext";
 import { MvpPageEditor } from "./MvpPageEditor";
@@ -6,7 +7,7 @@ import { Button, TaskFeedback } from "../../shared/ui/Primitives";
 export function MvpIntakePage() {
   const { data } = usePrototype(),
     task = useTask();
-  const [draftId, setDraftId] = useState(() => crypto.randomUUID());
+  const [draftId, setDraftId] = useState(() => createId());
   const [collectedAt, setCollectedAt] = useState(() =>
     new Date().toISOString(),
   );
@@ -35,7 +36,7 @@ export function MvpIntakePage() {
               letters: [{ id: draftId, pages }],
             });
             setPages([]);
-            setDraftId(crypto.randomUUID());
+            setDraftId(createId());
             setCollectedAt(new Date().toISOString());
           }, "접수했습니다. 직원 화면에서 처리 상태를 확인하세요.")
         }

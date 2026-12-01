@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import { createMockPrototypeService } from "./mock-service";
+import { createBrowserMockPrototypeService } from "./mock-service";
 import type { PrototypeDataService } from "./service";
 import { StorageRecovery } from "./StorageRecovery";
 const Context =
@@ -23,11 +23,32 @@ export function PrototypeProvider({
   children: ReactNode;
   service?: PrototypeDataService;
 }) {
-  const [data] = useState(
-    () =>
-      service ??
-      (apiMode() ? createApiPrototypeService() : createMockPrototypeService()),
+  const [data, setData] = useState<PrototypeDataService | null>(
+    () => service ?? (apiMode() ? createApiPrototypeService() : null),
   );
+  useEffect(() => {
+    if (data) return;
+    let active = true;
+    void createBrowserMockPrototypeService().then((created) => {
+      if (active) setData(created);
+    });
+    return () => {
+      active = false;
+    };
+  }, [data]);
+  return data ? (
+    <ReadyPrototypeProvider data={data}>{children}</ReadyPrototypeProvider>
+  ) : (
+    <p role="status">암호화 자료를 확인하고 있어요…</p>
+  );
+}
+function ReadyPrototypeProvider({
+  data,
+  children,
+}: {
+  data: PrototypeDataService;
+  children: ReactNode;
+}) {
   const storageError = useSyncExternalStore(
     data.subscribe,
     data.recovery.getError,
