@@ -47,6 +47,7 @@
     "analysis:rewrite:smoke": "node --import tsx scripts/rewrite-smoke.ts",
     "mvp:cleanup": "node --import tsx scripts/mvp-cleanup.ts",
     "dev:mvp": "node scripts/dev.mjs mvp",
+    "dev:mvp:worker": "node scripts/dev.mjs mvp-worker",
     "test:browser": "node apps/dashboard/test/browser-service-flow.mjs",
     "test:mvp:browser": "node apps/dashboard/test/browser-mvp-flow.mjs",
     "deploy:check": "node --import tsx scripts/deployment/check.ts",

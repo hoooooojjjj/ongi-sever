@@ -15,7 +15,7 @@ import { availableLetters } from "../../dashboard/src/features/prototype/model";
 import { config } from "./support";
 import { AiGateway } from "../src/modules/ai";
 import { MvpModule } from "../src/modules/dashboard/mvp/module";
-import { Module } from "@nestjs/common";
+import { ConflictException, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { configureHttp } from "../src/platform/http-setup";
 import { createApp } from "../src/app";
@@ -1868,4 +1868,84 @@ test("MVP incoming analysis separates evidence per case, preserves per-sentence 
     "진로 때문에 밤마다 고민이 많아요.",
   ]);
   assert.equal(normalLetter.analysis.evidenceReasons, undefined);
+});
+
+test("MVP service skips empty-write commits, coalesces expired-claim snapshots, and worker backs off on version conflict or active analysis", async () => {
+  const f = await fixture();
+  let commits = 0;
+  const origCommit = f.store.commit.bind(f.store);
+  f.store.commit = async (reads, writes) => {
+    commits++;
+    return origCommit(reads, writes);
+  };
+
+  // 1. transaction() with no writes does not call store.commit()
+  const noopResult = await f.service.transaction((u) => {
+    u.list("letters");
+    return "noop";
+  });
+  assert.equal(noopResult, "noop");
+  assert.equal(commits, 0);
+
+  // 2. Worker skips queued non-OCR analysis runs while another analysis run is running
+  await f.command(
+    "intake",
+    {
+      region: "서울",
+      collectedAt: new Date().toISOString(),
+      volunteer: "봉사자",
+      letters: [{ content: { text: "테스트 고민 사연입니다." } }],
+    },
+    "volunteer",
+  );
+  const runsBefore = (await f.service.snapshot()).runs;
+  assert.equal(runsBefore.length, 2);
+  // Mark one analysis run as actively running with a future lease
+  await f.service.transaction((u) => {
+    const run = u.get("runs", runsBefore[0].id)!;
+    run.status = "running";
+    run.leaseToken = randomUUID();
+    run.leaseUntil = new Date(Date.now() + 60_000).toISOString();
+    u.put("runs", run);
+  });
+  commits = 0;
+  const skippedWhileRunning = await f.worker.tick();
+  assert.equal(skippedWhileRunning, false);
+  assert.equal(commits, 0);
+
+  // 3. Worker returns false (triggers backoff) when claim transaction hits ConflictException
+  await f.service.transaction((u) => {
+    const run = u.get("runs", runsBefore[0].id)!;
+    run.status = "queued";
+    delete run.leaseToken;
+    delete run.leaseUntil;
+    u.put("runs", run);
+  });
+  f.store.commit = async () => {
+    throw new ConflictException("MVP_VERSION_CONFLICT");
+  };
+  assert.equal(await f.worker.tick(), false);
+
+  // 4. Concurrent snapshot() calls with an expired claim coalesce and tolerate ConflictException
+  f.store.commit = async (reads, writes) => {
+    commits++;
+    return origCommit(reads, writes);
+  };
+  const letterId = (await f.service.snapshot()).state.letters[0].id;
+  await f.service.transaction((u) => {
+    const letter = u.get("letters", letterId)!;
+    letter.status = "claimed";
+    letter.postmanId = "시연 우체부 가";
+    letter.selectedAt = new Date(Date.now() - 25 * 86400000).toISOString();
+    u.put("letters", letter);
+  });
+  commits = 0;
+  const snaps = await Promise.all([
+    f.service.snapshot("staff"),
+    f.service.snapshot("volunteer"),
+    f.service.snapshot("staff"),
+  ]);
+  assert.equal(commits, 1);
+  assert.equal(snaps[0].state.letters[0].status, "available");
+  assert.equal(snaps[1].state.letters[0].status, "available");
 });
