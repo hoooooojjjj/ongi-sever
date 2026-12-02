@@ -34,6 +34,7 @@ export interface Bucket {
 @Injectable()
 export class MvpService {
   private inflightSnapshotLoad?: Promise<Rows>;
+  private inflightExpireClaims?: Promise<void>;
   private readonly workListeners = new Set<() => void>();
   constructor(
     @Inject(MVP_STORE) readonly store: Store,
@@ -74,6 +75,7 @@ export class MvpService {
   async transaction<T>(fn: (u: UnitOfWork) => T | Promise<T>) {
     const u = new UnitOfWork(await this.store.load());
     const value = await fn(u);
+    if (u.writes.size === 0) return value;
     await this.store.commit(
       [...u.reads.values()],
       [...u.writes.values()].sort(
@@ -142,9 +144,22 @@ export class MvpService {
       return !Number.isNaN(refMs) && nowMs - refMs >= CLAIM_AUTO_RELEASE_MS;
     });
     if (hasExpiredClaim) {
-      await this.transaction((u) => {
-        expireStaleClaims(u, nowMs);
-      });
+      if (!this.inflightExpireClaims) {
+        const expire = this.transaction((u) => {
+          expireStaleClaims(u, nowMs);
+        })
+          .catch((e) => {
+            if (!(e instanceof ConflictException)) throw e;
+          })
+          .finally(() => {
+            if (this.inflightExpireClaims === expire) {
+              this.inflightExpireClaims = undefined;
+            }
+          });
+        this.inflightExpireClaims = expire;
+      }
+      await this.inflightExpireClaims;
+      this.inflightSnapshotLoad = undefined;
       rows = await this.loadSnapshotRows();
     }
     const data = (t: Table) => rows[t].map((r) => structuredClone(r.data));

@@ -2,10 +2,16 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 const cwd = fileURLToPath(new URL("../", import.meta.url));
-const mvp = process.argv[2] === "mvp";
+const mvpWorker = process.argv[2] === "mvp-worker";
+const mvp = process.argv[2] === "mvp" || mvpWorker;
 const mode = mvp ? "full" : process.argv[2];
 if (!["dashboard", "full"].includes(mode))
-  throw new Error("Use dashboard or full");
+  throw new Error("Use dashboard, full, mvp, or mvp-worker");
+const localWorkerEnabled = mvpWorker
+  ? "true"
+  : mvp
+    ? (process.env.WORKER_ENABLED ?? "false")
+    : undefined;
 const guide = spawnSync(process.execPath, ["scripts/guide.mjs"], {
   cwd,
   stdio: "inherit",
@@ -118,7 +124,13 @@ for (const [command, args] of commands) {
     detached: true,
     env: {
       ...process.env,
-      ...(mvp ? { MVP_ENABLED: "true", VITE_DASHBOARD_MODE: "api" } : {}),
+      ...(mvp
+        ? {
+            MVP_ENABLED: "true",
+            VITE_DASHBOARD_MODE: "api",
+            WORKER_ENABLED: localWorkerEnabled,
+          }
+        : {}),
       DASHBOARD_API_TARGET: target,
     },
   });
@@ -140,6 +152,10 @@ console.log(`\n대시보드: http://localhost:5173/dashboard/ · API: ${target}`
 if (mode === "dashboard")
   console.log(
     "개발 연결 확인 모드: 외부 DB·OCR·AI Worker를 실행하지 않습니다.",
+  );
+else if (mvp && localWorkerEnabled === "false")
+  console.log(
+    "공유 MVP 모드(로컬 Worker 비활성화): DB 읽기·쓰기·업로드는 정상 동작하며, 배포 서버 Worker와의 충돌을 막기 위해 로컬 자동 처리는 꺼두었습니다. 로컬 Worker 테스트가 필요하면 npm run dev:mvp:worker를 사용하세요.",
   );
 else
   console.log(

@@ -63,11 +63,13 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
   }
   private backoffMs() {
     this.idleStreak = Math.min(this.idleStreak + 1, 4);
-    return Math.min(
+    const base = Math.min(
       30000,
       this.c.POLL_MS * 15,
       this.c.POLL_MS * 2 ** this.idleStreak,
     );
+    const jitter = Math.floor(Math.random() * Math.min(1000, this.c.POLL_MS));
+    return Math.min(30000, base + jitter);
   }
   wake() {
     if (this.stopping) return;
@@ -160,12 +162,20 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
           this.project(u, run.documentId);
         });
       } catch (e) {
-        if (!(e instanceof ConflictException)) throw e;
+        if (e instanceof ConflictException) return false;
+        throw e;
       }
       return true;
     }
+    const hasRunningAnalysis = rows.runs.some(
+      (r) => r.data.status === "running" && r.data.kind !== "ocr",
+    );
     const pending = rows.runs
-      .filter((r) => r.data.status === "queued")
+      .filter(
+        (r) =>
+          r.data.status === "queued" &&
+          (r.data.kind === "ocr" || !hasRunningAnalysis),
+      )
       .sort(
         (a, b) =>
           Math.max(a.data.lastPolledAt ?? 0, this.lastChecked.get(a.id) ?? 0) -
@@ -209,7 +219,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         return run;
       });
     } catch (e) {
-      if (e instanceof ConflictException) return true;
+      if (e instanceof ConflictException) return false;
       throw e;
     }
     if (!claimed) return true;

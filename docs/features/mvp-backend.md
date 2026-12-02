@@ -80,3 +80,10 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 
 - `MvpWorker.project()`에서 `analysis.evidence`와 `analysis.evidenceReasons`를 최종 분류(`kind`)에 맞는 분석기 결과만으로 분리합니다(`risk`는 고위험 근거만, `unnecessary`는 답장 불필요 근거만, `undetermined`는 빈 배열).
 - 일반 편지(`normal`)는 `replyNecessity.summary`와 `risk.summary`를 결합한 AI 직접 설명을 `analysis.summary`에 저장해 상세 화면의 분류 근거 요약으로 표시합니다.
+
+## 2026-12-02 `MVP_VERSION_CONFLICT` 충돌 도배 방지 및 로컬 개발 워커 기본 비활성화
+
+- `MvpService.transaction()`에서 쓰기(`u.writes`)가 0건이면 `service_commit` 호출을 생략해 불필요한 버전 충돌(`40001`)을 방지합니다.
+- `MvpWorker.tick()`에서 이미 `running` 중인 비-OCR 분석 작업이 있으면 다른 `queued` 분석 작업 선점을 건너뛰고, 충돌(`ConflictException`) 시 2초 즉시 재시도 대신 지터가 포함된 지수 백오프(`backoffMs`)로 전환합니다.
+- `MvpService.snapshot()`의 만료 편지 자동 반환(`expireStaleClaims`)을 in-flight 단일 실행으로 합치고 동시 충돌을 안전하게 재조회 처리합니다.
+- `npm run dev` / `npm run dev:mvp`는 배포 서버 워커와의 중복 경쟁을 막기 위해 기본적으로 `WORKER_ENABLED=false`로 실행합니다(DB 읽기·쓰기·업로드는 그대로 동작). 로컬 워커 실행이 필요할 때는 `npm run dev:mvp:worker`를 사용합니다.
