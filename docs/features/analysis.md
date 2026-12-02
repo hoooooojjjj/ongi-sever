@@ -59,3 +59,7 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 ## 2026-12-02 근거 문장별 이유(`reason`) 추출 추가
 
 - `segment.analyzer.ts`의 Gemini 출력 JSON 스키마와 `analysis-evidence.ts` 복원 결과에 문장별 짧은 한 줄 이유(`evidence[].reason`)를 추가해, 고위험군(`risk`)과 답장 필요성(`replyNecessity`) 각 근거 문장이 왜 해당 조항에 해당하는지 함께 반환합니다.
+
+## 2026-12-02 답장 검수(`rewrite`) 불확실 구간 강제 유보 덮어쓰기 제거
+
+- `rewrite.analyzer.ts`에서 `uncertain` 또는 부분 `[판독불가]`가 존재한다는 이유만으로 `met`·`not_applicable` 판정을 무조건 `unknown`으로 덮어쓰던 서버 후처리 규칙을 제거하고, `rewrite-sentence-v3` 프롬프트에서 핵심 문맥 파악이 실제로 막힐 때만 `unknown`을 반환하도록 위임했습니다. 전체 판독 불가 시 모델 미호출 `undetermined`와 불확실 구간 근거 거부(`ANALYSIS_UNCERTAIN_EVIDENCE`)는 유지합니다.

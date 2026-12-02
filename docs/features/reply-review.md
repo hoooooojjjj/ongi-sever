@@ -66,3 +66,7 @@ AI 검토 항목(`issues`)과 직원 수정 요청 항목(`feedbackIssues`)을 �
 ## 2026-12-01 답장 검수 상세 재시도 패널 연결
 
 `ReplyReviewDetail.tsx`에 `PrototypeProcessingPanel`을 연결해 답장의 OCR·AI 재작성 분석이 실패하거나 진행 중일 때 상태와 수동 재시도 버튼(`retry`, `target: "reply"`)을 바로 제공합니다.
+
+## 2026-12-02 답장 검수 `해당 없음` 표시 및 판단 보류 직접 확인 전환
+
+`ReplyReviewDetail.tsx`에서 W2 항목의 `not_applicable` 상태를 `해당 없음`으로 표시하고, AI 검수 결과가 `판단 보류(undetermined)`로 완료된 경우에도 직원이 4개 가이드라인 항목을 체크박스로 직접 확인·평가할 수 있도록 전환했습니다.

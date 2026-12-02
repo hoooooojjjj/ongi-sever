@@ -78,8 +78,12 @@ export function ReplyReviewDetail({
   );
   const ocrFailed = r.processing.ocrStatus === "failed";
   const aiFailed = r.processing.aiStatus === "failed";
+  const undeterminedReply =
+    r.processing.aiStatus === "completed" &&
+    r.recommendation === "undetermined";
   const needsOriginalReview = unreadable || aiFailed;
-  const manual = unreadable || r.processing.aiStatus !== "completed";
+  const manual =
+    unreadable || r.processing.aiStatus !== "completed" || undeterminedReply;
   const editable = r.status === "review";
   const docs =
     latestMvp?.documents
@@ -154,7 +158,9 @@ export function ReplyReviewDetail({
         ? "미충족"
         : check.status === "met"
           ? "충족"
-          : "확인 필요";
+          : check.status === "not_applicable"
+            ? "해당 없음"
+            : "확인 필요";
     for (const item of check.evidence) {
       if (item.source !== "reply" || typeof item.quote !== "string") continue;
       (evidenceNotes[item.quote] ??= []).push({
@@ -318,9 +324,11 @@ export function ReplyReviewDetail({
                   ? "판독 불가"
                   : aiFailed
                     ? "AI 분석 실패"
-                    : manual
-                      ? "AI 분석 중"
-                      : "참고용"}
+                    : undeterminedReply
+                      ? "판단 보류"
+                      : manual
+                        ? "AI 분석 중"
+                        : "참고용"}
             </span>
           </header>
           {manual ? (
@@ -331,9 +339,11 @@ export function ReplyReviewDetail({
                   ? "OCR이 답장 글씨를 판독하지 못했어요."
                   : aiFailed
                     ? "AI 검수 중 오류가 발생했어요."
-                    : r.recommendation === "unreadable"
-                      ? "AI가 답장을 읽지 못해 검수하지 못했어요."
-                      : "AI 검수가 아직 완료되지 않았어요."}
+                    : undeterminedReply
+                      ? "AI가 일부 항목을 판단하기 어려워 보류했어요."
+                      : r.recommendation === "unreadable"
+                        ? "AI가 답장을 읽지 못해 검수하지 못했어요."
+                        : "AI 검수가 아직 완료되지 않았어요."}
               <br />
               원본을 읽고 가이드라인을 직접 확인해 주세요.
             </div>
@@ -468,7 +478,9 @@ export function ReplyReviewDetail({
                           ? "충족"
                           : status === "needs_revision"
                             ? "미충족"
-                            : "확인 필요"}
+                            : status === "not_applicable"
+                              ? "해당 없음"
+                              : "확인 필요"}
                       </strong>
                     </>
                   )}

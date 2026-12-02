@@ -83,6 +83,22 @@ export function evidenceRanges(
   }
   return merged;
 }
+function renderPlainSegment(segment: string, keyPrefix: string) {
+  if (!segment.includes("[판독불가]")) return segment;
+  return segment.split(/(\[판독불가\])/g).map((chunk, i) =>
+    chunk === "[판독불가]" ? (
+      <span
+        className="evidence-unreadable"
+        key={`${keyPrefix}:u:${i}`}
+        title="OCR이 글씨를 판독하지 못한 구간"
+      >
+        [판독불가]
+      </span>
+    ) : (
+      chunk
+    ),
+  );
+}
 export function EvidenceText({
   text,
   evidence = [],
@@ -121,7 +137,9 @@ export function EvidenceText({
         )) {
           const from = Math.max(start, range.start),
             to = Math.min(end, range.end);
-          parts.push(text.slice(cursor, from));
+          parts.push(
+            renderPlainSegment(text.slice(cursor, from), `${index}:${cursor}`),
+          );
           parts.push(
             <mark
               className="evidence-highlight"
@@ -143,7 +161,9 @@ export function EvidenceText({
           );
           cursor = to;
         }
-        parts.push(text.slice(cursor, end));
+        parts.push(
+          renderPlainSegment(text.slice(cursor, end), `${index}:${cursor}`),
+        );
         const linkedNotes = ranges
           .filter((range) => range.start >= start && range.start < end)
           .flatMap((range) => {

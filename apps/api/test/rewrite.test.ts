@@ -161,17 +161,24 @@ test("rewrite refuses missing/duplicate criteria, invalid non-applicability, for
   ])
     await assert.rejects(() => judge(provider(change)));
 });
-test("rewrite prevents passing unreadable/uncertain input and rejects uncertain evidence", async () => {
+test("rewrite preserves model pass when partial uncertain text does not block context, short-circuits unreadable input and rejects uncertain evidence", async () => {
   for (const t of [
     rewriteTranscripts("고민입니다.", "일부가 [판독불가]입니다."),
     inputs(),
   ]) {
     if (!t[1].pages[0].text.includes("[판독불가]"))
       t[1].pages[0].uncertain = [{ quote: "힘드셨겠어요", note: "불확실" }];
-    assert.equal(
-      (await judge(provider(), t)).result.recommendation,
-      "undetermined",
+    const passed = await judge(provider(), t);
+    assert.equal(passed.analyzer.promptVersion, "rewrite-sentence-v3");
+    assert.equal(passed.result.recommendation, "pass_suggested");
+    const deferred = await judge(
+      provider((o) => {
+        o.checks[0].status = "unknown";
+        return o;
+      }),
+      t,
     );
+    assert.equal(deferred.result.recommendation, "undetermined");
   }
   let calls = 0;
   assert.equal(

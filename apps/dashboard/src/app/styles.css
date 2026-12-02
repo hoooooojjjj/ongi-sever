@@ -9603,6 +9603,16 @@ dialog.meeting-result-dialog:focus {
   color: #9e2626;
   font-weight: 700;
 }
+.paper .evidence-unreadable {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1.5px dashed #d94038;
+  border-radius: 6px;
+  background: #fff1f0;
+  color: #d94038;
+  font-weight: 600;
+  line-height: 1.35;
+}
 .review-detail-risk .review-evidence-badge {
   background: #d94038;
   color: #fff;

@@ -48,6 +48,17 @@ test("evidence highlighting marks exact phrases, preserves surrounding text and 
     h(EvidenceText, { text: "<script>안전</script>", evidence: ["<script>"] }),
   );
   assert.ok(!escaped.includes("<script>"));
+  const unreadable = renderToStaticMarkup(
+    h(EvidenceText, {
+      text: "안녕하세요. [판독불가] 많이 속상했을 것 같아요.",
+      evidence: [],
+    }),
+  );
+  assert.ok(
+    unreadable.includes(
+      '<span class="evidence-unreadable" title="OCR이 글씨를 판독하지 못한 구간">[판독불가]</span>',
+    ),
+  );
 });
 test("stored page and Unicode offsets highlight only the selected occurrence", () => {
   const page = "😀 같은 문장. 같은 문장.";
