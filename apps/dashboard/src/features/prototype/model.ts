@@ -93,6 +93,7 @@ export interface Analysis {
   summary?: string;
   evidence: string[];
   evidenceReasons?: Record<string, string>;
+  evidenceReferences?: Record<string, RagReference>;
   ragReferences?: RagReference[];
   riskSignals: string[];
 }

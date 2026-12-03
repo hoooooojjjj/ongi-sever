@@ -93,6 +93,17 @@ export function LetterReviewDetail({
   const evidenceReasonMap: Record<string, string> = {
     ...(l.analysis.evidenceReasons ?? {}),
   };
+  const evidenceReferenceMap: Record<
+    string,
+    NonNullable<Letter["analysis"]["ragReferences"]>[number]
+  > = {
+    ...(l.analysis.evidenceReferences ?? {}),
+  };
+  const ragRefById = new Map(
+    (l.analysis.ragReferences ?? [])
+      .filter((ref) => ref.polarity === "risk_indicator")
+      .map((ref) => [ref.id, ref]),
+  );
   for (const rec of records ?? []) {
     const quote = typeof rec.quote === "string" ? rec.quote : "";
     const reason =
@@ -101,6 +112,14 @@ export function LetterReviewDetail({
         : "";
     if (quote && reason && !evidenceReasonMap[quote]) {
       evidenceReasonMap[quote] = reason;
+    }
+    const refId =
+      typeof (rec as { referenceId?: unknown }).referenceId === "string"
+        ? (rec as { referenceId: string }).referenceId
+        : "";
+    const ref = refId ? ragRefById.get(refId) : undefined;
+    if (quote && ref && !evidenceReferenceMap[quote]) {
+      evidenceReferenceMap[quote] = ref;
     }
   }
   const evidenceNotes = Object.fromEntries(
@@ -496,6 +515,58 @@ export function LetterReviewDetail({
                               <span>{evidenceReasonMap[e]}</span>
                             </div>
                           )}
+                          {risk &&
+                            evidenceReferenceMap[e] &&
+                            evidenceReferenceMap[e].polarity ===
+                              "risk_indicator" && (
+                              <details className="review-evidence-ref">
+                                <summary>
+                                  <span className="review-evidence-ref-label">
+                                    참고 기준
+                                  </span>
+                                  <span className="review-evidence-ref-main">
+                                    <strong>
+                                      {evidenceReferenceMap[e].title}
+                                    </strong>
+                                    <small>
+                                      {evidenceReferenceMap[e].sourceOrg} ·
+                                      유사도{" "}
+                                      {Math.round(
+                                        evidenceReferenceMap[e].similarity *
+                                          100,
+                                      )}
+                                      %
+                                    </small>
+                                  </span>
+                                  <span
+                                    className="review-evidence-ref-chevron"
+                                    aria-hidden="true"
+                                  >
+                                    ▾
+                                  </span>
+                                </summary>
+                                <div className="review-rag-body">
+                                  <p>{evidenceReferenceMap[e].summary}</p>
+                                  <p className="review-rag-point">
+                                    <strong>문맥 확인:</strong>{" "}
+                                    {evidenceReferenceMap[e].decisionPoint}
+                                  </p>
+                                  <small className="review-rag-source">
+                                    출처: {evidenceReferenceMap[e].sourceOrg} ·{" "}
+                                    {evidenceReferenceMap[e].sourceTitle}
+                                  </small>
+                                  {evidenceReferenceMap[e].sourceUrl && (
+                                    <a
+                                      href={evidenceReferenceMap[e].sourceUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      출처 원문 보기 ↗
+                                    </a>
+                                  )}
+                                </div>
+                              </details>
+                            )}
                         </div>
                       ))
                     ) : (
@@ -512,55 +583,6 @@ export function LetterReviewDetail({
                     {l.analysis.riskSignals.map((item) => (
                       <span key={item}>{item}</span>
                     ))}
-                  </div>
-                )}
-              {risk &&
-                Array.isArray(l.analysis.ragReferences) &&
-                l.analysis.ragReferences.length > 0 && (
-                  <div className="review-rag-references">
-                    <p className="review-label">참고한 판단 기준 (RAG)</p>
-                    <ul className="review-rag-list">
-                      {l.analysis.ragReferences.map((ref) => (
-                        <li
-                          key={ref.id}
-                          className={`review-rag-item ${ref.polarity === "boundary_non_risk" ? "boundary" : "risk"}`}
-                        >
-                          <details>
-                            <summary>
-                              <div className="review-rag-meta">
-                                <span className="review-rag-domain">
-                                  {ref.riskDomain}
-                                </span>
-                                <span className="review-rag-score">
-                                  유사도 {Math.round(ref.similarity * 100)}%
-                                </span>
-                              </div>
-                              <strong className="review-rag-title">
-                                {ref.title}
-                              </strong>
-                              <small className="review-rag-source">
-                                {ref.sourceOrg} · {ref.sourceTitle}
-                              </small>
-                            </summary>
-                            <div className="review-rag-body">
-                              <p>{ref.summary}</p>
-                              <p className="review-rag-point">
-                                <strong>문맥 확인:</strong> {ref.decisionPoint}
-                              </p>
-                              {ref.sourceUrl && (
-                                <a
-                                  href={ref.sourceUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  출처 원문 보기 ↗
-                                </a>
-                              )}
-                            </div>
-                          </details>
-                        </li>
-                      ))}
-                    </ul>
                   </div>
                 )}
             </>

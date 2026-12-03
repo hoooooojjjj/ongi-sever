@@ -623,8 +623,25 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
               : undefined;
       const ragReferences: RagReference[] =
         kind === "risk" && Array.isArray(risk?.ragReferences)
-          ? risk.ragReferences
+          ? risk.ragReferences.filter(
+              (ref) => ref.polarity === "risk_indicator",
+            )
           : [];
+      const refById = new Map(ragReferences.map((ref) => [ref.id, ref]));
+      const evidenceReferences: Record<string, RagReference> = {};
+      if (kind === "risk") {
+        for (const item of sourceEvidence) {
+          const quote = String(item.quote ?? "");
+          const refId =
+            typeof (item as { referenceId?: unknown }).referenceId === "string"
+              ? (item as { referenceId: string }).referenceId
+              : "";
+          const matchedRef = refId ? refById.get(refId) : undefined;
+          if (quote && matchedRef && !evidenceReferences[quote]) {
+            evidenceReferences[quote] = matchedRef;
+          }
+        }
+      }
       e.analysis = {
         confidence: averageConfidence,
         necessity:
@@ -637,6 +654,9 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         ...(summary ? { summary } : {}),
         evidence: [...new Set(sourceEvidence.map((q) => String(q.quote)))],
         ...(Object.keys(evidenceReasons).length ? { evidenceReasons } : {}),
+        ...(Object.keys(evidenceReferences).length
+          ? { evidenceReferences }
+          : {}),
         ...(ragReferences.length ? { ragReferences } : {}),
         riskSignals: isRisk ? [risk.summary] : [],
       };

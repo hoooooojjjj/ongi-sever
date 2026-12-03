@@ -312,27 +312,39 @@ test("RiskRagService builds sliding windows, merges max similarities, enforces t
   );
 });
 
-test("judgeRisk injects referenceKnowledge when RAG matches exist and preserves ragReferences in output", async () => {
+test("judgeRisk links evidence 1:1 to risk_indicator RAG references and hides boundary_non_risk cards from output", async () => {
   const t = sampleTranscript(
     "아무것도 하고 싶지 않아요. 그냥 사라지고 싶어요.",
   );
-  const refs: RagReference[] = [
-    {
-      id: "va-dod-current-suicidal-intent",
-      sourceType: "official_guideline",
-      riskDomain: "자살·자해 위험",
-      polarity: "risk_indicator",
-      title: "현재 자살 의도·안전 유지 어려움",
-      sourceOrg: "미국 보훈부·국방부",
-      sourceTitle: "임상진료지침 (2024)",
-      sourceUrl: "https://example.org/va-dod",
-      summary: "현재 자살 의도와 안전 유지 어려움을 핵심 위험 신호로 본다.",
-      decisionPoint: "현재 시점 의도 여부 확인",
-      similarity: 0.84,
-    },
-  ];
+  const riskRef: RagReference = {
+    id: "va-dod-current-suicidal-intent",
+    sourceType: "official_guideline",
+    riskDomain: "자살·자해 위험",
+    polarity: "risk_indicator",
+    title: "현재 자살 의도·안전 유지 어려움",
+    sourceOrg: "미국 보훈부·국방부",
+    sourceTitle: "임상진료지침 (2024)",
+    sourceUrl: "https://example.org/va-dod",
+    summary: "현재 자살 의도와 안전 유지 어려움을 핵심 위험 신호로 본다.",
+    decisionPoint: "현재 시점 의도 여부 확인",
+    similarity: 0.84,
+  };
+  const boundaryRef: RagReference = {
+    id: "boundary-idiom-01",
+    sourceType: "academic_case",
+    riskDomain: "비위험 경계·문맥",
+    polarity: "boundary_non_risk",
+    title: "관용 표현과 일시적 과장",
+    sourceOrg: "연구팀",
+    sourceTitle: "경계 연구 (2024)",
+    sourceUrl: null,
+    summary: "일상 과장은 고위험으로 단정하지 않는다.",
+    decisionPoint: "관용구 여부 확인",
+    similarity: 0.72,
+  };
   let sawReferenceKnowledge = false;
   let sawBoundaryInstruction = false;
+  let referenceEnumIds: string[] = [];
   const judged = await judgeRisk(
     [t],
     "synthetic",
@@ -345,8 +357,10 @@ test("judgeRisk injects referenceKnowledge when RAG matches exist and preserves 
       sawBoundaryInstruction = sysText.includes("boundary_non_risk");
       sawReferenceKnowledge =
         Array.isArray(userPayload.referenceKnowledge) &&
-        userPayload.referenceKnowledge[0].id ===
-          "va-dod-current-suicidal-intent";
+        userPayload.referenceKnowledge.length === 2;
+      referenceEnumIds =
+        body.generationConfig.responseJsonSchema.properties.evidence.items
+          .properties.referenceId.anyOf[0].enum;
       const page = userPayload.pages[0];
       return Response.json({
         candidates: [
@@ -364,6 +378,7 @@ test("judgeRisk injects referenceKnowledge when RAG matches exist and preserves 
                         segmentId: page.segments[1].segmentId,
                         guidelineClauseId: "R1",
                         reason: "삶에서의 소멸을 바라는 간접 표현",
+                        referenceId: "va-dod-current-suicidal-intent",
                       },
                     ],
                   }),
@@ -374,14 +389,19 @@ test("judgeRisk injects referenceKnowledge when RAG matches exist and preserves 
         ],
       });
     },
-    refs,
+    [riskRef, boundaryRef],
   );
   assert.equal(sawReferenceKnowledge, true);
   assert.equal(sawBoundaryInstruction, true);
+  assert.deepEqual(referenceEnumIds, ["va-dod-current-suicidal-intent"]);
   assert.equal(judged.analyzer.promptVersion, "risk-sentence-rag-v4");
   assert.equal(judged.result.recommendation, "priority_review");
+  assert.equal(
+    judged.result.evidence[0].referenceId,
+    "va-dod-current-suicidal-intent",
+  );
   assert.deepEqual(
     (judged.result as { ragReferences?: RagReference[] }).ragReferences,
-    refs,
+    [riskRef],
   );
 });
