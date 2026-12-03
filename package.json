@@ -51,7 +51,9 @@
     "test:browser": "node apps/dashboard/test/browser-service-flow.mjs",
     "test:mvp:browser": "node apps/dashboard/test/browser-mvp-flow.mjs",
     "deploy:check": "node --import tsx scripts/deployment/check.ts",
-    "deploy:config:check": "node scripts/deployment/config-check.mjs"
+    "deploy:config:check": "node scripts/deployment/config-check.mjs",
+    "rag:seed": "node --import tsx scripts/rag-seed.ts",
+    "rag:eval": "node --import tsx scripts/rag-eval.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

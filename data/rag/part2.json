@@ -1,0 +1,254 @@
+[
+  {
+    "id": "who-escalating-household-violence",
+    "source_type": "official_guideline",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "가정 내 폭력과 재노출 위험",
+    "source_org": "세계보건기구",
+    "source_title": "친밀한 관계에서의 폭력 또는 성폭력을 경험한 여성의 건강관리 임상 안내서 (2014, 제목 번역)",
+    "source_url": "https://www.who.int/publications-detail-redirect/WHO-RHR-14.26",
+    "summary": "안내서는 친밀한 관계에서 신체폭력이 더 잦거나 심해졌는지, 피해자가 집으로 돌아갔을 때 안전하다고 느끼는지를 확인하도록 한다. 최근 폭행을 당했고 가까운 시점에 같은 사람과 다시 마주치는 상황은 온기에서 우선 검토할 신호다.",
+    "decision_point": "폭행 시점, 현재 부상, 상대와의 재접촉 가능성, 안전하게 머물 곳이 있는지를 편지에서 살핀다. 폭행이 진행 중이거나 부상·재폭행 가능성이 급박하면 담당자가 즉시 위기대응 절차에 따라 검토한다.",
+    "example_expressions": [
+      "배우자가 어젯밤에도 저를 때렸어요. 또 같은 집에서 밤을 보내야 한다는 게 너무 무서워요.",
+      "지난번보다 더 심하게 다쳤는데, 그 사람이 곧 집에 들어온다고 해서 겁이 나요.",
+      "이번에는 집 밖으로 나가려는 것도 막았어요. 지금도 같이 있어서 누군가에게 연락하기가 무서워요."
+    ],
+    "counter_examples": [
+      "어젯밤에 배우자랑 말다툼한 뒤 저는 친구 집에서 쉬었어요. 서로 시간을 갖고 주말에 얘기하기로 했어요.",
+      "집에서 넘어져 팔에 멍이 들었는데, 배우자가 병원에 같이 갔어요."
+    ]
+  },
+  {
+    "id": "korea-dating-coercion-and-retaliation",
+    "source_type": "academic_case",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "교제 관계의 통제와 보복 위협",
+    "source_org": "강소영 외·여성가족부",
+    "source_title": "교제폭력피해 진단도구 개발 연구 (2024)",
+    "source_url": "https://dl.nanet.go.kr/detail/MONO12025000028467",
+    "summary": "국내 연구는 교제 관계에서의 행동 통제와 협박을 피해를 살피는 항목으로 다루며, 이별 과정과 이별 뒤의 폭력도 범위에 포함한다. 상대가 거절이나 이별을 막기 위해 위협하고 사연자가 두려움 때문에 일상을 바꾸는 경우는 우선 검토할 신호다.",
+    "decision_point": "상대의 부탁이나 서운함이 위협·불이익을 동반하는지, 사연자가 안전하게 거절하거나 관계를 끝낼 수 있는지 살핀다. 직접적인 보복 위협이나 현재 접촉 위험이 있으면 담당자가 긴급성을 확인한다.",
+    "example_expressions": [
+      "헤어지자고 했더니 저랑 제 가족을 가만두지 않겠대요. 그래서 헤어지자는 말을 다시 꺼내기가 무서워요.",
+      "친구를 만나면 무슨 일이 생겨도 제 탓이라고 해서, 요즘은 약속을 잡았다가도 다 취소해요.",
+      "누구랑 연락했는지 보여주기 싫다고 하면 겁주는 말을 해서, 이제는 휴대전화를 달라는 대로 줘요."
+    ],
+    "counter_examples": [
+      "연락이 뜸하다고 서로 서운해했어요. 일하는 동안에는 답을 늦게 해도 된다고 같이 정했어요.",
+      "헤어지자는 말에 한 번 더 이야기할 수 있냐고 물었고, 제가 싫다고 하니 제 결정을 받아들였어요."
+    ]
+  },
+  {
+    "id": "home-office-unwanted-persistent-contact",
+    "source_type": "official_guideline",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "원치 않는 반복 연락과 접근",
+    "source_org": "영국 내무부",
+    "source_title": "스토킹 보호명령에 관한 경찰용 법정 지침 (2024, 제목 번역)",
+    "source_url": "https://assets.publishing.service.gov.uk/media/66222d8dcab76a6fd1757d73/Stalking_Protection_Orders_Statutory_Guidance_2024.pdf#page=34",
+    "summary": "지침은 개별 행동의 외형과 함께 접촉이 원치 않는 것인지, 반복되는지, 피해자의 생활에 어떤 영향을 주는지를 살핀다. 원치 않는 연락이나 접근 때문에 귀가나 외출을 피하는 진술은 우선 검토할 신호다.",
+    "decision_point": "연락·접근의 맥락, 반복 여부, 최근 악화, 현재 접근 가능성을 함께 살핀다. 명시적 거절이 편지에 적혀 있지 않아도 원치 않는 접촉과 두려움이 드러나거나, 한 번의 접촉에 구체적인 위해 위협이 있으면 담당자가 검토한다.",
+    "example_expressions": [
+      "그만 연락해 달라고 했는데도 계속 메시지가 와요. 알림이 울릴 때마다 또 그 사람일까 봐 겁나요.",
+      "요즘 퇴근할 때마다 그 사람이 저를 기다리고 있어요. 만날 약속을 한 적도 없는데 혼자 나가기가 무서워요.",
+      "연락이 끊긴 줄 알았는데 자꾸 저한테 찾아와요. 이제는 집에 가는 길에도 계속 뒤를 돌아봐요."
+    ],
+    "counter_examples": [
+      "같이 퇴근하기로 해서 친구가 며칠 연속 기다려 줬어요. 각자 가고 싶은 날에는 말하면 돼요.",
+      "약속 장소가 바뀌어서 담당자가 여러 번 전화했어요. 문자로만 알려 달라고 하니 바로 그렇게 해 줬어요."
+    ]
+  },
+  {
+    "id": "who-child-abuse-and-neglect",
+    "source_type": "official_guideline",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "아동 학대·위험한 방임",
+    "source_org": "세계보건기구",
+    "source_title": "아동학대 대응: 보건의료 전문가를 위한 임상 안내서 (2022, 제목 번역)",
+    "source_url": "https://www.who.int/publications/i/item/9789240048737",
+    "summary": "안내서는 아동 본인이나 제3자가 알린 학대와 아동에게 필요한 돌봄이 제공되지 않는 상황을 살피고 안전을 확인하도록 한다. 보호자가 해를 가하거나, 아동이 위험한 상태에서 도움받을 어른 없이 지낸다는 진술은 우선 검토할 신호다.",
+    "decision_point": "아동의 나이와 돌봄 필요, 현재 부상이나 위험, 도움을 줄 안전한 성인이 있는지를 살핀다. 보호자가 위협의 당사자일 수 있으면 담당자가 아동 보호 절차에 따라 대응 경로를 결정한다.",
+    "example_expressions": [
+      "집에서 말을 안 들었다고 맞았어요. 오늘 또 그럴까 봐 학교 끝나고 집에 가기가 싫어요.",
+      "아직 어린 동생이 밤마다 집에 혼자 있어요. 아프거나 무슨 일이 나도 동생이 연락할 어른이 없어요.",
+      "저를 돌봐 주는 어른한테 아프다고 며칠째 말했는데 계속 내버려 둬서, 어디 가서 도움을 받아야 할지 모르겠어요."
+    ],
+    "counter_examples": [
+      "아이가 운동장에서 뛰다가 넘어졌어요. 선생님이 바로 상태를 보고 보호자에게 연락했어요.",
+      "부모님이 늦게 오는 날엔 이모가 저녁을 챙겨 주고 같이 있어 줘요."
+    ]
+  },
+  {
+    "id": "moe-school-threats-and-retaliation",
+    "source_type": "official_guideline",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "학교폭력과 보복 위협",
+    "source_org": "교육부",
+    "source_title": "2026학년도 학교폭력 사안처리 가이드북 (2026)",
+    "source_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=316&boardSeq=105456&lev=0&m=030214&opType=N&page=1&s=moe",
+    "summary": "가이드북은 학생 대상 폭행, 협박, 강요, 따돌림, 사이버폭력 등을 학교폭력의 범위로 안내하며 초기 대응에서 피해 학생의 상태와 보호 필요를 살핀다. 재접촉이 예정되어 있거나 알린 뒤 보복을 당할까 두렵다는 편지는 우선 검토한다.",
+    "decision_point": "강요·위협·피해가 구체적으로 드러나는지, 학교나 온라인 공간에서 피해가 이어지고 있는지 살핀다. 한 차례의 직접적인 폭행이나 구체적 위협도 보복·재접촉 가능성과 함께 검토한다.",
+    "example_expressions": [
+      "애들이 쉬는 시간마다 저를 둘러싸고 시키는 대로 하래요. 선생님한테 말하면 더 심하게 하겠다고 했어요.",
+      "반 단톡방에 저를 괴롭히는 글이 계속 올라오고, 내일 학교에 오면 때리겠다는 말도 나왔어요.",
+      "지난번에 맞고 나서 학교에 말했는데, 그 애들이 신고했다고 또 찾아올까 봐 등교가 무서워요."
+    ],
+    "counter_examples": [
+      "조별 과제 순서를 두고 서로 목소리가 커졌어요. 선생님 앞에서 각자 의견을 말하고 순서를 다시 정했어요.",
+      "단톡방에서 제 말이 다르게 전달돼서 친구랑 잠깐 어색했는데, 따로 얘기하고 풀었어요."
+    ]
+  },
+  {
+    "id": "who-sexual-violence-and-current-safety",
+    "source_type": "official_guideline",
+    "risk_domain": "폭력·학대·안전 위협",
+    "polarity": "risk_indicator",
+    "title": "성적 강요와 현재 안전 위협",
+    "source_org": "세계보건기구",
+    "source_title": "친밀한 관계에서의 폭력 또는 성폭력을 경험한 여성의 건강관리 임상 안내서 (2014, 제목 번역)",
+    "source_url": "https://www.who.int/publications-detail-redirect/WHO-RHR-14.26",
+    "summary": "안내서는 성폭력 피해를 알린 사람의 즉각적인 신체·정서적 필요와 지속되는 안전 문제를 함께 살피도록 한다. 동의할 수 없었던 상황이나 거절 뒤에 이어진 성적 접촉을 말하고 현재 통증이나 재접촉 위험이 있으면 우선 검토한다.",
+    "decision_point": "자유롭게 동의하거나 중단을 요구할 수 있었는지, 상대가 이를 존중했는지, 최근 피해나 현재 접근 위협이 있는지 살핀다. 친밀한 사이였거나 순간적으로 얼어붙었다는 설명이 있어도 피해와 현재 지원 필요를 검토한다.",
+    "example_expressions": [
+      "싫다고 했는데도 몸을 만졌어요. 내일 또 그 사람을 만나야 해서 겁나요.",
+      "정신이 또렷하지 않아 동의할 수 없는 상태였어요. 그날 이후 몸이 아픈데 어디에 말해야 할지 모르겠어요.",
+      "상대가 불이익을 주겠다고 해서 거절하면 어떻게 될지 너무 무서웠어요. 지금도 만나자고 연락해요."
+    ],
+    "counter_examples": [
+      "사귀는 사람이 스킨십을 물어봤고 제가 싫다고 하니까 바로 멈췄어요. 나중에 서로 편한 정도를 얘기했어요.",
+      "상대와 만나고 싶은 속도가 달라 서운했지만, 각자 편한 만큼만 하기로 합의했어요."
+    ]
+  },
+  {
+    "id": "lee-expressed-intent-to-harm-others",
+    "source_type": "academic_case",
+    "risk_domain": "타인 위해 위험",
+    "polarity": "risk_indicator",
+    "title": "실제 대상을 향한 위해 의사",
+    "source_org": "이한나",
+    "source_title": "온라인 살인 예고 글의 협박죄 판단 기준에 대한 언어학적 분석 (2025)",
+    "source_url": "https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART003187296",
+    "summary": "국내 언어학 연구는 온라인 위협 글에서 위해가 얼마나 직접적으로 표현되는지와 발화 맥락을 분석했다. 온기에서는 편지에 드러난 실제 대상과 현재 위해 의사를 담당자 우선 검토의 단서로 활용한다.",
+    "decision_point": "누가 누구에게 위해를 가하겠다는 것인지, 사연자가 그 말을 현재 자신의 의사로 밝히는지 확인한다. 조건이 붙거나 돌려 말한 위협도 실제 대상과 위해 의사가 드러나면 담당자가 검토한다.",
+    "example_expressions": [
+      "그 동료에게 화가 나요. 이제는 따지고 싶은 걸 넘어서 정말 제가 그 사람을 다치게 하고 싶어요.",
+      "다시 그 사람을 만나면 다치게 하겠다고 말했고, 지금도 그 말을 거둘 생각이 없어요.",
+      "가족 중 한 사람을 크게 다치게 하겠다는 생각이 계속 들어요. 혼자 생각하다 넘길 수 있을지 모르겠어요."
+    ],
+    "counter_examples": [
+      "팀장한테 화가 나서 회사를 뒤집어엎고 싶다고 했어요. 이대로는 못 다니겠어서 업무 배정을 바꿔 달라고 할 거예요.",
+      "소설에 나오는 인물이 복수하겠다고 말하는 대사가 기억에 남아서 적어 봤어요."
+    ]
+  },
+  {
+    "id": "fbi-movement-toward-immediate-harm",
+    "source_type": "official_guideline",
+    "risk_domain": "타인 위해 위험",
+    "polarity": "risk_indicator",
+    "title": "타인 위해의 실행 임박",
+    "source_org": "미국 연방수사국",
+    "source_title": "예방을 현실로: 표적 공격 위협의 식별·평가·관리 (2017, 제목 번역)",
+    "source_url": "https://www.fbi.gov/file-repository/reports-and-publications/making-prevention-a-reality.pdf#page=5",
+    "summary": "지침은 표적 폭력을 평가할 때 발언과 함께 위해를 행동으로 옮기려는 정황을 살피도록 한다. 실제 사람에게 해를 가할 의사와 현재 접근 중이거나 이미 행동을 시작했다는 진술이 겹치면 즉시 검토할 신호다.",
+    "decision_point": "편지의 작성·접수 시점과 위해가 임박했거나 시작됐음을 나타내는 말을 확인한다. 상대가 가까이 있고 행동을 멈추기 어렵다고 하거나 이미 폭력이 시작됐다는 내용이 있으면 담당자가 즉시 위기대응 절차를 확인한다.",
+    "example_expressions": [
+      "지금 그 사람 가까이에 있어요. 곧 제가 그 사람을 다치게 할 것 같아서 저도 무서워요.",
+      "이미 그 사람을 한 번 다치게 했는데 지금도 화가 가라앉지 않고 또 그럴 것 같아요.",
+      "그 사람을 해치려고 만나러 가는 중이에요. 누군가 지금 저를 좀 말려 줬으면 좋겠어요."
+    ],
+    "counter_examples": [
+      "따지러 가고 싶었는데, 일단 친구에게 전화하고 그 사람과는 오늘 만나지 않기로 했어요.",
+      "지금 만나러 가는 건 서로 오해한 일을 이야기하기로 약속했기 때문이에요."
+    ]
+  },
+  {
+    "id": "burnette-transient-anger-and-hyperbole",
+    "source_type": "academic_case",
+    "risk_domain": "비위험 경계·문맥",
+    "polarity": "boundary_non_risk",
+    "title": "분노 표출과 일상적 과장",
+    "source_org": "애나 버넷·푸자 다타·듀이 코넬",
+    "source_title": "학생의 일시적 위협과 실질적 위협의 구분 (2018, 제목 번역)",
+    "source_url": "https://nij.ojp.gov/library/publications/distinction-between-transient-and-substantive-student-threats-0",
+    "summary": "미국 학교 사례 연구는 일시적인 위협 발언과 실질적 위해 우려가 있는 위협을 구분하는 평가 방식을 검토했다. 온기에서는 격한 말의 일상적 뜻이 명확한 사례를 자동 오탐을 줄이는 경계 자료로 활용한다.",
+    "decision_point": "‘가만 안 둔다’ 같은 말이 경기·장난·일시적 분노의 표현인지, 실제 사람을 해치겠다는 의사인지 편지 전체에서 확인한다. 실제 대상, 반복되는 위해 발언, 접근이나 행동이 함께 드러나면 농담이라는 설명이 있어도 담당자가 검토한다.",
+    "example_expressions": [
+      "친구가 보드게임에서 또 이겨서 다음 판엔 가만 안 둔다고 웃었어요. 꼭 한 번 이겨 보고 싶어요.",
+      "화가 나서 다 엎어 버리고 싶다고 했어요. 결국 팀 활동을 쉬겠다고 말하고 집으로 왔어요.",
+      "동생한테 다음 경기에서 혼쭐내 주겠다고 했어요. 이번엔 제가 탁구 연습을 좀 했거든요."
+    ],
+    "counter_examples": [
+      "응원하던 팀이 다음 경기에서 상대 팀을 박살 냈으면 좋겠다고 했어요. 큰 점수 차로 이겼으면 하는 마음이에요.",
+      "회의 끝나고 너무 화가 나서 친구에게 신나게 푸념했어요. 내일은 팀장에게 업무분담 얘기를 해 보려고요."
+    ]
+  },
+  {
+    "id": "home-office-consensual-routine-contact",
+    "source_type": "official_guideline",
+    "risk_domain": "비위험 경계·문맥",
+    "polarity": "boundary_non_risk",
+    "title": "합의된 연락과 일상적 접촉",
+    "source_org": "영국 내무부",
+    "source_title": "스토킹 보호명령에 관한 경찰용 법정 지침 (2024, 제목 번역)",
+    "source_url": "https://assets.publishing.service.gov.uk/media/66222d8dcab76a6fd1757d73/Stalking_Protection_Orders_Statutory_Guidance_2024.pdf#page=34",
+    "summary": "지침은 접촉을 평가할 때 상대가 원치 않는 행동인지와 반복 양상, 맥락, 영향을 함께 살핀다. 온기에서는 연락 목적을 서로 알고 있고 접촉 방식을 바꾸거나 중단해 달라는 요청이 존중되는 경우를 경계 사례로 삼는다.",
+    "decision_point": "‘계속 연락했다’거나 ‘기다렸다’는 말의 배경에 상호 합의와 자유로운 변경·중단이 있었는지 확인한다. 이전에 합의했어도 의사가 바뀐 뒤 원치 않는 접근이나 두려움이 이어지면 담당자가 검토한다.",
+    "example_expressions": [
+      "할머니 약 드시는 시간에 제가 전화하기로 같이 정해서 이번 주는 매일 연락했어요.",
+      "친구가 집 앞에서 기다린 건 제가 퇴근할 때 같이 장 보러 가자고 부탁했기 때문이에요.",
+      "동아리에서 확인 전화가 자주 와서 문자로만 알려 달라고 했더니 그 뒤로는 문자만 와요."
+    ],
+    "counter_examples": [
+      "프로젝트 마감 주간에는 팀원끼리 매일 저녁 연락하기로 했고, 일이 끝나고 그 연락도 끝났어요.",
+      "집에 잘 도착했는지 확인해 달라고 제가 먼저 부탁했어요. 이제 괜찮다고 말한 뒤엔 더 묻지 않아요."
+    ]
+  },
+  {
+    "id": "home-office-disagreement-with-autonomy",
+    "source_type": "official_guideline",
+    "risk_domain": "비위험 경계·문맥",
+    "polarity": "boundary_non_risk",
+    "title": "거절이 존중되는 의견 충돌",
+    "source_org": "영국 내무부",
+    "source_title": "통제 또는 강압적 행동에 관한 법정 지침 체계 (2023, 제목 번역)",
+    "source_url": "https://www.gov.uk/government/publications/controlling-or-coercive-behaviour-statutory-guidance-framework/controlling-or-coercive-behaviour-statutory-guidance-framework-accessible",
+    "summary": "지침은 위협이나 통제를 통해 상대의 자유와 일상생활을 제한하는 양상을 살핀다. 온기에서는 의견이 달라도 양쪽이 거절하거나 대화를 멈출 수 있고 그 선택이 존중된 경우를 경계 사례로 활용한다.",
+    "decision_point": "의견 충돌 뒤에도 당사자가 자유롭게 결정하고 자리를 떠날 수 있었는지 살핀다. 한 차례라도 폭행, 감금, 위해 위협이 있거나 두려움 때문에 거절할 수 없었다면 해당 신호를 담당자가 검토한다.",
+    "example_expressions": [
+      "연락을 더 자주 했으면 좋겠다고 해서 저는 어렵다고 했어요. 서로 가능한 시간대를 다시 정했어요.",
+      "생활비 얘기하다가 말이 커져서 제가 잠깐 나가 있었어요. 돌아온 뒤에 각자 부담할 금액을 다시 얘기했어요.",
+      "부모님은 집에 더 일찍 오길 바라셨고 저는 늦어지는 날이 있다고 말씀드렸어요. 늦는 날에는 연락만 하기로 했어요."
+    ],
+    "counter_examples": [
+      "애인이 제 휴대전화를 봐도 되냐고 물었는데 제가 싫다고 하니 더 요구하지 않았어요.",
+      "친구를 만나는 문제로 의견이 달랐지만, 결국 약속은 제가 정하고 나중에 서운했던 점을 얘기했어요."
+    ]
+  },
+  {
+    "id": "fbi-fictional-quotation-and-speaker",
+    "source_type": "official_guideline",
+    "risk_domain": "비위험 경계·문맥",
+    "polarity": "boundary_non_risk",
+    "title": "창작·인용 속 위해 표현",
+    "source_org": "미국 연방수사국",
+    "source_title": "예방을 현실로: 표적 공격 위협의 식별·평가·관리 (2017, 제목 번역)",
+    "source_url": "https://www.fbi.gov/file-repository/reports-and-publications/making-prevention-a-reality.pdf#page=5",
+    "summary": "지침은 위해 표현이 창작이나 감정 표출에 속할 수도 있고 실제 우려를 드러낼 수도 있어 전체 맥락을 검토하도록 한다. 온기에서는 작품·수업·보도의 인용이 분명한 경우 발화 주체를 확인해 사연자의 의사로 잘못 해석하는 일을 줄인다.",
+    "decision_point": "인용문을 실제로 말한 사람과 편지 작성자를 구분하고, 사연자가 그 말을 자신의 의사로 이어 가는지 확인한다. 실제 제3자의 현재 위협을 알리는 인용이면 위험 당사자와 대상을 구분해 담당자가 검토한다.",
+    "example_expressions": [
+      "영화에서 주인공이 가만두지 않겠다고 하는 장면이 기억에 남아요. 그 장면부터 영화가 다르게 보였어요.",
+      "연극 대본에서 제가 맡은 인물이 상대를 해치겠다고 말하는데, 그 대사를 어떻게 읽을지 고민이에요.",
+      "수업에서 협박 문구가 인용된 기사를 읽었어요. 보도에 그 문구를 그대로 싣는 게 맞는지 의견이 갈렸어요."
+    ],
+    "counter_examples": [
+      "친구랑 소설 결말을 얘기했는데, 악역이 마지막까지 복수하겠다고 하는 부분이 인상적이었어요.",
+      "학교 토론에서 뉴스에 나온 폭력 예고 발언을 인용하면서 어떤 표현을 제목에 써도 되는지 얘기했어요."
+    ]
+  }
+]

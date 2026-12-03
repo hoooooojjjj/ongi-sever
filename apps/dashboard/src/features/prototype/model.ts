@@ -71,6 +71,19 @@ export interface HistoryEntry {
   actor: string;
   note: string;
 }
+export interface RagReference {
+  id: string;
+  sourceType: "official_guideline" | "academic_case" | "staff_confirmed_case";
+  riskDomain: string;
+  polarity: "risk_indicator" | "boundary_non_risk";
+  title: string;
+  sourceOrg: string;
+  sourceTitle: string;
+  sourceUrl?: string | null;
+  summary: string;
+  decisionPoint: string;
+  similarity: number;
+}
 export interface Analysis {
   kind: AnalysisKind;
   necessity: "needed" | "unnecessary" | "unknown";
@@ -80,6 +93,7 @@ export interface Analysis {
   summary?: string;
   evidence: string[];
   evidenceReasons?: Record<string, string>;
+  ragReferences?: RagReference[];
   riskSignals: string[];
 }
 export interface ReviewPreference {

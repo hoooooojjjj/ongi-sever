@@ -5,6 +5,7 @@ import { AnalysisTestGate } from "./analysis/analysis-test-gate";
 import { judgeRisk } from "./analysis/risk.analyzer";
 import { judgeNecessity } from "./analysis/necessity.analyzer";
 import { judgeRewrite } from "./analysis/rewrite.analyzer";
+import { RiskRagService } from "./rag/risk-rag.service";
 import type { Transcript } from "./analysis/analysis.types";
 import { ServiceError } from "../../platform/common/service-error";
 export interface AiDocumentSnapshot {
@@ -14,7 +15,12 @@ export interface AiDocumentSnapshot {
   role: "incoming" | "reply";
   pages: Transcript["pages"];
 }
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Optional,
+} from "@nestjs/common";
 import { JobsService } from "./jobs/jobs.service";
 import {
   AnalysisService,
@@ -31,6 +37,9 @@ export class AiGateway {
     @Inject(AnalysisTestGate) private readonly gate: AnalysisTestGate,
     @Inject(JobsService) private readonly jobs: JobsService,
     @Inject(AnalysisService) private readonly analysis: AnalysisService,
+    @Optional()
+    @Inject(RiskRagService)
+    private readonly riskRag?: RiskRagService,
   ) {}
   validateImage(buffer: Buffer) {
     return this.images.prepare(buffer);
@@ -67,9 +76,26 @@ export class AiGateway {
         },
         pages: d.pages,
       }));
+      const ragReferences =
+        kind === "risk" && this.riskRag
+          ? await this.riskRag.retrieve(inputs)
+          : [];
       return await Promise.race([
         (kind === "risk"
-          ? judgeRisk
+          ? (
+              riskInputs: Transcript[],
+              key: string,
+              model: string,
+              signal: AbortSignal,
+            ) =>
+              judgeRisk(
+                riskInputs,
+                key,
+                model,
+                signal,
+                undefined,
+                ragReferences,
+              )
           : kind === "rewrite"
             ? judgeRewrite
             : (

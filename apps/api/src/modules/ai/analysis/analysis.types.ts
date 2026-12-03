@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ragReferenceSchema } from "../rag/rag.types";
 export const ANALYSIS_REPOSITORY = Symbol("ANALYSIS_REPOSITORY");
 export const ANALYZERS = Symbol("ANALYZERS");
 export const kinds = ["risk", "replyNecessity", "rewrite"] as const;
@@ -80,6 +81,7 @@ export const resultSchemas = {
         "no_signal_detected",
         "undetermined",
       ]),
+      ragReferences: z.array(ragReferenceSchema).max(10).optional(),
     })
     .strict(),
   replyNecessity: z

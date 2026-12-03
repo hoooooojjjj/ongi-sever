@@ -1,4 +1,4 @@
-<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
+<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","apps/api/src/modules/ai/rag/","data/rag/","scripts/rag-seed.ts","scripts/rag-eval.ts","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
 
 # 편지 분석 접수·조회
 
@@ -63,3 +63,10 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 ## 2026-12-02 답장 검수(`rewrite`) 불확실 구간 강제 유보 덮어쓰기 제거
 
 - `rewrite.analyzer.ts`에서 `uncertain` 또는 부분 `[판독불가]`가 존재한다는 이유만으로 `met`·`not_applicable` 판정을 무조건 `unknown`으로 덮어쓰던 서버 후처리 규칙을 제거하고, `rewrite-sentence-v3` 프롬프트에서 핵심 문맥 파악이 실제로 막힐 때만 `unknown`을 반환하도록 위임했습니다. 전체 판독 불가 시 모델 미호출 `undetermined`와 불확실 구간 근거 거부(`ANALYSIS_UNCERTAIN_EVIDENCE`)는 유지합니다.
+
+## 2026-12-03 고위험군 분석 Supabase `pgvector` 기반 RAG 구축
+
+- `supabase/migrations/202612030001_risk_rag_pgvector.sql`에 3계층(`official_guideline`, `academic_case`, 향후 `staff_confirmed_case`)을 지원하는 `risk_knowledge_chunks` 테이블(768차원 HNSW 인덱스, `service_role` 전용 RLS)과 코사인 유사도 검색 RPC `match_risk_knowledge_chunks`를 추가했습니다.
+- `data/rag/risk-knowledge-seed.json`(위험 신호 31건 + 오탐 경계 반례 15건, 총 46건)과 멱등 적재 스크립트(`npm run rag:seed`), 24개 합성 경계 사례 임계치 평가 스크립트(`npm run rag:eval`)를 구성했습니다.
+- `RiskRagService`는 `RISK_RAG_ENABLED=true`일 때 편지 문장을 2문장 슬라이딩 윈도우로 `gemini-embedding-001` 배치 임베딩한 뒤 임계치(`RISK_RAG_THRESHOLD`, 기본 `0.60`) 이상 상위 `RISK_RAG_TOP_K`(기본 `4`)건을 고위험 분석(`risk-sentence-rag-v4`)에 **참고 전용**으로 주입하며, 오류·타임아웃 시 기존 단독 분석으로 자동 Fallback합니다.
+- 상세 화면(`LetterReviewDetail.tsx`)의 고위험 의심(`risk`) 우측 패널 `고위험 근거` 아래에 `참고한 판단 기준 (RAG)`(위기 영역·유사도·출처·펼침 요약)을 표시하고, 임계치를 통과한 참고 기준이 없으면 섹션을 숨깁니다.

@@ -16,26 +16,27 @@
 
 서버만 사용하는 값입니다. 값 변경 후 Apply/Deploy가 필요합니다. `.env` 파일을 업로드하지 않습니다. 아래 외 timeout·용량·lease 등은 루트 `.env.example`의 검증된 기본값을 유지합니다. PORT는 Railway가 주입하는 값을 사용하며, 도메인의 target port와 일치시킵니다.
 
-| 이름                        | 입력 기준                                                        |
-| --------------------------- | ---------------------------------------------------------------- |
-| `NODE_ENV`                  | Railway: production                                              |
-| `CORS_ALLOWED_ORIGINS`      | Exact Vercel HTTPS origin(s), comma-separated; no trailing slash |
-| `MVP_ENABLED`               | true                                                             |
-| `MVP_STORAGE_BUCKET`        | service-private, private                                         |
-| `SUPABASE_URL`              | Existing shared project URL                                      |
-| `SUPABASE_SERVICE_ROLE_KEY` | SERVER SECRET                                                    |
-| `STORAGE_BUCKET`            | ocr-private, private                                             |
-| `API_KEYS`                  | SERVER SECRET JSON; stable principal names                       |
-| `OCR_PROVIDER`              | clova_gemini                                                     |
-| `CLOVA_INVOKE_URL`          | SERVER SECRET full invoke URL                                    |
-| `CLOVA_SECRET`              | SERVER SECRET                                                    |
-| `GEMINI_API_KEY`            | SERVER SECRET                                                    |
-| `GEMINI_MODEL`              | Keep the current tested model                                    |
-| `REPLY_NECESSITY_MODE`      | temporary                                                        |
-| `RISK_MODE`                 | temporary                                                        |
-| `REWRITE_MODE`              | temporary                                                        |
-| `WORKER_ENABLED`            | true                                                             |
-| `ANALYSIS_WORKER_ENABLED`   | false for MVP; legacy stored analyzers remain unregistered       |
+| 이름                        | 입력 기준                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `NODE_ENV`                  | Railway: production                                                                      |
+| `CORS_ALLOWED_ORIGINS`      | Exact Vercel HTTPS origin(s), comma-separated; no trailing slash                         |
+| `MVP_ENABLED`               | true                                                                                     |
+| `MVP_STORAGE_BUCKET`        | service-private, private                                                                 |
+| `SUPABASE_URL`              | Existing shared project URL                                                              |
+| `SUPABASE_SERVICE_ROLE_KEY` | SERVER SECRET                                                                            |
+| `STORAGE_BUCKET`            | ocr-private, private                                                                     |
+| `API_KEYS`                  | SERVER SECRET JSON; stable principal names                                               |
+| `OCR_PROVIDER`              | clova_gemini                                                                             |
+| `CLOVA_INVOKE_URL`          | SERVER SECRET full invoke URL                                                            |
+| `CLOVA_SECRET`              | SERVER SECRET                                                                            |
+| `GEMINI_API_KEY`            | SERVER SECRET                                                                            |
+| `GEMINI_MODEL`              | Keep the current tested model                                                            |
+| `REPLY_NECESSITY_MODE`      | temporary                                                                                |
+| `RISK_MODE`                 | temporary                                                                                |
+| `RISK_RAG_ENABLED`          | `202612030001_risk_rag_pgvector.sql` 적용 및 `npm run rag:seed` 후 `true` (기본 `false`) |
+| `REWRITE_MODE`              | temporary                                                                                |
+| `WORKER_ENABLED`            | true                                                                                     |
+| `ANALYSIS_WORKER_ENABLED`   | false for MVP; legacy stored analyzers remain unregistered                               |
 
 `ANALYSIS_WORKER_ENABLED=false`는 기존 OCR 참조형 저장 분석 Worker만 끕니다. 업무 MVP Worker와 사진 OCR은 WORKER_ENABLED로 계속 실행됩니다. 업무 사진은 service-private에 보존하며 RETENTION_DAYS=7은 기존 임시 OCR 작업의 정책입니다. 기존 모델 이름은 실제 로컬에서 검증한 값을 그대로 입력합니다.
 

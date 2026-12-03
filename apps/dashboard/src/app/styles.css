@@ -9613,6 +9613,98 @@ dialog.meeting-result-dialog:focus {
   font-weight: 600;
   line-height: 1.35;
 }
+.review-rag-references {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.review-rag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review-rag-item {
+  border: 1px solid #e7e3da;
+  border-radius: 10px;
+  background: #faf9f5;
+  padding: 10px 12px;
+}
+.review-rag-item.risk {
+  border-color: #f2c9c9;
+  background: #fff8f8;
+}
+.review-rag-item summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.review-rag-item summary::-webkit-details-marker {
+  display: none;
+}
+.review-rag-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.review-rag-domain {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1ede4;
+  color: #5c574d;
+  font-weight: 600;
+}
+.review-rag-item.risk .review-rag-domain {
+  background: #fde4e4;
+  color: #9e2626;
+}
+.review-rag-score {
+  color: #6e6a60;
+  font-weight: 600;
+}
+.review-rag-title {
+  color: #1a1a1a;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.review-rag-source {
+  color: #6e6a60;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.review-rag-body {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e2ddd3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #3d3932;
+  line-height: 1.5;
+}
+.review-rag-body p {
+  margin: 0;
+}
+.review-rag-point strong {
+  color: #1a1a1a;
+}
+.review-rag-body a {
+  align-self: flex-start;
+  color: #6b4f00;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
 .review-detail-risk .review-evidence-badge {
   background: #d94038;
   color: #fff;

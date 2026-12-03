@@ -1626,6 +1626,94 @@
                                     "no_signal_detected",
                                     "undetermined"
                                   ]
+                                },
+                                "ragReferences": {
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceType": {
+                                        "type": "string",
+                                        "enum": [
+                                          "official_guideline",
+                                          "academic_case",
+                                          "staff_confirmed_case"
+                                        ]
+                                      },
+                                      "riskDomain": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "polarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "risk_indicator",
+                                          "boundary_non_risk"
+                                        ]
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "sourceOrg": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceTitle": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 240
+                                      },
+                                      "sourceUrl": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "uri" },
+                                          {
+                                            "type": "number",
+                                            "nullable": true,
+                                            "enum": [null],
+                                            "description": "No calibrated probability is currently available"
+                                          }
+                                        ]
+                                      },
+                                      "summary": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "decisionPoint": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "similarity": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "sourceType",
+                                      "riskDomain",
+                                      "polarity",
+                                      "title",
+                                      "sourceOrg",
+                                      "sourceTitle",
+                                      "summary",
+                                      "decisionPoint",
+                                      "similarity"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
@@ -2272,6 +2360,94 @@
                                     "no_signal_detected",
                                     "undetermined"
                                   ]
+                                },
+                                "ragReferences": {
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceType": {
+                                        "type": "string",
+                                        "enum": [
+                                          "official_guideline",
+                                          "academic_case",
+                                          "staff_confirmed_case"
+                                        ]
+                                      },
+                                      "riskDomain": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "polarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "risk_indicator",
+                                          "boundary_non_risk"
+                                        ]
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "sourceOrg": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceTitle": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 240
+                                      },
+                                      "sourceUrl": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "uri" },
+                                          {
+                                            "type": "number",
+                                            "nullable": true,
+                                            "enum": [null],
+                                            "description": "No calibrated probability is currently available"
+                                          }
+                                        ]
+                                      },
+                                      "summary": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "decisionPoint": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "similarity": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "sourceType",
+                                      "riskDomain",
+                                      "polarity",
+                                      "title",
+                                      "sourceOrg",
+                                      "sourceTitle",
+                                      "summary",
+                                      "decisionPoint",
+                                      "similarity"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [
@@ -2872,6 +3048,94 @@
                                     "no_signal_detected",
                                     "undetermined"
                                   ]
+                                },
+                                "ragReferences": {
+                                  "maxItems": 10,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceType": {
+                                        "type": "string",
+                                        "enum": [
+                                          "official_guideline",
+                                          "academic_case",
+                                          "staff_confirmed_case"
+                                        ]
+                                      },
+                                      "riskDomain": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "polarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "risk_indicator",
+                                          "boundary_non_risk"
+                                        ]
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      },
+                                      "sourceOrg": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "sourceTitle": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 240
+                                      },
+                                      "sourceUrl": {
+                                        "anyOf": [
+                                          { "type": "string", "format": "uri" },
+                                          {
+                                            "type": "number",
+                                            "nullable": true,
+                                            "enum": [null],
+                                            "description": "No calibrated probability is currently available"
+                                          }
+                                        ]
+                                      },
+                                      "summary": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "decisionPoint": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "similarity": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "sourceType",
+                                      "riskDomain",
+                                      "polarity",
+                                      "title",
+                                      "sourceOrg",
+                                      "sourceTitle",
+                                      "summary",
+                                      "decisionPoint",
+                                      "similarity"
+                                    ],
+                                    "additionalProperties": false
+                                  }
                                 }
                               },
                               "required": [

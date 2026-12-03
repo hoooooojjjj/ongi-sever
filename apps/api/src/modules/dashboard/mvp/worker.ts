@@ -7,7 +7,7 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import type { MvpDocument, MvpRun } from "@ongi/contracts";
+import type { MvpDocument, MvpRun, RagReference } from "@ongi/contracts";
 import { AiGateway, normalizeLetterCategories } from "../../ai/index";
 import { Config } from "../../../platform/config";
 import { CONFIG } from "../../../platform/common/tokens";
@@ -621,6 +621,10 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             : kind === "unnecessary"
               ? necessity?.summary?.trim() || undefined
               : undefined;
+      const ragReferences: RagReference[] =
+        kind === "risk" && Array.isArray(risk?.ragReferences)
+          ? risk.ragReferences
+          : [];
       e.analysis = {
         confidence: averageConfidence,
         necessity:
@@ -633,6 +637,7 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
         ...(summary ? { summary } : {}),
         evidence: [...new Set(sourceEvidence.map((q) => String(q.quote)))],
         ...(Object.keys(evidenceReasons).length ? { evidenceReasons } : {}),
+        ...(ragReferences.length ? { ragReferences } : {}),
         riskSignals: isRisk ? [risk.summary] : [],
       };
     }

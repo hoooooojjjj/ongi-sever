@@ -514,6 +514,55 @@ export function LetterReviewDetail({
                     ))}
                   </div>
                 )}
+              {risk &&
+                Array.isArray(l.analysis.ragReferences) &&
+                l.analysis.ragReferences.length > 0 && (
+                  <div className="review-rag-references">
+                    <p className="review-label">참고한 판단 기준 (RAG)</p>
+                    <ul className="review-rag-list">
+                      {l.analysis.ragReferences.map((ref) => (
+                        <li
+                          key={ref.id}
+                          className={`review-rag-item ${ref.polarity === "boundary_non_risk" ? "boundary" : "risk"}`}
+                        >
+                          <details>
+                            <summary>
+                              <div className="review-rag-meta">
+                                <span className="review-rag-domain">
+                                  {ref.riskDomain}
+                                </span>
+                                <span className="review-rag-score">
+                                  유사도 {Math.round(ref.similarity * 100)}%
+                                </span>
+                              </div>
+                              <strong className="review-rag-title">
+                                {ref.title}
+                              </strong>
+                              <small className="review-rag-source">
+                                {ref.sourceOrg} · {ref.sourceTitle}
+                              </small>
+                            </summary>
+                            <div className="review-rag-body">
+                              <p>{ref.summary}</p>
+                              <p className="review-rag-point">
+                                <strong>문맥 확인:</strong> {ref.decisionPoint}
+                              </p>
+                              {ref.sourceUrl && (
+                                <a
+                                  href={ref.sourceUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  출처 원문 보기 ↗
+                                </a>
+                              )}
+                            </div>
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
             </>
           )}
           {(["pending", "processing", "failed"].includes(

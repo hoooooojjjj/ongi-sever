@@ -30,6 +30,22 @@ const jobsSchema = z.object({
     .default("service-private"),
   REWRITE_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
   RISK_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
+  RISK_RAG_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  RISK_RAG_EMBEDDING_MODEL: z
+    .string()
+    .regex(/^(models\/)?[a-z0-9.-]+$/)
+    .default("gemini-embedding-001"),
+  RISK_RAG_THRESHOLD: z
+    .preprocess(
+      (v) => (v === undefined || v === "" ? 0.6 : Number(v)),
+      z.number().min(0).max(1),
+    )
+    .default(0.6),
+  RISK_RAG_TOP_K: integer(4, 1, 10),
+  RISK_RAG_TIMEOUT_MS: integer(5000, 500, 30000),
   REPLY_NECESSITY_MODE: z.enum(["disabled", "temporary"]).default("disabled"),
   ANALYSIS_MODEL: z
     .string()

@@ -8,6 +8,7 @@ import {
   STANDARD_LETTER_CATEGORIES,
   normalizeLetterCategories,
 } from "../letter-categories";
+import type { RagReference } from "../rag/rag.types";
 const output = z
   .object({
     recommendation: z.enum([
@@ -41,6 +42,7 @@ export interface SegmentPolicy {
   analyzerVersion: string;
   promptVersion: string;
   extractKeywords?: boolean;
+  ragReferences?: RagReference[];
 }
 export async function judgeSegments(
   policy: SegmentPolicy,
@@ -116,6 +118,7 @@ export async function judgeSegments(
     "guidelineClauseId",
     "reason",
   ];
+  const ragReferences = policy.ragReferences ?? [];
   const raw = await callGeminiJson(
     {
       systemInstruction: {
@@ -124,6 +127,9 @@ export async function judgeSegments(
             text:
               instruction +
               " 판단을 직접 뒷받침하는 근거 문장만 최소한으로 선택하고, 본문 전체나 관련 없는 앞뒤 문장은 선택하지 마라. 각 근거 항목의 reason에는 해당 문장이 왜 그 조항의 근거인지 짧은 한 줄 설명(예: '삶에 대한 심한 무기력 표현', '순수 광고·판매 유도 문구')을 작성하라.\n" +
+              (ragReferences.length
+                ? "참고: 함께 제공되는 referenceKnowledge는 외부 공신력 가이드라인 및 연구 사례에서 검색된 참고 기준이다. 판단 시 문맥 비교용으로만 활용하고, 특히 polarity가 boundary_non_risk인 반례와 유사한 일상적 과장·비유·과거 회상·제3자 언급은 고위험으로 단정하지 마라. 최종 근거(segmentId)는 반드시 편지 원문 구간에서만 선택하며 의료적 진단명을 생성하지 마라.\n"
+                : "") +
               JSON.stringify(guideline),
           },
         ],
@@ -143,6 +149,21 @@ export async function judgeSegments(
                   warnings: p.warnings,
                   uncertain: p.uncertain,
                 })),
+                ...(ragReferences.length
+                  ? {
+                      referenceKnowledge: ragReferences.map((ref) => ({
+                        id: ref.id,
+                        riskDomain: ref.riskDomain,
+                        polarity: ref.polarity,
+                        title: ref.title,
+                        sourceOrg: ref.sourceOrg,
+                        sourceTitle: ref.sourceTitle,
+                        summary: ref.summary,
+                        decisionPoint: ref.decisionPoint,
+                        similarity: ref.similarity,
+                      })),
+                    }
+                  : {}),
               }),
             },
           ],
@@ -182,7 +203,12 @@ export async function judgeSegments(
         : null;
   const result = validateResult(
     kind,
-    { ...classification, confidence, evidence },
+    {
+      ...classification,
+      confidence,
+      evidence,
+      ...(kind === "risk" && ragReferences.length ? { ragReferences } : {}),
+    },
     inputs,
     spec,
   );

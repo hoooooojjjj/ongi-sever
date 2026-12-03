@@ -17,6 +17,12 @@ import { Maintenance } from "./jobs/maintenance.service";
 import { JobsController } from "./jobs/jobs.controller";
 import { HealthController } from "./jobs/health.controller";
 import { AiGateway } from "./ai.gateway";
+import {
+  RISK_RAG_STORE,
+  RiskRagService,
+  RiskRagStore,
+  SupabaseRiskRagStore,
+} from "./rag/risk-rag.service";
 
 export interface AiOverrides {
   repo?: Repository;
@@ -25,6 +31,7 @@ export interface AiOverrides {
   logger?: false;
   analysisRepo?: AnalysisRepository;
   analyzers?: AnalyzerRegistry;
+  riskRagStore?: RiskRagStore;
 }
 @Module({})
 export class AiModule {
@@ -51,6 +58,11 @@ export class AiModule {
           provide: STORAGE,
           useValue: override.storage ?? new SupabaseStorage(db, c),
         },
+        {
+          provide: RISK_RAG_STORE,
+          useValue: override.riskRagStore ?? new SupabaseRiskRagStore(db),
+        },
+        RiskRagService,
         JobsService,
         OcrWorker,
         Maintenance,

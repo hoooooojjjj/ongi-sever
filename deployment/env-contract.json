@@ -20,6 +20,7 @@
     "GEMINI_MODEL": "Keep the current tested model",
     "REPLY_NECESSITY_MODE": "temporary",
     "RISK_MODE": "temporary",
+    "RISK_RAG_ENABLED": "true after applying 202612030001_risk_rag_pgvector.sql and npm run rag:seed (default false)",
     "REWRITE_MODE": "temporary",
     "WORKER_ENABLED": "true",
     "ANALYSIS_WORKER_ENABLED": "false for MVP; legacy stored analyzers remain unregistered"

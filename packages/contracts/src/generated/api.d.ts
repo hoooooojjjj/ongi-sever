@@ -581,6 +581,24 @@ export interface operations {
                     source: "incoming" | "reply";
                     start: number;
                   }[];
+                  ragReferences?: {
+                    decisionPoint: string;
+                    id: string;
+                    /** @enum {string} */
+                    polarity: "risk_indicator" | "boundary_non_risk";
+                    riskDomain: string;
+                    similarity: number;
+                    sourceOrg: string;
+                    sourceTitle: string;
+                    /** @enum {string} */
+                    sourceType:
+                      | "official_guideline"
+                      | "academic_case"
+                      | "staff_confirmed_case";
+                    sourceUrl?: string | null;
+                    summary: string;
+                    title: string;
+                  }[];
                   /** @enum {string} */
                   recommendation:
                     "priority_review" | "no_signal_detected" | "undetermined";
@@ -801,6 +819,24 @@ export interface operations {
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
+                  }[];
+                  ragReferences?: {
+                    decisionPoint: string;
+                    id: string;
+                    /** @enum {string} */
+                    polarity: "risk_indicator" | "boundary_non_risk";
+                    riskDomain: string;
+                    similarity: number;
+                    sourceOrg: string;
+                    sourceTitle: string;
+                    /** @enum {string} */
+                    sourceType:
+                      | "official_guideline"
+                      | "academic_case"
+                      | "staff_confirmed_case";
+                    sourceUrl?: string | null;
+                    summary: string;
+                    title: string;
                   }[];
                   /** @enum {string} */
                   recommendation:
@@ -1029,6 +1065,24 @@ export interface operations {
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
+                  }[];
+                  ragReferences?: {
+                    decisionPoint: string;
+                    id: string;
+                    /** @enum {string} */
+                    polarity: "risk_indicator" | "boundary_non_risk";
+                    riskDomain: string;
+                    similarity: number;
+                    sourceOrg: string;
+                    sourceTitle: string;
+                    /** @enum {string} */
+                    sourceType:
+                      | "official_guideline"
+                      | "academic_case"
+                      | "staff_confirmed_case";
+                    sourceUrl?: string | null;
+                    summary: string;
+                    title: string;
                   }[];
                   /** @enum {string} */
                   recommendation:
