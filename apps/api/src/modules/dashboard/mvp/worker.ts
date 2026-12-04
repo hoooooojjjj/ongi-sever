@@ -636,9 +636,16 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
             typeof (item as { referenceId?: unknown }).referenceId === "string"
               ? (item as { referenceId: string }).referenceId
               : "";
+          const refSummary =
+            typeof (item as { referenceSummary?: unknown }).referenceSummary ===
+            "string"
+              ? (item as { referenceSummary: string }).referenceSummary.trim()
+              : "";
           const matchedRef = refId ? refById.get(refId) : undefined;
           if (quote && matchedRef && !evidenceReferences[quote]) {
-            evidenceReferences[quote] = matchedRef;
+            evidenceReferences[quote] = refSummary
+              ? { ...matchedRef, appliedSummary: refSummary }
+              : matchedRef;
           }
         }
       }

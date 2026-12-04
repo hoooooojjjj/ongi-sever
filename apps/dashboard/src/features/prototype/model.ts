@@ -82,6 +82,7 @@ export interface RagReference {
   sourceUrl?: string | null;
   summary: string;
   decisionPoint: string;
+  appliedSummary?: string;
   similarity: number;
 }
 export interface Analysis {

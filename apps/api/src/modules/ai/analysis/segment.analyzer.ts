@@ -34,6 +34,13 @@ const output = z
               .max(120)
               .nullable()
               .optional(),
+            referenceSummary: z
+              .string()
+              .trim()
+              .min(1)
+              .max(260)
+              .nullable()
+              .optional(),
           })
           .strict(),
       )
@@ -129,14 +136,22 @@ export async function judgeSegments(
     requestSchema.properties.evidence.items.properties.referenceId = {
       anyOf: [{ type: "string", enum: riskIndicatorIds }, { type: "null" }],
     };
+    requestSchema.properties.evidence.items.properties.referenceSummary = {
+      anyOf: [
+        { type: "string", minLength: 1, maxLength: 240 },
+        { type: "null" },
+      ],
+    };
     requestSchema.properties.evidence.items.required = [
       "segmentId",
       "guidelineClauseId",
       "reason",
       "referenceId",
+      "referenceSummary",
     ];
   } else {
     delete requestSchema.properties.evidence.items.properties.referenceId;
+    delete requestSchema.properties.evidence.items.properties.referenceSummary;
     requestSchema.properties.evidence.items.required = [
       "segmentId",
       "guidelineClauseId",
@@ -154,7 +169,7 @@ export async function judgeSegments(
               (ragReferences.length
                 ? "참고: 함께 제공되는 referenceKnowledge는 외부 공신력 가이드라인 및 연구 사례에서 검색된 참고 기준이다. 판단 시 문맥 비교용으로만 활용하고, 특히 polarity가 boundary_non_risk인 반례와 유사한 일상적 과장·비유·과거 회상·제3자 언급은 고위험으로 단정하지 마라. 최종 근거(segmentId)는 반드시 편지 원문 구간에서만 선택하며 의료적 진단명을 생성하지 마라." +
                   (riskIndicatorIds.length > 0
-                    ? " 각 근거 항목의 referenceId에는 그 문장이 직접 해당하는 risk_indicator 참고 기준의 id 1개를 연결하고, 직접 해당하는 참고 기준이 없으면 null로 두라.\n"
+                    ? " 각 근거 항목의 referenceId에는 그 문장이 직접 해당하는 risk_indicator 참고 기준의 id 1개를 연결하고, 직접 해당하는 참고 기준이 없으면 null로 두라. referenceId를 연결한 경우 referenceSummary에는 그 외부 기준의 핵심 내용이 이 편지의 해당 문장에 어떻게 적용되는지 직원이 한눈에 이해할 수 있는 자연스러운 한국어 1~2문장(160자 이내)으로 요약하라(이 편지와 무관한 일반론·번역투 금지, referenceId가 null이면 referenceSummary도 null).\n"
                     : "\n")
                 : "") +
               JSON.stringify(guideline),

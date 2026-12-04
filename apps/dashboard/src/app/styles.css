@@ -7585,6 +7585,25 @@ dialog:has(.compact-upload) {
   background: #ffefba;
 }
 
+.v04-file-attach-link {
+  align-self: center;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  color: #6e6a60;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.v04-file-attach-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .v04-empty-camera-circle {
   width: 70px;
   height: 70px;
@@ -9699,8 +9718,15 @@ dialog.meeting-result-dialog:focus {
 .review-rag-point strong {
   color: #1a1a1a;
 }
+.review-rag-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 .review-rag-body a {
-  align-self: flex-start;
+  flex-shrink: 0;
   color: #6b4f00;
   font-size: 13px;
   font-weight: 600;

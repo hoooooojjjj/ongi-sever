@@ -66,6 +66,7 @@ const evidence = z
     guidelineClauseId: z.string().min(1).max(128),
     reason: z.string().trim().min(1).max(200).optional(),
     referenceId: z.string().trim().min(1).max(120).optional(),
+    referenceSummary: z.string().trim().min(1).max(260).optional(),
   })
   .strict();
 const common = {

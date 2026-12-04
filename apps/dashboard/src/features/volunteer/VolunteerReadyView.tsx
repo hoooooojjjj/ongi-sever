@@ -7,6 +7,7 @@ interface VolunteerReadyViewProps {
   busy: boolean;
   onBackToRegion: () => void;
   onStartCapture: () => void;
+  onAttachFile?: () => void;
   onInspectLetter: (letter: LetterDraft) => void;
   onDeleteLetter: (letterId: string) => void;
   onSubmitBatch: () => void;
@@ -81,6 +82,7 @@ export function VolunteerReadyView({
   busy,
   onBackToRegion,
   onStartCapture,
+  onAttachFile,
   onInspectLetter,
   onDeleteLetter,
   onSubmitBatch,
@@ -129,6 +131,17 @@ export function VolunteerReadyView({
             </span>
           )}
         </button>
+
+        {onAttachFile && (
+          <button
+            type="button"
+            className="v04-file-attach-link"
+            disabled={busy}
+            onClick={onAttachFile}
+          >
+            파일로 첨부하기
+          </button>
+        )}
 
         {hasLetters && (
           <VolunteerLetterGrid

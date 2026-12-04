@@ -492,6 +492,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -527,6 +528,7 @@ export interface operations {
                       quote: string;
                       reason?: string;
                       referenceId?: string;
+                      referenceSummary?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -546,6 +548,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -581,6 +584,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -735,6 +739,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -770,6 +775,7 @@ export interface operations {
                       quote: string;
                       reason?: string;
                       referenceId?: string;
+                      referenceSummary?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -789,6 +795,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -824,6 +831,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -985,6 +993,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -1020,6 +1029,7 @@ export interface operations {
                       quote: string;
                       reason?: string;
                       referenceId?: string;
+                      referenceSummary?: string;
                       /** @enum {string} */
                       source: "incoming" | "reply";
                       start: number;
@@ -1039,6 +1049,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -1074,6 +1085,7 @@ export interface operations {
                     quote: string;
                     reason?: string;
                     referenceId?: string;
+                    referenceSummary?: string;
                     /** @enum {string} */
                     source: "incoming" | "reply";
                     start: number;
@@ -1295,6 +1307,7 @@ export interface operations {
                   quote: string;
                   reason?: string;
                   referenceId?: string;
+                  referenceSummary?: string;
                   /** @enum {string} */
                   source: "incoming" | "reply";
                   start: number;
@@ -1313,6 +1326,7 @@ export interface operations {
                 quote: string;
                 reason?: string;
                 referenceId?: string;
+                referenceSummary?: string;
                 /** @enum {string} */
                 source: "incoming" | "reply";
                 start: number;

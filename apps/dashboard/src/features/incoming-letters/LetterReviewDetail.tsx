@@ -117,9 +117,16 @@ export function LetterReviewDetail({
       typeof (rec as { referenceId?: unknown }).referenceId === "string"
         ? (rec as { referenceId: string }).referenceId
         : "";
+    const refSummary =
+      typeof (rec as { referenceSummary?: unknown }).referenceSummary ===
+      "string"
+        ? (rec as { referenceSummary: string }).referenceSummary.trim()
+        : "";
     const ref = refId ? ragRefById.get(refId) : undefined;
     if (quote && ref && !evidenceReferenceMap[quote]) {
-      evidenceReferenceMap[quote] = ref;
+      evidenceReferenceMap[quote] = refSummary
+        ? { ...ref, appliedSummary: refSummary }
+        : ref;
     }
   }
   const evidenceNotes = Object.fromEntries(
@@ -529,8 +536,15 @@ export function LetterReviewDetail({
                                       {evidenceReferenceMap[e].title}
                                     </strong>
                                     <small>
-                                      {evidenceReferenceMap[e].sourceOrg} ·
-                                      유사도{" "}
+                                      {evidenceReferenceMap[
+                                        e
+                                      ].sourceOrg.includes("·") &&
+                                      evidenceReferenceMap[e].sourceOrg.length >
+                                        16
+                                        ? `${evidenceReferenceMap[e].sourceOrg.split("·")[0].trim()} 외`
+                                        : evidenceReferenceMap[e]
+                                            .sourceOrg}{" "}
+                                      · 유사도{" "}
                                       {Math.round(
                                         evidenceReferenceMap[e].similarity *
                                           100,
@@ -546,24 +560,28 @@ export function LetterReviewDetail({
                                   </span>
                                 </summary>
                                 <div className="review-rag-body">
-                                  <p>{evidenceReferenceMap[e].summary}</p>
-                                  <p className="review-rag-point">
-                                    <strong>문맥 확인:</strong>{" "}
-                                    {evidenceReferenceMap[e].decisionPoint}
+                                  <p>
+                                    {evidenceReferenceMap[e].appliedSummary ||
+                                      evidenceReferenceMap[e].summary}
                                   </p>
-                                  <small className="review-rag-source">
-                                    출처: {evidenceReferenceMap[e].sourceOrg} ·{" "}
-                                    {evidenceReferenceMap[e].sourceTitle}
-                                  </small>
-                                  {evidenceReferenceMap[e].sourceUrl && (
-                                    <a
-                                      href={evidenceReferenceMap[e].sourceUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      출처 원문 보기 ↗
-                                    </a>
-                                  )}
+                                  <div className="review-rag-footer">
+                                    <small className="review-rag-source">
+                                      출처: {evidenceReferenceMap[e].sourceOrg}{" "}
+                                      ·{" "}
+                                      {evidenceReferenceMap[e].sourceTitle
+                                        .replace(/,\s*제목\s*번역/g, "")
+                                        .replace(/년\s*(갱신|개정)/g, "")}
+                                    </small>
+                                    {evidenceReferenceMap[e].sourceUrl && (
+                                      <a
+                                        href={evidenceReferenceMap[e].sourceUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                      >
+                                        원문 보기 ↗
+                                      </a>
+                                    )}
+                                  </div>
                                 </div>
                               </details>
                             )}

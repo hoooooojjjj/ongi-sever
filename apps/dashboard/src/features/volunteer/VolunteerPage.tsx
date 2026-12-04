@@ -384,6 +384,11 @@ export function VolunteerPage({ name }: { name: string }) {
           busy={task.busy}
           onBackToRegion={() => setScreen("region")}
           onStartCapture={openCapture}
+          onAttachFile={() => {
+            setEditing(undefined);
+            patch({ pages: [] });
+            setEditor(true);
+          }}
           onInspectLetter={inspectLetter}
           onDeleteLetter={deleteLetter}
           onSubmitBatch={() => {
@@ -647,7 +652,7 @@ export function VolunteerPage({ name }: { name: string }) {
             <Button
               variant="primary"
               disabled={!draft.pages.length}
-              onClick={() => saveLetter(draft.pages)}
+              onClick={() => saveLetter(draft.pages, { goToReview: !editing })}
             >
               {draft.pages.length}장 묶어서 편지 한 통 저장
             </Button>

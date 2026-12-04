@@ -379,6 +379,8 @@ test("judgeRisk links evidence 1:1 to risk_indicator RAG references and hides bo
                         guidelineClauseId: "R1",
                         reason: "삶에서의 소멸을 바라는 간접 표현",
                         referenceId: "va-dod-current-suicidal-intent",
+                        referenceSummary:
+                          "미국 보훈부 지침은 현재 시점의 소멸·자살 의도를 즉각 검토 대상으로 봅니다. 이 편지에서도 사라지고 싶다는 표현이 나타나 우선 확인이 필요합니다.",
                       },
                     ],
                   }),
@@ -399,6 +401,10 @@ test("judgeRisk links evidence 1:1 to risk_indicator RAG references and hides bo
   assert.equal(
     judged.result.evidence[0].referenceId,
     "va-dod-current-suicidal-intent",
+  );
+  assert.equal(
+    judged.result.evidence[0].referenceSummary,
+    "미국 보훈부 지침은 현재 시점의 소멸·자살 의도를 즉각 검토 대상으로 봅니다. 이 편지에서도 사라지고 싶다는 표현이 나타나 우선 확인이 필요합니다.",
   );
   assert.deepEqual(
     (judged.result as { ragReferences?: RagReference[] }).ragReferences,
