@@ -112,7 +112,7 @@ export function IntakeFoldersTable({
                     </span>
                     <span
                       className="folder-title"
-                      title={`${displayTitle} (${folder.id} · ${folder.volunteer})`}
+                      title={`${displayTitle} (${folder.id})`}
                     >
                       {displayTitle}
                     </span>

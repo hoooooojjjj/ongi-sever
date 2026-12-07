@@ -302,8 +302,7 @@ export function LetterReviewDetail({
         <h1>{index.title}</h1>
         <span className="review-letter-code">{index.code}</span>
         <span className="review-chip">
-          {l.region || folder?.region || "지역 정보 없음"} · 수거{" "}
-          {folder?.volunteer || "수거자 정보 없음"}
+          {l.region || folder?.region || "지역 정보 없음"} · 수거
         </span>
         <span className="review-chip">
           {new Date(l.receivedAt)

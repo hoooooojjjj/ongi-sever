@@ -95,7 +95,7 @@ export function IntakeLetterOverview({
           <thead>
             <tr>
               <th>인덱스 · 편지 ID</th>
-              <th>수거 지역 · 수거자</th>
+              <th>수거 지역</th>
               <th>카테고리</th>
               <th>AI 판단</th>
               <th>상태</th>
@@ -163,10 +163,7 @@ export function IntakeLetterOverview({
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
                   </td>
-                  <td>
-                    {letter.region || folder?.region || "지역 정보 없음"} ·{" "}
-                    {folder?.volunteer || "수거자 정보 없음"}
-                  </td>
+                  <td>{letter.region || folder?.region || "지역 정보 없음"}</td>
                   <td>
                     {analyzing ? (
                       "—"

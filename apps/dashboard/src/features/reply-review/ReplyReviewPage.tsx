@@ -5,7 +5,6 @@ import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { postmanLabel } from "../prototype/postman-identity";
 import { guidelineItems as mockGuidelineItems } from "../prototype/fixtures";
 import { analysisLabels, statusLabels } from "../prototype/model";
 import type { Letter, Reply, ReviewConfirmation } from "../prototype/model";
@@ -299,7 +298,6 @@ export function ReplyReviewPage({
                       />
                     </th>
                     <th>원 고민 편지 코드</th>
-                    <th>우체부</th>
                     <th>답장 제출일</th>
                     <th>AI 답장 검수</th>
                     <th>직원 최종 결정</th>
@@ -334,7 +332,6 @@ export function ReplyReviewPage({
                         )}
                         <small>{shortCode(r.id) + " · v" + r.version}</small>
                       </td>
-                      <td>{postmanLabel(r.postmanId)}</td>
                       <td>{dateLabel(r.submittedAt)}</td>
                       <td>
                         <AnalysisOverview
@@ -524,8 +521,8 @@ export function LegacyReplyDetail({
           <Button onClick={onBack}>← 답장 목록</Button>
           <h1>{r.letterId} 답장</h1>
           <p>
-            {postmanLabel(r.postmanId)} · {dateLabel(r.submittedAt)} · v
-            {r.version} <Badge>{statusLabels[r.status]}</Badge>
+            {dateLabel(r.submittedAt)} · v{r.version}{" "}
+            <Badge>{statusLabels[r.status]}</Badge>
           </p>
         </div>
         <div className="row">

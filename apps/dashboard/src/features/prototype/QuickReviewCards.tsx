@@ -9,7 +9,6 @@ import {
 } from "../../shared/ui/Primitives";
 import type { Letter, Reply } from "./model";
 import { usePrototype, useTask } from "./PrototypeContext";
-import { postmanLabel } from "./postman-identity";
 
 type Item = Letter | Reply;
 const isLetter = (item: Item): item is Letter => "analysis" in item;
@@ -49,7 +48,7 @@ export function QuickReviewCards({
           <p className="muted">
             {isLetter(item)
               ? `${item.category} · ${shortCode(item.folderId)}`
-              : `${postmanLabel(item.postmanId)} · ${dateLabel(item.submittedAt)} · ${shortCode(item.id)} v${item.version}`}
+              : `${dateLabel(item.submittedAt)} · ${shortCode(item.id)} v${item.version}`}
           </p>
           <p className="paper-excerpt">
             {item.text.slice(0, 180)}
