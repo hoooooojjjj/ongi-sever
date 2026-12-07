@@ -169,6 +169,24 @@ test("reply explanation appears only beside a linked, highlighted quote", () => 
   assert.ok(!markup.includes("표시하면 안 되는 설명"));
 });
 
+test("numbered evidence without a saved reason keeps its box without inventing an AI finding", () => {
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, {
+      text: "첫 문장.\n실제 근거 문장.\n마지막 문장.",
+      evidence: ["실제 근거 문장.", "원문에 없는 근거"],
+      numberedEvidence: true,
+    }),
+  );
+  assert.equal(
+    (markup.match(/class="document-analysis-note"/g) ?? []).length,
+    1,
+  );
+  assert.ok(markup.includes("개별 근거 설명 없음"));
+  assert.ok(markup.includes("근거 1</strong>"));
+  assert.ok(!markup.includes("근거 2</strong>"));
+  assert.ok(!markup.includes("AI가 판단했습니다"));
+});
+
 test("image editor renders supplied pages and content without a provider or sample source", () => {
   let changes = 0;
   const markup = renderToStaticMarkup(

@@ -181,7 +181,14 @@ export function EvidenceText({
                 ? [{ title: analysisNotes[number - 1] }]
                 : range === ranges[0] && analysisNotes.length > 0
                   ? [{ title: "AI 분석", text: analysisNotes.join(" · ") }]
-                  : [];
+                  : numberedEvidence && number > 0
+                    ? [
+                        {
+                          title: "개별 근거 설명 없음",
+                          text: "분석 결과에 이 구절의 설명이 저장되지 않았습니다. 원문을 직접 확인해 주세요.",
+                        },
+                      ]
+                    : [];
             return notes.map((note) => ({
               number,
               note:
