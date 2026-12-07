@@ -485,9 +485,7 @@ export function PostmanPage({ account }: { account: string }) {
             </div>
 
             {!canRead ? (
-              <p className="notice">
-                이 브라우저에서 확인할 수 없는 편지입니다.
-              </p>
+              <p className="notice">현재 계정에서 확인할 수 없는 편지입니다.</p>
             ) : detailMode === "text" ? (
               <div className="p02-letter-paper">
                 {letter.text.trim() ? (

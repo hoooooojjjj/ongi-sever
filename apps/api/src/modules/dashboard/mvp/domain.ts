@@ -21,16 +21,6 @@ export const actors = [
     name: `시연 우체부 ${x}`,
   })),
 ];
-const anonymousPostmanPattern =
-  /^anonymous-postman:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function resolveActor(id: string) {
-  return (
-    actors.find((actor) => actor.id === id) ??
-    (anonymousPostmanPattern.test(id)
-      ? { id, role: "postman" as const, name: "익명 우체부" }
-      : undefined)
-  );
-}
 const uuid = z.uuid(),
   short = z.string().trim().min(1).max(500),
   memo = z.string().max(4000),
@@ -370,7 +360,7 @@ export function execute(
   const parsed = commands[name]?.safeParse(args);
   fail(parsed?.success, "INVALID_MVP_REQUEST");
   const a: any = parsed.data;
-  const who = resolveActor(actor);
+  const who = actors.find((p) => p.id === actor);
   fail(who, "MVP_UNKNOWN_ACTOR");
   if (["claim", "openLetter", "release", "submitReply"].includes(name))
     fail(who.role === "postman" && a.postmanId === actor, "MVP_ACTOR_MISMATCH");

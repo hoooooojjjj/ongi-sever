@@ -107,7 +107,7 @@ export function TrashLettersPage({
           <thead>
             <tr>
               <th>인덱스 · 편지 ID</th>
-              <th>수거 지역 · 수거자</th>
+              <th>수거 지역</th>
               <th>폐기 근거</th>
               <th>폐기 일시</th>
               <th>자동 삭제까지</th>
@@ -151,10 +151,7 @@ export function TrashLettersPage({
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
                   </td>
-                  <td>
-                    {letter.region || folder?.region || "지역 정보 없음"} ·{" "}
-                    {folder?.volunteer || "수거자 정보 없음"}
-                  </td>
+                  <td>{letter.region || folder?.region || "지역 정보 없음"}</td>
                   <td>
                     <span
                       className="trash-letter-reason"

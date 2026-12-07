@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import type { Letter, Reply } from "../prototype/model";
 import { statusLabels } from "../prototype/model";
-import { postmanLabel } from "../prototype/postman-identity";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
 import { latestMvp } from "../prototype/api-service";
 import { PrototypeProcessingPanel } from "../prototype/PrototypeProcessingPanel";
@@ -256,7 +255,6 @@ export function ReplyReviewDetail({
       <header className="review-heading">
         <h1>{index.title}</h1>
         <span className="review-letter-code">{index.code}</span>
-        <span className="review-chip">{postmanLabel(r.postmanId)}</span>
         <span className="review-chip">
           {new Date(r.submittedAt).toLocaleDateString("ko-KR", {
             month: "2-digit",

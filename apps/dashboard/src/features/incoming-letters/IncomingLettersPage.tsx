@@ -4,7 +4,6 @@ import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
-import { postmanLabel } from "../prototype/postman-identity";
 import {
   analysisLabels,
   pending,
@@ -84,7 +83,6 @@ export function IncomingLettersPage({
   const intake = useIntake("letter");
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
-  const [collector, setCollector] = useState("");
   const [sort, setSort] = useState("priority");
   const [view, setView] = useState(initialView ?? "letters");
   const [progress, setProgress] = useState("");
@@ -102,7 +100,6 @@ export function IncomingLettersPage({
   useEffect(() => {
     setSearch("");
     setRegion("");
-    setCollector("");
     setProgress("");
     setClassification("");
     if (!folderId && mailbox === "all") setView(initialView ?? "letters");
@@ -120,13 +117,7 @@ export function IncomingLettersPage({
     classification,
     sort,
   });
-  const matching = collector
-    ? mailboxMatching.filter(
-        (letter) =>
-          state.folders.find((item) => item.id === letter.folderId)
-            ?.volunteer === collector,
-      )
-    : mailboxMatching;
+  const matching = mailboxMatching;
   const quickCount = matching.filter(canQuickLetter).length;
   const filtered =
     mailbox === "review"
@@ -156,14 +147,6 @@ export function IncomingLettersPage({
   const regions = Array.from(
     new Set(state.folders.map((f) => f.region)),
   ).filter(Boolean);
-  const collectorOptions = Array.from(
-    new Map(
-      state.folders.map((item) => [
-        JSON.stringify([item.region, item.volunteer]),
-        item,
-      ]),
-    ).values(),
-  );
   const folderSummary =
     folder && summarizeFolder(folder, state.letters, state.inbox.folderIds);
   const l = folderLetters.find((l) => l.id === letterId);
@@ -300,34 +283,15 @@ export function IncomingLettersPage({
           </div>
           <div className="header-toolbar">
             <select
-              className={`intake-select intake-select-region ${collector ? "with-collector" : ""}`}
-              aria-label="지역 · 수거자 선택"
-              value={collector ? JSON.stringify([region, collector]) : region}
-              onChange={(e) => {
-                if (e.target.value.startsWith("[")) {
-                  const [nextRegion, nextCollector] = JSON.parse(
-                    e.target.value,
-                  ) as [string, string];
-                  setRegion(nextRegion);
-                  setCollector(nextCollector);
-                } else {
-                  setRegion(e.target.value);
-                  setCollector("");
-                }
-              }}
+              className="intake-select intake-select-region"
+              aria-label="지역 선택"
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
             >
               <option value="">지역 전체</option>
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {r}
-                </option>
-              ))}
-              {collectorOptions.map((item) => (
-                <option
-                  key={`${item.region}-${item.volunteer}`}
-                  value={JSON.stringify([item.region, item.volunteer])}
-                >
-                  {item.region} · {item.volunteer}
                 </option>
               ))}
             </select>
@@ -373,9 +337,8 @@ export function IncomingLettersPage({
             {folder && folderSummary && (
               <p className="muted">
                 수거 {dateLabel(folder.collectedAt)} · 업로드{" "}
-                {dateLabel(folder.receivedAt)} · 봉사자 {folder.volunteer}{" "}
-                (시연용) · 접수 {folderSummary.total}통 · 분류 완료{" "}
-                {folderSummary.classified}통
+                {dateLabel(folder.receivedAt)} · 접수 {folderSummary.total}통 ·
+                분류 완료 {folderSummary.classified}통
               </p>
             )}
           </div>
@@ -688,14 +651,7 @@ export function IncomingLettersPage({
                         </small>
                       )}
                     </td>
-                    {mailbox === "reply" && (
-                      <td>
-                        {replyProgress(l)}
-                        {l.postmanId && (
-                          <small>{postmanLabel(l.postmanId)}</small>
-                        )}
-                      </td>
-                    )}
+                    {mailbox === "reply" && <td>{replyProgress(l)}</td>}
                     <td>
                       <Button
                         onClick={() =>
@@ -1070,8 +1026,7 @@ export function LegacyLetterDetail({
             .map((r) => (
               <p key={r.id}>
                 <a href={`#/staff/replies/${r.id}`}>{r.id}</a> ·{" "}
-                {postmanLabel(r.postmanId)} · {statusLabels[r.status]} · v
-                {r.version}
+                {statusLabels[r.status]} · v{r.version}
                 <small>
                   {dateLabel(r.submittedAt)} · 이전 제출{" "}
                   {r.previousVersions.length}건 · 처리 이력 {r.history.length}건
@@ -1085,7 +1040,7 @@ export function LegacyLetterDetail({
             <summary>분류·처리 이력 {l.history.length}건</summary>
             {l.history.map((h, i) => (
               <p key={i}>
-                {dateLabel(h.at)} · {h.action} · {postmanLabel(h.actor)}
+                {dateLabel(h.at)} · {h.action} · {h.actor}
                 <small>{h.note}</small>
               </p>
             ))}
