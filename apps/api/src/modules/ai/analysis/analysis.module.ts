@@ -29,6 +29,7 @@ import { analyzerSpec } from "./analyzers";
 import { AnalysisController } from "./analysis.controller";
 import { AnalysisService } from "./analysis.service";
 import { AnalysisWorker } from "./analysis.worker";
+import { RiskRagService } from "../rag/risk-rag.service";
 const parser = json({ limit: "16kb", strict: true });
 function analysisJson(req: Request, res: Response, next: NextFunction) {
   parser(req, res, (error?: { status?: number }) =>
@@ -71,6 +72,7 @@ export class AnalysisModule implements NestModule {
     ocr: Repository,
     repo: AnalysisRepository,
     analyzers: AnalyzerRegistry = {},
+    riskRag?: RiskRagService,
   ): DynamicModule {
     for (const analyzer of Object.values(analyzers)) analyzerSpec(analyzer);
     return {
@@ -86,6 +88,7 @@ export class AnalysisModule implements NestModule {
         { provide: REPOSITORY, useValue: ocr },
         { provide: ANALYSIS_REPOSITORY, useValue: repo },
         { provide: ANALYZERS, useValue: analyzers },
+        ...(riskRag ? [{ provide: RiskRagService, useValue: riskRag }] : []),
         ApiKeyGuard,
         AnalysisService,
         AnalysisTestGate,

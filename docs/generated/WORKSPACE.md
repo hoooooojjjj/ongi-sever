@@ -30,6 +30,7 @@
 - [apps/api/src/modules/ai/analysis/necessity.analyzer.ts](../../apps/api/src/modules/ai/analysis/necessity.analyzer.ts)
 - [apps/api/src/modules/ai/analysis/necessity.cases.ts](../../apps/api/src/modules/ai/analysis/necessity.cases.ts)
 - [apps/api/src/modules/ai/analysis/necessity.controller.ts](../../apps/api/src/modules/ai/analysis/necessity.controller.ts)
+- [apps/api/src/modules/ai/analysis/ongi-risk-v2.ts](../../apps/api/src/modules/ai/analysis/ongi-risk-v2.ts)
 - [apps/api/src/modules/ai/analysis/rewrite.analyzer.ts](../../apps/api/src/modules/ai/analysis/rewrite.analyzer.ts)
 - [apps/api/src/modules/ai/analysis/rewrite.cases.ts](../../apps/api/src/modules/ai/analysis/rewrite.cases.ts)
 - [apps/api/src/modules/ai/analysis/rewrite.controller.ts](../../apps/api/src/modules/ai/analysis/rewrite.controller.ts)
@@ -268,4 +269,5 @@
 - [scripts/rag-eval.ts](../../scripts/rag-eval.ts)
 - [scripts/rag-seed.ts](../../scripts/rag-seed.ts)
 - [scripts/rewrite-smoke.ts](../../scripts/rewrite-smoke.ts)
+- [scripts/risk-benchmark.ts](../../scripts/risk-benchmark.ts)
 - [scripts/risk-smoke.ts](../../scripts/risk-smoke.ts)

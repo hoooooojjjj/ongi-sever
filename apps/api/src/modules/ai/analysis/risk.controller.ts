@@ -85,7 +85,7 @@ export class RiskTestController {
             analyzerVersion: { type: "string" },
             guidelineVersion: {
               type: "string",
-              example: "temporary-risk-v1",
+              example: "ongi-risk-v2",
             },
             guidelineHash: { type: "string" },
             promptVersion: { type: "string" },
@@ -100,6 +100,51 @@ export class RiskTestController {
             recommendation: {
               type: "string",
               enum: ["priority_review", "no_signal_detected", "undetermined"],
+            },
+            riskTier: {
+              type: "string",
+              enum: ["immediate_crisis", "mental_health_review", "none"],
+            },
+            checklist: {
+              type: "object",
+              properties: {
+                suicidalThought: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                suicidalIntent: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                specificPlan: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                pastHistory: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                depressionHopelessness: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                socialIsolation: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                mentalHealthProblem: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+                protectiveFactors: {
+                  type: "string",
+                  enum: ["present", "limited", "none"],
+                },
+                harmToOthers: {
+                  type: "string",
+                  enum: ["detected", "unclear", "none"],
+                },
+              },
             },
             summary: { type: "string" },
             confidence: { type: "number", nullable: true, example: 82 },

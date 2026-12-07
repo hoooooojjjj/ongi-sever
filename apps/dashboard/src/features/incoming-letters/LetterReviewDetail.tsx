@@ -492,6 +492,103 @@ export function LetterReviewDetail({
                   </div>
                 ) : (
                   <>
+                    {risk &&
+                      l.analysis.riskTier &&
+                      l.analysis.riskTier !== "none" && (
+                        <div className="review-evidence-reason">
+                          <strong>검토 긴급도</strong>
+                          <span>
+                            {l.analysis.riskTier === "immediate_crisis"
+                              ? "즉시 위기 검토 (자살·타해·극심 절망 신호)"
+                              : "정신건강·전문상담 검토 (질환 악화·트라우마·치료 이슈)"}
+                          </span>
+                        </div>
+                      )}
+                    {risk && l.analysis.riskChecklist && (
+                      <details className="review-evidence-ref">
+                        <summary>
+                          <span className="review-evidence-ref-label">
+                            9대 체크리스트
+                          </span>
+                          <span className="review-evidence-ref-main">
+                            <strong>
+                              감지 항목{" "}
+                              {
+                                [
+                                  l.analysis.riskChecklist.suicidalThought,
+                                  l.analysis.riskChecklist.suicidalIntent,
+                                  l.analysis.riskChecklist.specificPlan,
+                                  l.analysis.riskChecklist.pastHistory,
+                                  l.analysis.riskChecklist
+                                    .depressionHopelessness,
+                                  l.analysis.riskChecklist.socialIsolation,
+                                  l.analysis.riskChecklist.mentalHealthProblem,
+                                  l.analysis.riskChecklist.harmToOthers,
+                                ].filter((v) => v === "detected").length
+                              }
+                              개 · 보호 요인{" "}
+                              {l.analysis.riskChecklist.protectiveFactors ===
+                              "present"
+                                ? "확인됨"
+                                : l.analysis.riskChecklist.protectiveFactors ===
+                                    "limited"
+                                  ? "제한적"
+                                  : "미확인"}
+                            </strong>
+                          </span>
+                          <span
+                            className="review-evidence-ref-chevron"
+                            aria-hidden="true"
+                          >
+                            ▾
+                          </span>
+                        </summary>
+                        <div className="review-rag-body">
+                          <p>
+                            {[
+                              [
+                                "자살 사고",
+                                l.analysis.riskChecklist.suicidalThought,
+                              ],
+                              [
+                                "자살 의도",
+                                l.analysis.riskChecklist.suicidalIntent,
+                              ],
+                              [
+                                "구체적 계획",
+                                l.analysis.riskChecklist.specificPlan,
+                              ],
+                              [
+                                "과거 이력",
+                                l.analysis.riskChecklist.pastHistory,
+                              ],
+                              [
+                                "우울·절망",
+                                l.analysis.riskChecklist.depressionHopelessness,
+                              ],
+                              [
+                                "사회적 고립",
+                                l.analysis.riskChecklist.socialIsolation,
+                              ],
+                              [
+                                "정신건강 문제",
+                                l.analysis.riskChecklist.mentalHealthProblem,
+                              ],
+                              [
+                                "타인 위해",
+                                l.analysis.riskChecklist.harmToOthers,
+                              ],
+                            ]
+                              .filter(([, status]) => status !== "none")
+                              .map(
+                                ([label, status]) =>
+                                  `${label}(${status === "detected" ? "감지" : "불확실"})`,
+                              )
+                              .join(" · ") || "세부 감지 항목 없음"}
+                          </p>
+                        </div>
+                      </details>
+                    )}
                     <p className="review-label">
                       {risk ? "고위험 근거" : "답장 불필요 근거"}
                     </p>

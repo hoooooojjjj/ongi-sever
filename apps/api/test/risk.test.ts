@@ -88,9 +88,19 @@ test("risk engine restores exact Unicode evidence and uses its own guideline and
     new AbortController().signal,
     provider(),
   );
-  assert.equal(out.analyzer.guidelineVersion, "temporary-risk-v1");
+  assert.equal(out.analyzer.guidelineVersion, "ongi-risk-v2");
+  assert.deepEqual(out.analyzer.clauseIds, [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+  ]);
   assert.equal(out.result.confidence, null);
   assert.equal(out.result.recommendation, "priority_review");
+  assert.equal(out.result.riskTier, "mental_health_review");
   const e = out.result.evidence[0];
   assert.equal(
     Array.from(t.pages[0].text).slice(e.start, e.end).join(""),
@@ -395,4 +405,46 @@ test("risk requires per-evidence reason in Gemini JSON schema and preserves rest
     res.result.evidence[1].reason,
     "자살 사고를 암시할 수 있는 표현",
   );
+  assert.equal(res.result.riskTier, "immediate_crisis");
+});
+
+test("risk v2 validates structured 9-item checklist and riskTier for Tier 1 and Tier 2 priority_review", async () => {
+  const t = input(
+    "최근 공황장애와 우울증 진단을 받아 약을 먹는데 직장에서 증상이 심해져 출근이 무섭습니다.",
+  );
+  const checklist = {
+    suicidalThought: "none",
+    suicidalIntent: "none",
+    specificPlan: "none",
+    pastHistory: "none",
+    depressionHopelessness: "detected",
+    socialIsolation: "unclear",
+    mentalHealthProblem: "detected",
+    protectiveFactors: "limited",
+    harmToOthers: "none",
+  } as const;
+  const out = await judgeRisk(
+    [t],
+    "synthetic",
+    "gemini-test",
+    new AbortController().signal,
+    provider("priority_review", (o) => ({
+      ...o,
+      checklist,
+      riskTier: "mental_health_review",
+      confidence: 91,
+      evidence: [
+        {
+          segmentId: o.evidence[0].segmentId,
+          guidelineClauseId: "R7",
+          reason: "공황장애·우울증 진단 및 직장 기능 저하 호소",
+        },
+      ],
+    })),
+  );
+  assert.equal(out.result.recommendation, "priority_review");
+  assert.equal(out.result.riskTier, "mental_health_review");
+  assert.equal(out.result.confidence, 91);
+  assert.deepEqual(out.result.checklist, checklist);
+  assert.equal(out.result.evidence[0].guidelineClauseId, "R7");
 });

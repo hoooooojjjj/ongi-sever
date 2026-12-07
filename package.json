@@ -53,7 +53,8 @@
     "deploy:check": "node --import tsx scripts/deployment/check.ts",
     "deploy:config:check": "node scripts/deployment/config-check.mjs",
     "rag:seed": "node --import tsx scripts/rag-seed.ts",
-    "rag:eval": "node --import tsx scripts/rag-eval.ts"
+    "rag:eval": "node --import tsx scripts/rag-eval.ts",
+    "risk:benchmark": "node --import tsx scripts/risk-benchmark.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

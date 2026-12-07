@@ -85,6 +85,20 @@ export interface RagReference {
   appliedSummary?: string;
   similarity: number;
 }
+export type RiskTier = "immediate_crisis" | "mental_health_review" | "none";
+export type RiskChecklistStatus = "detected" | "unclear" | "none";
+export type RiskProtectiveFactorStatus = "present" | "limited" | "none";
+export interface RiskChecklist {
+  suicidalThought: RiskChecklistStatus;
+  suicidalIntent: RiskChecklistStatus;
+  specificPlan: RiskChecklistStatus;
+  pastHistory: RiskChecklistStatus;
+  depressionHopelessness: RiskChecklistStatus;
+  socialIsolation: RiskChecklistStatus;
+  mentalHealthProblem: RiskChecklistStatus;
+  protectiveFactors: RiskProtectiveFactorStatus;
+  harmToOthers: RiskChecklistStatus;
+}
 export interface Analysis {
   kind: AnalysisKind;
   necessity: "needed" | "unnecessary" | "unknown";
@@ -92,6 +106,8 @@ export interface Analysis {
   /** Retained legacy illustrative number, never displayed as model confidence. */
   sampleConfidence?: number;
   summary?: string;
+  riskTier?: RiskTier;
+  riskChecklist?: RiskChecklist;
   evidence: string[];
   evidenceReasons?: Record<string, string>;
   evidenceReferences?: Record<string, RagReference>;

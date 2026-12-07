@@ -87,3 +87,7 @@ Vercel·Railway·Supabase 공유 환경용 설정과 문서·검사 코드를 �
 - `MvpWorker.tick()`에서 이미 `running` 중인 비-OCR 분석 작업이 있으면 다른 `queued` 분석 작업 선점을 건너뛰고, 충돌(`ConflictException`) 시 2초 즉시 재시도 대신 지터가 포함된 지수 백오프(`backoffMs`)로 전환합니다.
 - `MvpService.snapshot()`의 만료 편지 자동 반환(`expireStaleClaims`)을 in-flight 단일 실행으로 합치고 동시 충돌을 안전하게 재조회 처리합니다.
 - `npm run dev` / `npm run dev:mvp`는 배포 서버 워커와의 중복 경쟁을 막기 위해 기본적으로 `WORKER_ENABLED=false`로 실행합니다(DB 읽기·쓰기·업로드는 그대로 동작). 로컬 워커 실행이 필요할 때는 `npm run dev:mvp:worker`를 사용합니다.
+
+## 2026-12-07 고위험 검토 긴급도(`riskTier`) 및 9대 체크리스트 전달
+
+- `MvpWorker.project()`와 공통 계약(`@ongi/contracts`)·상세 화면(`LetterReviewDetail.tsx`)에 선택 필드 `riskTier`(`immediate_crisis` / `mental_health_review` / `none`)와 `riskChecklist`(9대 평가 항목·보호 요인)를 연결해 직원이 즉시 위기와 정신건강·전문상담 검토 대상을 구분할 수 있게 했습니다.

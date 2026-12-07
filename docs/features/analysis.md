@@ -1,4 +1,4 @@
-<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","apps/api/src/modules/ai/rag/","data/rag/","scripts/rag-seed.ts","scripts/rag-eval.ts","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
+<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","apps/api/src/modules/ai/rag/","data/rag/","scripts/rag-seed.ts","scripts/rag-eval.ts","scripts/risk-benchmark.ts","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
 
 # 편지 분석 접수·조회
 
@@ -70,3 +70,11 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 - `data/rag/risk-knowledge-seed.json`(위험 신호 31건 + 오탐 경계 반례 15건, 총 46건)과 멱등 적재 스크립트(`npm run rag:seed`), 24개 합성 경계 사례 임계치 평가 스크립트(`npm run rag:eval`)를 구성했습니다.
 - `RiskRagService`는 `RISK_RAG_ENABLED=true`일 때 편지 문장을 2문장 슬라이딩 윈도우로 `gemini-embedding-001` 배치 임베딩한 뒤 임계치(`RISK_RAG_THRESHOLD`, 기본 `0.60`) 이상 상위 `RISK_RAG_TOP_K`(기본 `4`)건을 고위험 분석(`risk-sentence-rag-v4`)에 **참고 전용**으로 주입하며, 오류·타임아웃 시 기존 단독 분석으로 자동 Fallback합니다.
 - 상세 화면(`LetterReviewDetail.tsx`)에서는 고위험 의심(`risk`) 근거 문장(`근거 N`)마다 AI가 직접 1:1 연결한 `risk_indicator` 참고 기준(`referenceId`)만 바로 아래에 펼침형으로 표시하고, `boundary_non_risk` 반례 카드는 프롬프트 오탐 방지용으로만 사용하며 UI에는 숨깁니다.
+
+## 2026-12-07 온기 고위험군 판별 기준(`ongi-risk-v2`) · 9대 체크리스트 · 저장형 등록 · RAG 56건 고도화
+
+- 온기 고위험군 판별 기준(우선 분류 6개 신호 · 7대 판별 항목 · 9대 평가 체크리스트)을 반영한 `ongi-risk-v2`(R1~R7)를 도입했습니다. Tier 1(즉시 위기: `immediate_crisis`)과 Tier 2(정신건강·전문상담 검토: `mental_health_review`) 모두 `priority_review`로 추천하되, 구조화 출력에 `riskTier`와 9대 체크리스트(보호 요인 포함)를 함께 기록해 직원이 긴급도를 구분할 수 있습니다.
+- `AiModule`에서 `RISK_MODE=temporary` 활성 시 저장형 분석 API(`POST /v1/analysis/pre-reply`, `AnalyzerRegistry`)에도 `createRiskAnalyzer`를 자동 등록합니다. `RISK_MODE=disabled` 기본 차단과 `replyNecessity`/`rewrite` 미등록 차단 상태는 유지합니다.
+- `AnalysisTestService`(`/v1/analysis/risk/test`)에서도 `RiskRagService`를 연결하고 고정값 `82` 대신 모델 확신도(`confidence`)를 그대로 반환합니다.
+- `data/rag/risk-knowledge-seed.json`을 46건에서 56건(위험 지표 36건 + 오탐 방지 반례 20건, 실제 편지 원문·개인정보 미포함 추상화 카드)으로 확장하고, `RiskRagService`에 긴 편지 말미 2개 윈도우 보장(`maxWindows=20`)과 위험·반례 균형 Top-K 병합을 적용했습니다.
+- 로컬 비공개 평가 하네스(`npm run risk:benchmark`, `.gitignore` 처리된 `evaluation/private/risk-benchmark/` 전용)로 중복 제거·PII 마스킹된 87건(Dev 43 / 블라인드 Holdout 44)을 평가한 결과, 기존 `v1` 대비 Holdout F1이 `87.0% → 91.7%`(Recall `83.3% → 91.7%`, Tier 2 Recall `60.0% → 100.0%`, Accuracy `93.2% → 95.5%`, FPR `3.1%` 유지), 전체 87건 F1이 `78.3% → 95.8%`(Recall `75.0% → 95.8%`, Precision `81.8% → 95.8%`, FPR `6.3% → 1.6%`)로 개선되었습니다. 원격 Supabase 시드 재적재(`npm run rag:seed`)는 별도 수동 적용 대상입니다.
