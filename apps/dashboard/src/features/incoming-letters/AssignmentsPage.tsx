@@ -2,6 +2,7 @@ import { navigate } from "../../app/router";
 import { shortCode } from "../../shared/code";
 import { usePrototype } from "../prototype/PrototypeContext";
 import { statusLabels } from "../prototype/model";
+import { postmanLabel } from "../prototype/postman-identity";
 import {
   knownSelectionTime,
   pendingSelectionIssues,
@@ -80,7 +81,7 @@ export function AssignmentsPage() {
                         : "선택됨 · 다른 우체부 선택 불가"}
                     </Badge>
                   </td>
-                  <td>{l.postmanId || "선택 전"}</td>
+                  <td>{postmanLabel(l.postmanId) || "선택 전"}</td>
                   <td>
                     {!l.postmanId
                       ? "선택 전"

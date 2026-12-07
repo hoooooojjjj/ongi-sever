@@ -6,7 +6,7 @@ import {
   usePrototype,
   useTask,
 } from "../features/prototype/PrototypeContext";
-import { demoPostmen } from "../features/prototype/fixtures";
+import { browserPostmanId } from "../features/prototype/postman-identity";
 import { isMailboxId } from "../features/incoming-letters/mailboxes";
 import { isReplyMailboxId } from "../features/reply-review/mailboxes";
 import { StaffNavigation } from "./StaffNavigation";
@@ -29,7 +29,7 @@ interface DemoSession {
 const defaultSession: DemoSession = {
   staff: true,
   volunteer: "시연 봉사자",
-  postman: demoPostmen[0],
+  postman: "",
 };
 export function App() {
   return (
@@ -49,9 +49,7 @@ function PrototypeApp() {
   const [session, setSession] = useState<DemoSession>(() => ({
     staff: true,
     volunteer: saved.volunteer || defaultSession.volunteer,
-    postman: demoPostmen.includes(saved.postman)
-      ? saved.postman
-      : defaultSession.postman,
+    postman: browserPostmanId(saved.postman),
   }));
   const role: Role =
     route[0] === "volunteer" || route[0] === "postman" ? route[0] : "staff";

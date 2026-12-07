@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Folder, Letter, Reply } from "../prototype/model";
+import { postmanLabel } from "../prototype/postman-identity";
 import { replyIndex } from "./replyIndex";
 import { sortReplyReview, unreadableReply } from "./replyReviewOrder";
 import downIcon from "../../assets/icons/figma-down.svg";
@@ -182,7 +183,7 @@ export function ReplyReviewList({
                     </button>
                     <small>{index.code}</small>
                   </td>
-                  <td>{r.postmanId}</td>
+                  <td>{postmanLabel(r.postmanId)}</td>
                   <td>
                     {new Date(r.submittedAt).toLocaleDateString("ko-KR", {
                       month: "2-digit",

@@ -83,6 +83,15 @@ async function fixture(pg = false) {
         "utf8",
       ),
     );
+    await db.exec(
+      readFileSync(
+        new URL(
+          "../../../supabase/migrations/202612070001_anonymous_postman.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
     store = new PgStore(db);
   }
   const service = new MvpService(store, bucket);
@@ -170,6 +179,10 @@ test("MVP high-risk classification permits only postman 라 to claim and submit"
     await assert.rejects(
       f.command("claim", { id, postmanId: "시연 우체부 가" }, "시연 우체부 가"),
     );
+    const anonymous = `anonymous-postman:${randomUUID()}`;
+    await assert.rejects(
+      f.command("claim", { id, postmanId: anonymous }, anonymous),
+    );
     await f.command(
       "claim",
       { id, postmanId: "시연 우체부 라" },
@@ -186,6 +199,54 @@ test("MVP high-risk classification permits only postman 라 to claim and submit"
       "시연 우체부 라",
     );
     assert.equal(reply.postmanId, "시연 우체부 라");
+  } finally {
+    await f.db?.close();
+  }
+});
+test("MVP anonymous browser owners remain separate and can submit their own replies", async () => {
+  const f = await fixture(true);
+  try {
+    const receipt: any = await f.intake();
+    const id = receipt.letterIds[0];
+    await f.command("classify", {
+      ids: [id],
+      decision: "normal",
+      category: "관계",
+      manualReview: true,
+    });
+    const first = `anonymous-postman:${randomUUID()}`;
+    const second = `anonymous-postman:${randomUUID()}`;
+    await f.command("claim", { id, postmanId: first }, first);
+    await assert.rejects(f.command("claim", { id, postmanId: second }, second));
+    await assert.rejects(
+      f.command(
+        "submitReply",
+        {
+          id,
+          postmanId: second,
+          guidelines: true,
+          content: { text: "다른 브라우저의 답장" },
+        },
+        second,
+      ),
+    );
+    const reply: any = await f.command(
+      "submitReply",
+      {
+        id,
+        postmanId: first,
+        guidelines: true,
+        content: { text: "익명으로 보낸 가상 답장" },
+      },
+      first,
+    );
+    assert.equal(reply.postmanId, first);
+    assert.equal((await f.service.snapshot(first)).state.replies.length, 1);
+    const actor = await f.db!.query<{ role: string; name: string }>(
+      "select role,name from service_actors where id=$1",
+      [first],
+    );
+    assert.deepEqual(actor.rows, [{ role: "postman", name: "익명 우체부" }]);
   } finally {
     await f.db?.close();
   }

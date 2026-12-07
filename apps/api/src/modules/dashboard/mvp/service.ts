@@ -18,6 +18,7 @@ import {
   execute,
   expireStaleClaims,
   actors,
+  resolveActor,
   fail,
   hash,
   reviewToken,
@@ -131,10 +132,7 @@ export class MvpService {
     return result;
   }
   async snapshot(actor = "staff"): Promise<MvpEnvelope> {
-    fail(
-      actors.some((a) => a.id === actor),
-      "MVP_UNKNOWN_ACTOR",
-    );
+    fail(resolveActor(actor), "MVP_UNKNOWN_ACTOR");
     let rows = await this.loadSnapshotRows();
     const nowMs = Date.now();
     const hasExpiredClaim = rows.letters.some((r) => {
