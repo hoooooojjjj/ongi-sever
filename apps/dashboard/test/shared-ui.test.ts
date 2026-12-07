@@ -83,6 +83,26 @@ test("stored page and Unicode offsets highlight only the selected occurrence", (
   assert.ok(markup.indexOf("<mark") > markup.indexOf("</p>"));
 });
 
+test("exact evidence remains visible when stored OCR offsets cannot be mapped", () => {
+  const text = "첫 문장.\n실제 근거 문장.\n마지막 문장.";
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, {
+      text,
+      evidence: ["실제 근거 문장."],
+      positions: [],
+      numberedEvidence: true,
+      evidenceNotes: { "실제 근거 문장.": { title: "저장된 AI 이유" } },
+    }),
+  );
+  assert.ok(markup.includes('<mark class="evidence-highlight"'));
+  assert.ok(markup.includes('class="paper-evidence-number">근거 1</span>'));
+  assert.ok(markup.includes("저장된 AI 이유"));
+  assert.ok(
+    markup.indexOf('class="paper-evidence-number"') <
+      markup.indexOf('class="document-analysis-note"'),
+  );
+});
+
 test("detail evidence numbers appear only for exact source quotes", () => {
   const text = "첫 문장.\n실제 근거 문장.\n마지막 문장.";
   const markup = renderToStaticMarkup(
