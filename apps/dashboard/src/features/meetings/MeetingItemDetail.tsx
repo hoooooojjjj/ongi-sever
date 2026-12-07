@@ -80,6 +80,9 @@ export function MeetingItemDetail({
     letter.processing.aiStatus === "completed"
       ? letter.analysis.confidence
       : null;
+  const unreadable =
+    letter.analysis.kind === "unreadable" ||
+    ["unreadable", "failed"].includes(letter.processing.ocrStatus);
   const classified = [...letter.history]
     .reverse()
     .find((entry) => entry.action.includes("분류"));
@@ -171,18 +174,10 @@ export function MeetingItemDetail({
             pages={letter.pages}
             text={letter.text}
             evidence={letter.analysis.evidence}
-            unreadable={
-              letter.analysis.kind === "unreadable" ||
-              ["unreadable", "failed"].includes(letter.processing.ocrStatus)
-            }
+            unreadable={unreadable}
+            initialTab={!unreadable && letter.text.trim() ? "text" : "image"}
             showEvidenceList={false}
             numberedEvidence
-            analysisNotes={
-              letter.analysis.evidenceReasons &&
-              Object.keys(letter.analysis.evidenceReasons).length
-                ? []
-                : letter.analysis.riskSignals
-            }
             evidenceNotes={Object.fromEntries(
               Object.entries(letter.analysis.evidenceReasons ?? {}).map(
                 ([quote, reason]) => [quote, { title: reason }],

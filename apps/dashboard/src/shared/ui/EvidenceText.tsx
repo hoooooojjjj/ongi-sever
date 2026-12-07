@@ -64,14 +64,17 @@ export function evidenceRanges(
           text.slice(p.start, p.end) === p.quote,
       ),
     );
-  else
-    for (const quote of new Set(evidence.filter((value) => value.trim()))) {
-      let at = text.indexOf(quote);
-      while (at !== -1) {
-        ranges.push({ start: at, end: at + quote.length });
-        at = text.indexOf(quote, at + 1);
-      }
+  for (const quote of new Set(evidence.filter((value) => value.trim()))) {
+    // Keep a stored offset authoritative for repeated phrases, but still show
+    // an exact quote when OCR offsets are absent or could not be mapped.
+    if (ranges.some((range) => text.slice(range.start, range.end) === quote))
+      continue;
+    let at = text.indexOf(quote);
+    while (at !== -1) {
+      ranges.push({ start: at, end: at + quote.length });
+      at = text.indexOf(quote, at + 1);
     }
+  }
   const merged: typeof ranges = [];
   for (const range of ranges.sort(
     (a, b) => a.start - b.start || a.end - b.end,
@@ -178,7 +181,14 @@ export function EvidenceText({
                 ? [{ title: analysisNotes[number - 1] }]
                 : range === ranges[0] && analysisNotes.length > 0
                   ? [{ title: "AI 분석", text: analysisNotes.join(" · ") }]
-                  : [];
+                  : numberedEvidence && number > 0
+                    ? [
+                        {
+                          title: "개별 근거 설명 없음",
+                          text: "분석 결과에 이 구절의 설명이 저장되지 않았습니다. 원문을 직접 확인해 주세요.",
+                        },
+                      ]
+                    : [];
             return notes.map((note) => ({
               number,
               note:
@@ -187,9 +197,29 @@ export function EvidenceText({
                   : note,
             }));
           });
+        const lineEvidenceNumbers = numberedEvidence
+          ? [
+              ...new Set(
+                ranges
+                  .filter((range) => range.start >= start && range.start < end)
+                  .map((range) =>
+                    evidence.indexOf(text.slice(range.start, range.end)),
+                  )
+                  .filter((number) => number >= 0)
+                  .map((number) => number + 1),
+              ),
+            ]
+          : [];
         return (
           <div className="paper-line" key={index}>
-            <p>{parts}</p>
+            <div className="paper-line-content">
+              <p>{parts}</p>
+              {lineEvidenceNumbers.map((number) => (
+                <span className="paper-evidence-number" key={number}>
+                  근거 {number}
+                </span>
+              ))}
+            </div>
             {linkedNotes.map(({ number, note }, noteIndex) => (
               <div
                 className="document-analysis-note"

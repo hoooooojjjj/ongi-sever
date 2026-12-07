@@ -55,7 +55,7 @@ export function AssignmentsPage() {
             <tr>
               <th>일반 편지</th>
               <th>공개·선택</th>
-              <th>선택한 우체부</th>
+              <th>선택 상태</th>
               <th>선택 시각</th>
               <th>답장 진행</th>
               <th>제출·검수</th>
@@ -80,7 +80,7 @@ export function AssignmentsPage() {
                         : "선택됨 · 다른 우체부 선택 불가"}
                     </Badge>
                   </td>
-                  <td>{l.postmanId || "선택 전"}</td>
+                  <td>{l.postmanId ? "선택됨" : "선택 전"}</td>
                   <td>
                     {!l.postmanId
                       ? "선택 전"

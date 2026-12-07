@@ -48,7 +48,7 @@ export function QuickReviewCards({
           <p className="muted">
             {isLetter(item)
               ? `${item.category} · ${shortCode(item.folderId)}`
-              : `${item.postmanId} · ${dateLabel(item.submittedAt)} · ${shortCode(item.id)} v${item.version}`}
+              : `${dateLabel(item.submittedAt)} · ${shortCode(item.id)} v${item.version}`}
           </p>
           <p className="paper-excerpt">
             {item.text.slice(0, 180)}

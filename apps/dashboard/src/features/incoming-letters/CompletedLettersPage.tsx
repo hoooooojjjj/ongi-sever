@@ -101,7 +101,7 @@ export function CompletedLettersPage({
           <thead>
             <tr>
               <th>인덱스 · 편지 ID</th>
-              <th>수거 지역 · 수거자</th>
+              <th>수거 지역</th>
               <th>분류 결과</th>
               <th>이동 위치</th>
               <th>확정 일시</th>
@@ -161,10 +161,7 @@ export function CompletedLettersPage({
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
                   </td>
-                  <td>
-                    {letter.region || folder?.region || "지역 정보 없음"} ·{" "}
-                    {folder?.volunteer || "수거자 정보 없음"}
-                  </td>
+                  <td>{letter.region || folder?.region || "지역 정보 없음"}</td>
                   <td>
                     <span
                       className={`completed-letter-result ${held ? "held" : letter.decision === "risk" ? "risk" : "normal"}`}

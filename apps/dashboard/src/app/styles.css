@@ -8454,10 +8454,18 @@ dialog.meeting-result-dialog:focus {
   min-height: 760px;
 }
 .meeting-item-detail .review-document .paper {
-  font-size: 18px;
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 22px;
+  line-height: normal;
+  color: #3a342c;
 }
 .meeting-item-detail .review-document .document-analysis-note {
   font-size: 16px;
+  margin: 0 24px 8px;
+}
+.meeting-item-detail .review-document .paper .evidence-highlight {
+  padding: 0 4px;
+  border-radius: 3px;
 }
 .meeting-item-panel {
   display: flex;
@@ -9550,7 +9558,47 @@ dialog.meeting-result-dialog:focus {
 .review-detail .review-document .paper {
   font-family: "Nanum Pen Script", "Nanum Pen", cursive;
   font-size: 22px;
-  line-height: 1.5;
+  line-height: normal;
+  color: #3a342c;
+}
+.review-document .paper-line-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 6px;
+  border-bottom: 1px solid #e9e1cc;
+}
+.review-document .paper .paper-line-content > p {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  line-height: normal;
+}
+.review-document .paper-evidence-number {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ffebe8;
+  color: #d94038;
+  font:
+    500 14px/1.2 "Noto Sans KR",
+    sans-serif;
+}
+.review-document .paper mark[data-evidence-number]::after {
+  display: none;
+}
+.reply-detail .review-document .paper-evidence-number {
+  display: none;
+}
+.reply-detail .review-document .paper-line-content {
+  min-height: 0;
+  padding: 7px 6px;
+}
+.reply-detail .review-document .paper-line-content > p {
+  line-height: normal;
 }
 .review-detail .review-document {
   padding: 20px;
@@ -9562,8 +9610,14 @@ dialog.meeting-result-dialog:focus {
 .review-detail .review-document .document-analysis-note {
   color: #9e2924;
   font-size: 16px;
+  margin-top: 0;
+  margin-bottom: 8px;
   margin-right: 24px;
   margin-left: 24px;
+}
+.review-detail .review-document .paper .evidence-highlight {
+  padding: 0 4px;
+  border-radius: 3px;
 }
 .review-detail .review-document .tabs button {
   font-size: 18px;
@@ -9899,7 +9953,8 @@ dialog.meeting-result-dialog:focus {
 .review-detail.reply-detail .review-document .paper {
   font-family: "Noto Sans KR", sans-serif;
   font-size: 18px;
-  line-height: 1.5;
+  line-height: normal;
+  color: #3a342c;
 }
 .review-detail.reply-detail .review-document .paper p {
   font-size: 18px;

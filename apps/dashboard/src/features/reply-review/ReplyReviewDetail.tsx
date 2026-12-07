@@ -255,7 +255,6 @@ export function ReplyReviewDetail({
       <header className="review-heading">
         <h1>{index.title}</h1>
         <span className="review-letter-code">{index.code}</span>
-        <span className="review-chip">{r.postmanId}</span>
         <span className="review-chip">
           {new Date(r.submittedAt).toLocaleDateString("ko-KR", {
             month: "2-digit",

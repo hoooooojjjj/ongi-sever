@@ -95,7 +95,7 @@ export function IntakeLetterOverview({
           <thead>
             <tr>
               <th>인덱스 · 편지 ID</th>
-              <th>수거 지역 · 수거자</th>
+              <th>수거 지역</th>
               <th>카테고리</th>
               <th>AI 판단</th>
               <th>상태</th>
@@ -115,6 +115,10 @@ export function IntakeLetterOverview({
                 letter.analysis.kind === "unreadable" ||
                 ["failed", "unreadable"].includes(letter.processing.ocrStatus);
               const risk = isLetterUrgent(letter);
+              const needsReview =
+                letter.status === "pending" &&
+                !analyzing &&
+                (risk || unreadable);
               const recommendation = analyzing
                 ? "AI 분석 중 · 클릭 불가"
                 : unreadable
@@ -130,7 +134,9 @@ export function IntakeLetterOverview({
                 letter.status === "pending"
                   ? analyzing
                     ? "분석 중"
-                    : "검토 필요"
+                    : needsReview
+                      ? "검토 필요"
+                      : "분류 필요"
                   : letter.status === "held"
                     ? "보류"
                     : letter.status === "discarded"
@@ -143,7 +149,7 @@ export function IntakeLetterOverview({
               return (
                 <tr
                   key={letter.id}
-                  className={`${risk && list === "needs" ? "priority" : ""} ${analyzing ? "analyzing" : ""}`}
+                  className={`${needsReview && list === "needs" ? "priority" : ""} ${analyzing ? "analyzing" : ""}`}
                   tabIndex={analyzing ? -1 : 0}
                   aria-disabled={analyzing}
                   aria-label={`${index.title} 편지 상세 보기`}
@@ -163,10 +169,7 @@ export function IntakeLetterOverview({
                     <strong>{index.title}</strong>
                     <small>{index.code}</small>
                   </td>
-                  <td>
-                    {letter.region || folder?.region || "지역 정보 없음"} ·{" "}
-                    {folder?.volunteer || "수거자 정보 없음"}
-                  </td>
+                  <td>{letter.region || folder?.region || "지역 정보 없음"}</td>
                   <td>
                     {analyzing ? (
                       "—"
@@ -206,7 +209,7 @@ export function IntakeLetterOverview({
                       "—"
                     ) : (
                       <span
-                        className={`intake-state-chip ${letter.status === "pending" ? `pending ${risk ? "risk" : ""}` : letter.status === "held" ? "held" : ""}`}
+                        className={`intake-state-chip ${letter.status === "pending" ? `pending ${needsReview ? "risk" : ""}` : letter.status === "held" ? "held" : ""}`}
                       >
                         {status}
                       </span>
@@ -273,7 +276,11 @@ export function IntakeLetterOverview({
 }
 
 function priorityRank(letter: Letter) {
-  if (isLetterUrgent(letter)) return 0;
+  if (
+    isLetterUrgent(letter) ||
+    (letter.status === "pending" && letter.processing.ocrStatus === "failed")
+  )
+    return 0;
   if (letter.status === "held") return 3;
   if (letter.analysis.kind === "normal") return 1;
   if (letter.analysis.kind === "unnecessary") return 2;

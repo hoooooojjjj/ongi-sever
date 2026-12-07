@@ -123,7 +123,6 @@ export function ReplyReviewList({
           <thead>
             <tr>
               <th>답장 인덱스</th>
-              <th>우체부</th>
               <th>제출일</th>
               <th>AI 추천</th>
               <th aria-label="상세 이동" />
@@ -182,7 +181,6 @@ export function ReplyReviewList({
                     </button>
                     <small>{index.code}</small>
                   </td>
-                  <td>{r.postmanId}</td>
                   <td>
                     {new Date(r.submittedAt).toLocaleDateString("ko-KR", {
                       month: "2-digit",

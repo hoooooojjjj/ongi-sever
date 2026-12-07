@@ -300,7 +300,7 @@ export function IncomingLettersPage({
           <div className="header-toolbar">
             <select
               className={`intake-select intake-select-region ${collector ? "with-collector" : ""}`}
-              aria-label="지역 · 수거자 선택"
+              aria-label="지역 · 수거 묶음 선택"
               value={collector ? JSON.stringify([region, collector]) : region}
               onChange={(e) => {
                 if (e.target.value.startsWith("[")) {
@@ -321,12 +321,12 @@ export function IncomingLettersPage({
                   {r}
                 </option>
               ))}
-              {collectorOptions.map((item) => (
+              {collectorOptions.map((item, index) => (
                 <option
                   key={`${item.region}-${item.volunteer}`}
                   value={JSON.stringify([item.region, item.volunteer])}
                 >
-                  {item.region} · {item.volunteer}
+                  {item.region} · 수거 묶음 {index + 1}
                 </option>
               ))}
             </select>
@@ -372,9 +372,8 @@ export function IncomingLettersPage({
             {folder && folderSummary && (
               <p className="muted">
                 수거 {dateLabel(folder.collectedAt)} · 업로드{" "}
-                {dateLabel(folder.receivedAt)} · 봉사자 {folder.volunteer}{" "}
-                (시연용) · 접수 {folderSummary.total}통 · 분류 완료{" "}
-                {folderSummary.classified}통
+                {dateLabel(folder.receivedAt)} · 접수 {folderSummary.total}통 ·
+                분류 완료 {folderSummary.classified}통
               </p>
             )}
           </div>
@@ -687,12 +686,7 @@ export function IncomingLettersPage({
                         </small>
                       )}
                     </td>
-                    {mailbox === "reply" && (
-                      <td>
-                        {replyProgress(l)}
-                        {l.postmanId && <small>{l.postmanId}</small>}
-                      </td>
-                    )}
+                    {mailbox === "reply" && <td>{replyProgress(l)}</td>}
                     <td>
                       <Button
                         onClick={() =>
@@ -1066,7 +1060,7 @@ export function LegacyLetterDetail({
             .filter((r) => r.letterId === l.id)
             .map((r) => (
               <p key={r.id}>
-                <a href={`#/staff/replies/${r.id}`}>{r.id}</a> · {r.postmanId} ·{" "}
+                <a href={`#/staff/replies/${r.id}`}>{r.id}</a> ·{" "}
                 {statusLabels[r.status]} · v{r.version}
                 <small>
                   {dateLabel(r.submittedAt)} · 이전 제출{" "}

@@ -83,6 +83,26 @@ test("stored page and Unicode offsets highlight only the selected occurrence", (
   assert.ok(markup.indexOf("<mark") > markup.indexOf("</p>"));
 });
 
+test("exact evidence remains visible when stored OCR offsets cannot be mapped", () => {
+  const text = "첫 문장.\n실제 근거 문장.\n마지막 문장.";
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, {
+      text,
+      evidence: ["실제 근거 문장."],
+      positions: [],
+      numberedEvidence: true,
+      evidenceNotes: { "실제 근거 문장.": { title: "저장된 AI 이유" } },
+    }),
+  );
+  assert.ok(markup.includes('<mark class="evidence-highlight"'));
+  assert.ok(markup.includes('class="paper-evidence-number">근거 1</span>'));
+  assert.ok(markup.includes("저장된 AI 이유"));
+  assert.ok(
+    markup.indexOf('class="paper-evidence-number"') <
+      markup.indexOf('class="document-analysis-note"'),
+  );
+});
+
 test("detail evidence numbers appear only for exact source quotes", () => {
   const text = "첫 문장.\n실제 근거 문장.\n마지막 문장.";
   const markup = renderToStaticMarkup(
@@ -147,6 +167,24 @@ test("reply explanation appears only beside a linked, highlighted quote", () => 
     markup.indexOf("저장된 가이드라인 설명") < markup.indexOf("마지막 문장."),
   );
   assert.ok(!markup.includes("표시하면 안 되는 설명"));
+});
+
+test("numbered evidence without a saved reason keeps its box without inventing an AI finding", () => {
+  const markup = renderToStaticMarkup(
+    h(EvidenceText, {
+      text: "첫 문장.\n실제 근거 문장.\n마지막 문장.",
+      evidence: ["실제 근거 문장.", "원문에 없는 근거"],
+      numberedEvidence: true,
+    }),
+  );
+  assert.equal(
+    (markup.match(/class="document-analysis-note"/g) ?? []).length,
+    1,
+  );
+  assert.ok(markup.includes("개별 근거 설명 없음"));
+  assert.ok(markup.includes("근거 1</strong>"));
+  assert.ok(!markup.includes("근거 2</strong>"));
+  assert.ok(!markup.includes("AI가 판단했습니다"));
 });
 
 test("image editor renders supplied pages and content without a provider or sample source", () => {
