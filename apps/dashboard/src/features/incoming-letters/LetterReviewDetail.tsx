@@ -356,11 +356,6 @@ export function LetterReviewDetail({
             initialTab={unreadable ? "image" : "text"}
             showEvidenceList={false}
             numberedEvidence={showEvidenceHighlights}
-            analysisNotes={
-              risk && !Object.keys(evidenceNotes).length
-                ? l.analysis.riskSignals
-                : []
-            }
             evidenceNotes={showEvidenceHighlights ? evidenceNotes : {}}
             compactTools={unreadable}
           />
