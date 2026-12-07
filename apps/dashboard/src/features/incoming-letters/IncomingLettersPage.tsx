@@ -4,6 +4,7 @@ import { MvpAnalysisPanel } from "../prototype/MvpAnalysisPanel";
 import { useEffect, useState } from "react";
 import { navigate } from "../../app/router";
 import { usePrototype, useTask } from "../prototype/PrototypeContext";
+import { postmanLabel } from "../prototype/postman-identity";
 import {
   analysisLabels,
   pending,
@@ -690,7 +691,9 @@ export function IncomingLettersPage({
                     {mailbox === "reply" && (
                       <td>
                         {replyProgress(l)}
-                        {l.postmanId && <small>{l.postmanId}</small>}
+                        {l.postmanId && (
+                          <small>{postmanLabel(l.postmanId)}</small>
+                        )}
                       </td>
                     )}
                     <td>
@@ -1066,8 +1069,9 @@ export function LegacyLetterDetail({
             .filter((r) => r.letterId === l.id)
             .map((r) => (
               <p key={r.id}>
-                <a href={`#/staff/replies/${r.id}`}>{r.id}</a> · {r.postmanId} ·{" "}
-                {statusLabels[r.status]} · v{r.version}
+                <a href={`#/staff/replies/${r.id}`}>{r.id}</a> ·{" "}
+                {postmanLabel(r.postmanId)} · {statusLabels[r.status]} · v
+                {r.version}
                 <small>
                   {dateLabel(r.submittedAt)} · 이전 제출{" "}
                   {r.previousVersions.length}건 · 처리 이력 {r.history.length}건
@@ -1081,7 +1085,7 @@ export function LegacyLetterDetail({
             <summary>분류·처리 이력 {l.history.length}건</summary>
             {l.history.map((h, i) => (
               <p key={i}>
-                {dateLabel(h.at)} · {h.action} · {h.actor}
+                {dateLabel(h.at)} · {h.action} · {postmanLabel(h.actor)}
                 <small>{h.note}</small>
               </p>
             ))}
