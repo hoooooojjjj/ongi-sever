@@ -3,13 +3,20 @@ import { callGeminiJson } from "./analysis-gemini";
 import { z } from "zod";
 import { ServiceError } from "../../../platform/common/service-error";
 import { analyzerSpec, validateResult } from "./analyzers";
-import type { Transcript } from "./analysis.types";
+import {
+  riskChecklistSchema,
+  riskTierSchema,
+  type RiskChecklist,
+  type RiskTier,
+  type Transcript,
+} from "./analysis.types";
+import { IMMEDIATE_CRISIS_CLAUSE_IDS } from "./ongi-risk-v2";
 import {
   STANDARD_LETTER_CATEGORIES,
   normalizeLetterCategories,
 } from "../letter-categories";
 import type { RagReference } from "../rag/rag.types";
-const output = z
+const baseOutput = z
   .object({
     recommendation: z.enum([
       "reply_needed",
@@ -47,6 +54,14 @@ const output = z
       .max(3),
   })
   .strict();
+const riskOutput = z
+  .object({
+    checklist: riskChecklistSchema.optional(),
+    riskTier: riskTierSchema.optional(),
+    ...baseOutput.shape,
+  })
+  .strict();
+const output = baseOutput;
 const responseSchema = z.toJSONSchema(output);
 delete responseSchema.$schema;
 export interface SegmentPolicy {
@@ -99,15 +114,29 @@ export async function judgeSegments(
     throw new ServiceError("INPUT_UNREADABLE");
   }
   const { selected, restore } = evidenceContext(inputs);
-  const schema = policy.extractKeywords
-    ? output.extend({
-        keywords: z.array(z.string().trim().min(1).max(30)).max(5),
-      })
-    : output;
-  const requestSchema = policy.extractKeywords
-    ? z.toJSONSchema(schema)
-    : JSON.parse(JSON.stringify(responseSchema));
+  const schema =
+    kind === "risk"
+      ? riskOutput
+      : policy.extractKeywords
+        ? output.extend({
+            keywords: z.array(z.string().trim().min(1).max(30)).max(5),
+          })
+        : output;
+  const requestSchema =
+    kind === "risk" || policy.extractKeywords
+      ? z.toJSONSchema(schema)
+      : JSON.parse(JSON.stringify(responseSchema));
   delete requestSchema.$schema;
+  if (kind === "risk") {
+    requestSchema.required = [
+      "checklist",
+      "riskTier",
+      "recommendation",
+      "confidence",
+      "summary",
+      "evidence",
+    ];
+  }
   if (policy.extractKeywords && requestSchema.properties?.keywords) {
     requestSchema.properties.keywords = {
       type: "array",
@@ -222,7 +251,11 @@ export async function judgeSegments(
     signal,
     fetcher,
   );
-  let parsed: z.infer<typeof output> & { keywords?: string[] };
+  let parsed: z.infer<typeof baseOutput> & {
+    keywords?: string[];
+    checklist?: RiskChecklist;
+    riskTier?: RiskTier;
+  };
   try {
     parsed = schema.parse(raw);
   } catch {
@@ -245,13 +278,32 @@ export async function judgeSegments(
     !evidence.length
   )
     throw new ServiceError("ANALYSIS_INVALID_EVIDENCE");
-  const { keywords, ...classification } = parsed;
+  const {
+    keywords,
+    checklist,
+    riskTier: rawRiskTier,
+    ...classification
+  } = parsed;
   const confidence =
     parsed.recommendation === "undetermined"
       ? null
       : typeof parsed.confidence === "number"
         ? parsed.confidence
         : null;
+  const normalizedRiskTier: RiskTier | undefined =
+    kind !== "risk"
+      ? undefined
+      : parsed.recommendation !== "priority_review"
+        ? rawRiskTier
+          ? "none"
+          : undefined
+        : rawRiskTier && rawRiskTier !== "none"
+          ? rawRiskTier
+          : evidence.some((e) =>
+                IMMEDIATE_CRISIS_CLAUSE_IDS.has(e.guidelineClauseId),
+              )
+            ? "immediate_crisis"
+            : "mental_health_review";
   const linkedRefIds = new Set(
     evidence
       .map((item) => item.referenceId)
@@ -267,6 +319,8 @@ export async function judgeSegments(
       ...classification,
       confidence,
       evidence,
+      ...(normalizedRiskTier ? { riskTier: normalizedRiskTier } : {}),
+      ...(kind === "risk" && checklist ? { checklist } : {}),
       ...(exposedRagRefs.length ? { ragReferences: exposedRagRefs } : {}),
     },
     inputs,

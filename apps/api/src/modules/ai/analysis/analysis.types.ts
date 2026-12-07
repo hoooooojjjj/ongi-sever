@@ -74,6 +74,38 @@ const common = {
   confidence: z.number().int().min(0).max(100).nullable().default(null),
   evidence: z.array(evidence).max(100),
 };
+export const riskTierSchema = z.enum([
+  "immediate_crisis",
+  "mental_health_review",
+  "none",
+]);
+export type RiskTier = z.infer<typeof riskTierSchema>;
+
+export const riskChecklistItemStatusSchema = z.enum([
+  "detected",
+  "unclear",
+  "none",
+]);
+export const riskProtectiveFactorStatusSchema = z.enum([
+  "present",
+  "limited",
+  "none",
+]);
+export const riskChecklistSchema = z
+  .object({
+    suicidalThought: riskChecklistItemStatusSchema,
+    suicidalIntent: riskChecklistItemStatusSchema,
+    specificPlan: riskChecklistItemStatusSchema,
+    pastHistory: riskChecklistItemStatusSchema,
+    depressionHopelessness: riskChecklistItemStatusSchema,
+    socialIsolation: riskChecklistItemStatusSchema,
+    mentalHealthProblem: riskChecklistItemStatusSchema,
+    protectiveFactors: riskProtectiveFactorStatusSchema,
+    harmToOthers: riskChecklistItemStatusSchema,
+  })
+  .strict();
+export type RiskChecklist = z.infer<typeof riskChecklistSchema>;
+
 export const resultSchemas = {
   risk: z
     .object({
@@ -83,6 +115,8 @@ export const resultSchemas = {
         "no_signal_detected",
         "undetermined",
       ]),
+      riskTier: riskTierSchema.optional(),
+      checklist: riskChecklistSchema.optional(),
       ragReferences: z.array(ragReferenceSchema).max(10).optional(),
     })
     .strict(),

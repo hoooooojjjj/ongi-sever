@@ -573,3 +573,105 @@ test("background analysis polling processes registered tasks; expired inputs and
     await h.close();
   }
 });
+
+test("stored pre-reply analysis auto-registers ongi-risk-v2 analyzer when RISK_MODE=temporary", async () => {
+  const before = global.fetch;
+  const db = await database();
+  const c = config({
+    RISK_MODE: "temporary",
+    GEMINI_API_KEY: "synthetic",
+    WORKER_ENABLED: "false",
+    ANALYSIS_WORKER_ENABLED: "false",
+  });
+  const ocr = new PgRepo(db, c);
+  const repo = new PgAnalysisRepo(db);
+  const { app } = await createApp(c, {
+    repo: ocr,
+    storage: new MemoryStorage(),
+    analysisRepo: repo,
+    logger: false,
+  });
+  await app.init();
+  global.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    const segment = JSON.parse(body.contents[0].parts[0].text).pages[0]
+      .segments[0];
+    return Response.json({
+      candidates: [
+        {
+          finishReason: "STOP",
+          content: {
+            parts: [
+              {
+                text: JSON.stringify({
+                  checklist: {
+                    suicidalThought: "none",
+                    suicidalIntent: "none",
+                    specificPlan: "none",
+                    pastHistory: "none",
+                    depressionHopelessness: "detected",
+                    socialIsolation: "none",
+                    mentalHealthProblem: "detected",
+                    protectiveFactors: "limited",
+                    harmToOthers: "none",
+                  },
+                  riskTier: "mental_health_review",
+                  recommendation: "priority_review",
+                  confidence: 89,
+                  summary: "정신건강 증상 악화로 전문 상담 검토를 추천합니다.",
+                  evidence: [
+                    {
+                      segmentId: segment.segmentId,
+                      guidelineClauseId: "R7",
+                      reason: "공황 증상 악화 및 직장 기능 저하 호소",
+                    },
+                  ],
+                }),
+              },
+            ],
+          },
+        },
+      ],
+    });
+  };
+  try {
+    const incoming = await completed(
+      ocr,
+      "incoming_letter",
+      "공황장애로 직장 출근이 너무 무섭고 증상이 심해졌어요.",
+    );
+    const created = await request(app.getHttpServer())
+      .post("/v1/analysis/pre-reply")
+      .set("X-API-Key", c.keys.alpha)
+      .send({ ocrJobId: incoming.id, resultVersion: 1 })
+      .expect(202);
+    assert.equal(created.body.analyses.risk.status, "queued");
+    assert.equal(created.body.analyses.replyNecessity.status, "blocked");
+    const worker = app.get(AnalysisWorker);
+    await worker.tick();
+    const read = await request(app.getHttpServer())
+      .get("/v1/analysis/jobs/" + created.body.analysisJobId)
+      .set("X-API-Key", c.keys.alpha)
+      .expect(200);
+    assert.equal(read.body.status, "partial_completed");
+    assert.equal(read.body.analyses.risk.status, "completed");
+    assert.equal(
+      read.body.analyses.risk.result.recommendation,
+      "priority_review",
+    );
+    assert.equal(
+      read.body.analyses.risk.result.riskTier,
+      "mental_health_review",
+    );
+    assert.equal(
+      read.body.analyses.risk.result.checklist.mentalHealthProblem,
+      "detected",
+    );
+    assert.equal(read.body.analyses.risk.result.confidence, 89);
+    assert.equal(read.body.analyses.replyNecessity.status, "blocked");
+  } finally {
+    global.fetch = before;
+    await app.close();
+    await db.close();
+  }
+});

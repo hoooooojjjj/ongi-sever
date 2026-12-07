@@ -63,13 +63,13 @@ test("RAG seed file passes strict schema, has balanced risk/boundary cards and b
     ),
   );
   const cards = riskKnowledgeSeedListSchema.parse(raw);
-  assert.equal(cards.length, 46);
+  assert.equal(cards.length, 56);
   const riskCount = cards.filter((c) => c.polarity === "risk_indicator").length;
   const boundaryCount = cards.filter(
     (c) => c.polarity === "boundary_non_risk",
   ).length;
-  assert.equal(riskCount, 31);
-  assert.equal(boundaryCount, 15);
+  assert.equal(riskCount, 36);
+  assert.equal(boundaryCount, 20);
   const text = buildKnowledgeEmbeddingText(cards[0]);
   assert.ok(text.includes(cards[0].title));
   assert.ok(text.includes(cards[0].example_expressions[0]));
@@ -396,7 +396,7 @@ test("judgeRisk links evidence 1:1 to risk_indicator RAG references and hides bo
   assert.equal(sawReferenceKnowledge, true);
   assert.equal(sawBoundaryInstruction, true);
   assert.deepEqual(referenceEnumIds, ["va-dod-current-suicidal-intent"]);
-  assert.equal(judged.analyzer.promptVersion, "risk-sentence-rag-v4");
+  assert.equal(judged.analyzer.promptVersion, "risk-checklist-rag-v5");
   assert.equal(judged.result.recommendation, "priority_review");
   assert.equal(
     judged.result.evidence[0].referenceId,
@@ -409,5 +409,55 @@ test("judgeRisk links evidence 1:1 to risk_indicator RAG references and hides bo
   assert.deepEqual(
     (judged.result as { ragReferences?: RagReference[] }).ragReferences,
     [riskRef],
+  );
+});
+
+test("buildLetterQueryWindows guarantees tail windows on long letters and mergeRagMatches preserves balanced risk + boundary slots", () => {
+  const longText = Array.from(
+    { length: 30 },
+    (_, i) => `긴 편지 문장 번호 ${i + 1}입니다.`,
+  ).join(" ");
+  const windows = buildLetterQueryWindows([sampleTranscript(longText)], 12);
+  assert.equal(windows.length, 12);
+  assert.ok(windows[0].includes("번호 1입니다."));
+  assert.ok(windows.at(-2)!.includes("번호 28입니다."));
+  assert.ok(windows.at(-1)!.includes("번호 30입니다."));
+
+  const makeRow = (
+    id: string,
+    polarity: "risk_indicator" | "boundary_non_risk",
+    similarity: number,
+  ): RagMatchRow => ({
+    id,
+    source_type: "official_guideline",
+    risk_domain: "자살·자해 위험",
+    polarity,
+    title: id,
+    source_org: "기관",
+    source_title: "지침",
+    source_url: null,
+    summary: "요약",
+    decision_point: "포인트",
+    similarity,
+  });
+
+  const merged = mergeRagMatches(
+    [
+      [
+        makeRow("b1", "boundary_non_risk", 0.92),
+        makeRow("b2", "boundary_non_risk", 0.9),
+        makeRow("b3", "boundary_non_risk", 0.88),
+        makeRow("r1", "risk_indicator", 0.85),
+        makeRow("r2", "risk_indicator", 0.82),
+        makeRow("r3", "risk_indicator", 0.79),
+      ],
+    ],
+    0.6,
+    2,
+    2,
+  );
+  assert.deepEqual(
+    merged.map((m) => m.id),
+    ["b1", "b2", "r1", "r2"],
   );
 });

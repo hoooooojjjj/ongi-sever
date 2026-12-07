@@ -13,7 +13,8 @@ import {
 
 const SEED_PATH = resolve(
   process.cwd(),
-  process.argv[2] || "data/rag/risk-knowledge-seed.json",
+  process.argv.slice(2).find((arg) => !arg.startsWith("--")) ||
+    "data/rag/risk-knowledge-seed.json",
 );
 const BATCH_SIZE = 16;
 

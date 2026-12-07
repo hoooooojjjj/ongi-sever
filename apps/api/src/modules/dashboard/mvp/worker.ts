@@ -649,6 +649,12 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
           }
         }
       }
+      const riskTier =
+        risk && "riskTier" in risk && risk.riskTier ? risk.riskTier : undefined;
+      const riskChecklist =
+        risk && "checklist" in risk && risk.checklist
+          ? risk.checklist
+          : undefined;
       e.analysis = {
         confidence: averageConfidence,
         necessity:
@@ -659,6 +665,8 @@ export class MvpWorker implements OnModuleInit, OnModuleDestroy {
               : "unknown",
         kind,
         ...(summary ? { summary } : {}),
+        ...(riskTier ? { riskTier } : {}),
+        ...(riskChecklist ? { riskChecklist } : {}),
         evidence: [...new Set(sourceEvidence.map((q) => String(q.quote)))],
         ...(Object.keys(evidenceReasons).length ? { evidenceReasons } : {}),
         ...(Object.keys(evidenceReferences).length

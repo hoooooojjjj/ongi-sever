@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Optional,
   PayloadTooLargeException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
@@ -14,6 +15,7 @@ import { Transcript } from "./analysis.types";
 import { judgeNecessity } from "./necessity.analyzer";
 import { judgeRisk } from "./risk.analyzer";
 import { AnalysisTestGate } from "./analysis-test-gate";
+import { RiskRagService } from "../rag/risk-rag.service";
 export const bodySchema = z.union([
   z.object({ text: z.string().refine((s) => !!s.trim()) }).strict(),
   z
@@ -27,6 +29,9 @@ export class AnalysisTestService {
     @Inject(AnalysisService) private readonly analysis: AnalysisService,
     @Inject(AnalysisTestGate)
     private readonly gate: AnalysisTestGate = new AnalysisTestGate(),
+    @Optional()
+    @Inject(RiskRagService)
+    private readonly riskRag?: RiskRagService,
   ) {}
   async run(
     principal: string,
@@ -78,8 +83,20 @@ export class AnalysisTestService {
       const abort = new AbortController();
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
+        const ragReferences =
+          kind === "risk" && this.riskRag
+            ? await this.riskRag.retrieve([transcript])
+            : [];
         const judged = await Promise.race([
-          (kind === "risk" ? judgeRisk : judgeNecessity)(
+          (kind === "risk"
+            ? (
+                inputs: Transcript[],
+                key: string,
+                model: string,
+                signal: AbortSignal,
+              ) =>
+                judgeRisk(inputs, key, model, signal, undefined, ragReferences)
+            : judgeNecessity)(
             [transcript],
             this.config.GEMINI_API_KEY,
             this.config.ANALYSIS_MODEL || this.config.GEMINI_MODEL,
@@ -99,11 +116,7 @@ export class AnalysisTestService {
           ...judged,
           result: {
             ...judged.result,
-            confidence:
-              kind === "risk" &&
-              judged.result.recommendation === "priority_review"
-                ? 82
-                : null,
+            confidence: judged.result.confidence ?? null,
           },
         };
       } finally {

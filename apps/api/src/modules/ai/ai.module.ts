@@ -23,6 +23,7 @@ import {
   RiskRagStore,
   SupabaseRiskRagStore,
 } from "./rag/risk-rag.service";
+import { createRiskAnalyzer } from "./analysis/risk.analyzer";
 
 export interface AiOverrides {
   repo?: Repository;
@@ -38,6 +39,14 @@ export class AiModule {
   static register(c: Config, override: AiOverrides = {}): DynamicModule {
     const db = client(c);
     const repo = override.repo ?? new SupabaseRepository(db, c);
+    const riskRagStore = override.riskRagStore ?? new SupabaseRiskRagStore(db);
+    const riskRag = new RiskRagService(c, riskRagStore);
+    const analyzers: AnalyzerRegistry =
+      override.analyzers !== undefined
+        ? override.analyzers
+        : c.RISK_MODE === "temporary"
+          ? { risk: createRiskAnalyzer(c, riskRag) }
+          : {};
     return {
       module: AiModule,
       imports: [
@@ -46,7 +55,8 @@ export class AiModule {
           c,
           repo,
           override.analysisRepo ?? new SupabaseAnalysisRepository(db),
-          override.analyzers,
+          analyzers,
+          riskRag,
         ),
       ],
       providers: [
@@ -60,9 +70,12 @@ export class AiModule {
         },
         {
           provide: RISK_RAG_STORE,
-          useValue: override.riskRagStore ?? new SupabaseRiskRagStore(db),
+          useValue: riskRagStore,
         },
-        RiskRagService,
+        {
+          provide: RiskRagService,
+          useValue: riskRag,
+        },
         JobsService,
         OcrWorker,
         Maintenance,

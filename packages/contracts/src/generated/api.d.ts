@@ -574,6 +574,26 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
+                  checklist?: {
+                    /** @enum {string} */
+                    depressionHopelessness: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    harmToOthers: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    mentalHealthProblem: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    pastHistory: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    protectiveFactors: "present" | "limited" | "none";
+                    /** @enum {string} */
+                    socialIsolation: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    specificPlan: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalIntent: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalThought: "detected" | "unclear" | "none";
+                  };
                   /** @default null */
                   confidence: number | null;
                   evidence: {
@@ -610,6 +630,9 @@ export interface operations {
                   /** @enum {string} */
                   recommendation:
                     "priority_review" | "no_signal_detected" | "undetermined";
+                  /** @enum {string} */
+                  riskTier?:
+                    "immediate_crisis" | "mental_health_review" | "none";
                   summary: string;
                 } | null;
                 /** Format: date-time */
@@ -821,6 +844,26 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
+                  checklist?: {
+                    /** @enum {string} */
+                    depressionHopelessness: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    harmToOthers: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    mentalHealthProblem: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    pastHistory: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    protectiveFactors: "present" | "limited" | "none";
+                    /** @enum {string} */
+                    socialIsolation: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    specificPlan: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalIntent: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalThought: "detected" | "unclear" | "none";
+                  };
                   /** @default null */
                   confidence: number | null;
                   evidence: {
@@ -857,6 +900,9 @@ export interface operations {
                   /** @enum {string} */
                   recommendation:
                     "priority_review" | "no_signal_detected" | "undetermined";
+                  /** @enum {string} */
+                  riskTier?:
+                    "immediate_crisis" | "mental_health_review" | "none";
                   summary: string;
                 } | null;
                 /** Format: date-time */
@@ -1075,6 +1121,26 @@ export interface operations {
                 errorCode?: string | null;
                 reasonCode?: string | null;
                 result?: {
+                  checklist?: {
+                    /** @enum {string} */
+                    depressionHopelessness: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    harmToOthers: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    mentalHealthProblem: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    pastHistory: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    protectiveFactors: "present" | "limited" | "none";
+                    /** @enum {string} */
+                    socialIsolation: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    specificPlan: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalIntent: "detected" | "unclear" | "none";
+                    /** @enum {string} */
+                    suicidalThought: "detected" | "unclear" | "none";
+                  };
                   /** @default null */
                   confidence: number | null;
                   evidence: {
@@ -1111,6 +1177,9 @@ export interface operations {
                   /** @enum {string} */
                   recommendation:
                     "priority_review" | "no_signal_detected" | "undetermined";
+                  /** @enum {string} */
+                  riskTier?:
+                    "immediate_crisis" | "mental_health_review" | "none";
                   summary: string;
                 } | null;
                 /** Format: date-time */
@@ -1383,7 +1452,7 @@ export interface operations {
               analyzerVersion: string;
               clauseIds: string[];
               guidelineHash: string;
-              /** @example temporary-risk-v1 */
+              /** @example ongi-risk-v2 */
               guidelineVersion: string;
               model: string | null;
               promptVersion: string;
@@ -1393,6 +1462,26 @@ export interface operations {
             /** Format: uuid */
             requestId: string;
             result: {
+              checklist?: {
+                /** @enum {string} */
+                depressionHopelessness?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                harmToOthers?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                mentalHealthProblem?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                pastHistory?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                protectiveFactors?: "present" | "limited" | "none";
+                /** @enum {string} */
+                socialIsolation?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                specificPlan?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                suicidalIntent?: "detected" | "unclear" | "none";
+                /** @enum {string} */
+                suicidalThought?: "detected" | "unclear" | "none";
+              };
               /** @example 82 */
               confidence: number | null;
               evidence: {
@@ -1408,6 +1497,8 @@ export interface operations {
               /** @enum {string} */
               recommendation:
                 "priority_review" | "no_signal_detected" | "undetermined";
+              /** @enum {string} */
+              riskTier?: "immediate_crisis" | "mental_health_review" | "none";
               summary: string;
             };
             /** @enum {boolean} */

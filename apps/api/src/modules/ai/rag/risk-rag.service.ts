@@ -51,7 +51,7 @@ export class SupabaseRiskRagStore implements RiskRagStore {
  */
 export function buildLetterQueryWindows(
   inputs: readonly Transcript[],
-  maxWindows = 12,
+  maxWindows = 20,
 ): string[] {
   const sentences: string[] = [];
   const segmenter = new Intl.Segmenter("ko", { granularity: "sentence" });
@@ -79,10 +79,24 @@ export function buildLetterQueryWindows(
     windows.push(`${sentences[i]} ${sentences[i + 1]}`.slice(0, 600));
   }
   if (windows.length <= maxWindows) return windows;
-  // Evenly sample across the letter so beginning, middle, and ending are all covered.
+  // Guarantee first window + last 2 windows (where crisis disclosures often appear),
+  // and evenly sample remaining slots across the interior.
+  const pickedIndices = new Set<number>([
+    0,
+    Math.max(0, windows.length - 2),
+    windows.length - 1,
+  ]);
+  const interiorTarget = Math.max(0, maxWindows - pickedIndices.size);
+  const interiorSpan = Math.max(1, windows.length - 3);
+  for (let i = 1; i <= interiorTarget; i++) {
+    const idx = Math.min(
+      windows.length - 3,
+      Math.max(1, Math.round((i * interiorSpan) / (interiorTarget + 1))),
+    );
+    pickedIndices.add(idx);
+  }
   const sampled: string[] = [];
-  for (let i = 0; i < maxWindows; i++) {
-    const idx = Math.round((i * (windows.length - 1)) / (maxWindows - 1));
+  for (const idx of [...pickedIndices].sort((a, b) => a - b)) {
     const item = windows[idx];
     if (item && !sampled.includes(item)) sampled.push(item);
   }
@@ -93,6 +107,7 @@ export function mergeRagMatches(
   matchLists: readonly (readonly RagMatchRow[])[],
   threshold: number,
   topK: number,
+  maxBoundary = 2,
 ): RagReference[] {
   const bestById = new Map<string, RagMatchRow>();
   for (const list of matchLists) {
@@ -112,22 +127,29 @@ export function mergeRagMatches(
       }
     }
   }
-  return [...bestById.values()]
-    .sort((a, b) => b.similarity - a.similarity || a.id.localeCompare(b.id))
-    .slice(0, Math.max(1, topK))
-    .map((row) => ({
-      id: row.id,
-      sourceType: row.source_type,
-      riskDomain: row.risk_domain,
-      polarity: row.polarity,
-      title: row.title,
-      sourceOrg: row.source_org,
-      sourceTitle: row.source_title,
-      sourceUrl: row.source_url ?? null,
-      summary: row.summary,
-      decisionPoint: row.decision_point,
-      similarity: Math.min(1, Math.max(0, Number(row.similarity.toFixed(4)))),
-    }));
+  const bySimilarity = (a: RagMatchRow, b: RagMatchRow) =>
+    b.similarity - a.similarity || a.id.localeCompare(b.id);
+  const riskRows = [...bestById.values()]
+    .filter((row) => row.polarity === "risk_indicator")
+    .sort(bySimilarity)
+    .slice(0, Math.max(1, topK));
+  const boundaryRows = [...bestById.values()]
+    .filter((row) => row.polarity === "boundary_non_risk")
+    .sort(bySimilarity)
+    .slice(0, Math.max(0, maxBoundary));
+  return [...riskRows, ...boundaryRows].sort(bySimilarity).map((row) => ({
+    id: row.id,
+    sourceType: row.source_type,
+    riskDomain: row.risk_domain,
+    polarity: row.polarity,
+    title: row.title,
+    sourceOrg: row.source_org,
+    sourceTitle: row.source_title,
+    sourceUrl: row.source_url ?? null,
+    summary: row.summary,
+    decisionPoint: row.decision_point,
+    similarity: Math.min(1, Math.max(0, Number(row.similarity.toFixed(4)))),
+  }));
 }
 
 @Injectable()
