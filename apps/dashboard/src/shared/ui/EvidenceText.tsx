@@ -64,14 +64,17 @@ export function evidenceRanges(
           text.slice(p.start, p.end) === p.quote,
       ),
     );
-  else
-    for (const quote of new Set(evidence.filter((value) => value.trim()))) {
-      let at = text.indexOf(quote);
-      while (at !== -1) {
-        ranges.push({ start: at, end: at + quote.length });
-        at = text.indexOf(quote, at + 1);
-      }
+  for (const quote of new Set(evidence.filter((value) => value.trim()))) {
+    // Keep a stored offset authoritative for repeated phrases, but still show
+    // an exact quote when OCR offsets are absent or could not be mapped.
+    if (ranges.some((range) => text.slice(range.start, range.end) === quote))
+      continue;
+    let at = text.indexOf(quote);
+    while (at !== -1) {
+      ranges.push({ start: at, end: at + quote.length });
+      at = text.indexOf(quote, at + 1);
     }
+  }
   const merged: typeof ranges = [];
   for (const range of ranges.sort(
     (a, b) => a.start - b.start || a.end - b.end,
@@ -187,9 +190,29 @@ export function EvidenceText({
                   : note,
             }));
           });
+        const lineEvidenceNumbers = numberedEvidence
+          ? [
+              ...new Set(
+                ranges
+                  .filter((range) => range.start >= start && range.start < end)
+                  .map((range) =>
+                    evidence.indexOf(text.slice(range.start, range.end)),
+                  )
+                  .filter((number) => number >= 0)
+                  .map((number) => number + 1),
+              ),
+            ]
+          : [];
         return (
           <div className="paper-line" key={index}>
-            <p>{parts}</p>
+            <div className="paper-line-content">
+              <p>{parts}</p>
+              {lineEvidenceNumbers.map((number) => (
+                <span className="paper-evidence-number" key={number}>
+                  근거 {number}
+                </span>
+              ))}
+            </div>
             {linkedNotes.map(({ number, note }, noteIndex) => (
               <div
                 className="document-analysis-note"
