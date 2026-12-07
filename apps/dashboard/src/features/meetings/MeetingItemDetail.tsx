@@ -177,12 +177,6 @@ export function MeetingItemDetail({
             }
             showEvidenceList={false}
             numberedEvidence
-            analysisNotes={
-              letter.analysis.evidenceReasons &&
-              Object.keys(letter.analysis.evidenceReasons).length
-                ? []
-                : letter.analysis.riskSignals
-            }
             evidenceNotes={Object.fromEntries(
               Object.entries(letter.analysis.evidenceReasons ?? {}).map(
                 ([quote, reason]) => [quote, { title: reason }],

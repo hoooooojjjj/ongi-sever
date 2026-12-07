@@ -8454,10 +8454,18 @@ dialog.meeting-result-dialog:focus {
   min-height: 760px;
 }
 .meeting-item-detail .review-document .paper {
-  font-size: 18px;
+  font-family: "Nanum Pen Script", "Nanum Pen", cursive;
+  font-size: 22px;
+  line-height: normal;
+  color: #3a342c;
 }
 .meeting-item-detail .review-document .document-analysis-note {
   font-size: 16px;
+  margin: 0 24px 8px;
+}
+.meeting-item-detail .review-document .paper .evidence-highlight {
+  padding: 0 4px;
+  border-radius: 3px;
 }
 .meeting-item-panel {
   display: flex;
@@ -9587,10 +9595,10 @@ dialog.meeting-result-dialog:focus {
 }
 .reply-detail .review-document .paper-line-content {
   min-height: 0;
-  padding: 4px 6px;
+  padding: 7px 6px;
 }
 .reply-detail .review-document .paper-line-content > p {
-  line-height: 1.5;
+  line-height: normal;
 }
 .review-detail .review-document {
   padding: 20px;
@@ -9945,7 +9953,8 @@ dialog.meeting-result-dialog:focus {
 .review-detail.reply-detail .review-document .paper {
   font-family: "Noto Sans KR", sans-serif;
   font-size: 18px;
-  line-height: 1.5;
+  line-height: normal;
+  color: #3a342c;
 }
 .review-detail.reply-detail .review-document .paper p {
   font-size: 18px;
