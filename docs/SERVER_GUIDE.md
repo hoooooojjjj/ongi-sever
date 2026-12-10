@@ -146,7 +146,7 @@ Gemini 단독/결합 평가 도구를 추가했습니다. 현재 기본값은 Fl
 
 ## 서비스 기획과 통합 설계
 
-[기획서와 통합 API 분석](product/PRD_ANALYSIS.md)에 두 OCR 사용처, 현재 구현과 확장 범위, 편지·답장 연결 및 직원 검수 흐름을 정리했습니다. [프로젝트 instruction 초안](product/PROJECT_INSTRUCTIONS.txt)은 프로젝트 지침에 붙여넣을 본문입니다. 기획 원본은 `docs/product/온기종기_최종기획서.pdf`에 보관합니다. 제안 API는 구현된 기능과 구분합니다.
+[기획서와 통합 API 분석](product/PRD_ANALYSIS.md)에 두 OCR 사용처, 현재 구현과 확장 범위, 편지·답장 연결 및 직원 검수 흐름을 정리했습니다. 대용량 기획서 PDF 원본은 공개 저장소 용량 관리를 위해 외부 자료로 분리했습니다. 제안 API는 구현된 기능과 구분합니다.
 
 ## 답장 전후 분석 API
 

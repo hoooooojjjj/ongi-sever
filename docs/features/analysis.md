@@ -1,4 +1,4 @@
-<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","apps/api/src/modules/ai/rag/","data/rag/","scripts/rag-seed.ts","scripts/rag-eval.ts","scripts/risk-benchmark.ts","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
+<!-- feature: {"id":"analysis","title":"편지 분석 접수·조회","owner":"AI","status":"구현됨","paths":["apps/api/src/modules/ai/analysis/","apps/api/src/modules/ai/rag/","scripts/rag-seed.ts","scripts/rag-eval.ts","scripts/risk-benchmark.ts","scripts/necessity-smoke.ts","scripts/risk-smoke.ts","scripts/rewrite-smoke.ts"]} -->
 
 # 편지 분석 접수·조회
 
@@ -78,3 +78,8 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 - `AnalysisTestService`(`/v1/analysis/risk/test`)에서도 `RiskRagService`를 연결하고 고정값 `82` 대신 모델 확신도(`confidence`)를 그대로 반환합니다.
 - `data/rag/risk-knowledge-seed.json`을 46건에서 56건(위험 지표 36건 + 오탐 방지 반례 20건, 실제 편지 원문·개인정보 미포함 추상화 카드)으로 확장하고, `RiskRagService`에 긴 편지 말미 2개 윈도우 보장(`maxWindows=20`)과 위험·반례 균형 Top-K 병합을 적용했습니다.
 - 로컬 비공개 평가 하네스(`npm run risk:benchmark`, `.gitignore` 처리된 `evaluation/private/risk-benchmark/` 전용)로 중복 제거·PII 마스킹된 87건(Dev 43 / 블라인드 Holdout 44)을 평가한 결과, 기존 `v1` 대비 Holdout F1이 `87.0% → 91.7%`(Recall `83.3% → 91.7%`, Tier 2 Recall `60.0% → 100.0%`, Accuracy `93.2% → 95.5%`, FPR `3.1%` 유지), 전체 87건 F1이 `78.3% → 95.8%`(Recall `75.0% → 95.8%`, Precision `81.8% → 95.8%`, FPR `6.3% → 1.6%`)로 개선되었습니다. 원격 Supabase 시드 재적재(`npm run rag:seed`)는 별도 수동 적용 대상입니다.
+
+## 2026-12-10 공개 저장소 RAG 시드 데이터 제외
+
+- 파트너 기관 기준·사례가 공개 Git 저장소에 노출되지 않도록 `data/rag/`를 `.gitignore`에 등록해 공개 저장소에서 완전히 제외했습니다.
+- `apps/api/test/rag.test.ts`는 코드 내부의 인라인 합성 데이터로 스키마·해시·임베딩 텍스트 생성을 검증하며, 실제 적재(`npm run rag:seed`) 시에는 `riskKnowledgeSeedListSchema` 형식의 비공개 로컬 시드 파일 경로를 인자로 전달합니다.

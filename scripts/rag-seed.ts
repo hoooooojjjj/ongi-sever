@@ -1,5 +1,5 @@
 import "../apps/api/src/platform/environment";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { embedTextsBatch } from "../apps/api/src/modules/ai/rag/embedding.client";
@@ -19,6 +19,11 @@ const SEED_PATH = resolve(
 const BATCH_SIZE = 16;
 
 async function main() {
+  if (!existsSync(SEED_PATH)) {
+    throw new Error(
+      `RAG seed file not found: ${SEED_PATH}. Pass a private local JSON file matching riskKnowledgeSeedListSchema (apps/api/src/modules/ai/rag/rag.types.ts) as an argument.`,
+    );
+  }
   const raw = JSON.parse(readFileSync(SEED_PATH, "utf8"));
   const cards = riskKnowledgeSeedListSchema.parse(raw);
   const dryRun = process.argv.includes("--dry-run");

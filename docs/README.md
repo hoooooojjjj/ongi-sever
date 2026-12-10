@@ -41,10 +41,9 @@
 
 ## 5. 품질 평가 · 제품 기획 참고
 
-| 문서 / 경로                                  | 설명                                                 |
-| -------------------------------------------- | ---------------------------------------------------- |
-| [EVALUATION.md](EVALUATION.md)               | 한국어 손편지 OCR 평가 절차 및 한계                  |
-| [GEMINI_EVALUATION.md](GEMINI_EVALUATION.md) | Gemini 모델 평가 참고 문서                           |
-| [VERIFICATION.md](VERIFICATION.md)           | 초기 검증 기록                                       |
-| `docs/product/PRD_ANALYSIS.md`               | 사단법인 온기 서비스 맥락 및 제품 요구사항 분석      |
-| `docs/uiux/`                                 | 초기 기획 단계 와이어프레임·정보구조(IA) 참고 이미지 |
+| 문서 / 경로                                  | 설명                                            |
+| -------------------------------------------- | ----------------------------------------------- |
+| [EVALUATION.md](EVALUATION.md)               | 한국어 손편지 OCR 평가 절차 및 한계             |
+| [GEMINI_EVALUATION.md](GEMINI_EVALUATION.md) | Gemini 모델 평가 참고 문서                      |
+| [VERIFICATION.md](VERIFICATION.md)           | 초기 검증 기록                                  |
+| `docs/product/PRD_ANALYSIS.md`               | 사단법인 온기 서비스 맥락 및 제품 요구사항 분석 |

@@ -55,21 +55,47 @@ function sampleTranscript(text: string): Transcript {
   };
 }
 
-test("RAG seed file passes strict schema, has balanced risk/boundary cards and builds deterministic hashes", () => {
-  const raw = JSON.parse(
-    readFileSync(
-      new URL("../../../data/rag/risk-knowledge-seed.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  const cards = riskKnowledgeSeedListSchema.parse(raw);
-  assert.equal(cards.length, 56);
+test("RAG seed schema validates risk/boundary cards and builds deterministic hashes", () => {
+  const sampleCards = [
+    {
+      id: "synthetic-risk-signal",
+      source_type: "official_guideline",
+      risk_domain: "자살·자해 위험",
+      polarity: "risk_indicator",
+      title: "합성 위험 신호 카드",
+      source_org: "공개 가이드라인 예시",
+      source_title: "위기 개입 기준 예시",
+      source_url: "https://example.test/guideline",
+      summary: "명시적 자살 의도 표현을 확인하기 위한 합성 테스트 카드입니다.",
+      decision_point:
+        "구체적 의도나 실행 암시가 있으면 우선 검토로 추천합니다.",
+      example_expressions: ["지금 당장 삶을 끝내고 싶어요. (합성 예시)"],
+      counter_examples: ["요즘 시험 때문에 지쳐요. (일반 고민 예시)"],
+    },
+    {
+      id: "synthetic-boundary-everyday",
+      source_type: "official_guideline",
+      risk_domain: "일반 스트레스·번아웃 경계",
+      polarity: "boundary_non_risk",
+      title: "합성 일상 피로 반례 카드",
+      source_org: "공개 가이드라인 예시",
+      source_title: "일상 스트레스 구분 예시",
+      source_url: null,
+      summary: "일상 피로와 위기 신호를 구분하기 위한 합성 테스트 카드입니다.",
+      decision_point:
+        "위기 정황 없이 단순 피로만 호소하면 일반 고민으로 구분합니다.",
+      example_expressions: ["이번 주 야근이 많아 피곤해 죽겠어요. (합성 예시)"],
+      counter_examples: ["계속 사라지고 싶다는 생각이 들어요. (위험 예시)"],
+    },
+  ];
+  const cards = riskKnowledgeSeedListSchema.parse(sampleCards);
+  assert.equal(cards.length, 2);
   const riskCount = cards.filter((c) => c.polarity === "risk_indicator").length;
   const boundaryCount = cards.filter(
     (c) => c.polarity === "boundary_non_risk",
   ).length;
-  assert.equal(riskCount, 36);
-  assert.equal(boundaryCount, 20);
+  assert.equal(riskCount, 1);
+  assert.equal(boundaryCount, 1);
   const text = buildKnowledgeEmbeddingText(cards[0]);
   assert.ok(text.includes(cards[0].title));
   assert.ok(text.includes(cards[0].example_expressions[0]));

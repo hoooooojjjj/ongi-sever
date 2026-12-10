@@ -12,6 +12,9 @@ fixtures/
 evaluation/private/
 dist-evaluation/
 
+# Private RAG seed data (excluded from public Git)
+data/rag/
+
 # Generated browser copies of repository documentation
 apps/dashboard/public/guide/
 
