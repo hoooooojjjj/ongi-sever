@@ -379,9 +379,9 @@ export function ReplyReviewDetail({
             className={`reply-guidelines ${manual ? "manual" : ""}`}
             disabled={!editable || task.busy}
           >
-            <legend>
+            {/* <legend>
               {manual ? "가이드라인 직접 확인" : "가이드라인 항목별 결과"}
-            </legend>
+            </legend> */}
             {checks.map((g, i) => {
               const check = result?.checks?.find(
                 (c) => c.criterionId === `W${i + 1}`,
