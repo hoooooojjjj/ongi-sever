@@ -77,7 +77,7 @@ npm run test:analysis. blocked/null 결과, 소유권·버전·부분 실패·�
 - `AiModule`에서 `RISK_MODE=temporary` 활성 시 저장형 분석 API(`POST /v1/analysis/pre-reply`, `AnalyzerRegistry`)에도 `createRiskAnalyzer`를 자동 등록합니다. `RISK_MODE=disabled` 기본 차단과 `replyNecessity`/`rewrite` 미등록 차단 상태는 유지합니다.
 - `AnalysisTestService`(`/v1/analysis/risk/test`)에서도 `RiskRagService`를 연결하고 고정값 `82` 대신 모델 확신도(`confidence`)를 그대로 반환합니다.
 - `data/rag/risk-knowledge-seed.json`을 46건에서 56건(위험 지표 36건 + 오탐 방지 반례 20건, 실제 편지 원문·개인정보 미포함 추상화 카드)으로 확장하고, `RiskRagService`에 긴 편지 말미 2개 윈도우 보장(`maxWindows=20`)과 위험·반례 균형 Top-K 병합을 적용했습니다.
-- 로컬 비공개 평가 하네스(`npm run risk:benchmark`, `.gitignore` 처리된 `evaluation/private/risk-benchmark/` 전용)로 중복 제거·PII 마스킹된 87건(Dev 43 / 블라인드 Holdout 44)을 평가한 결과, 기존 `v1` 대비 Holdout F1이 `87.0% → 91.7%`(Recall `83.3% → 91.7%`, Tier 2 Recall `60.0% → 100.0%`, Accuracy `93.2% → 95.5%`, FPR `3.1%` 유지), 전체 87건 F1이 `78.3% → 95.8%`(Recall `75.0% → 95.8%`, Precision `81.8% → 95.8%`, FPR `6.3% → 1.6%`)로 개선되었습니다. 원격 Supabase 시드 재적재(`npm run rag:seed`)는 별도 수동 적용 대상입니다.
+- 로컬 비공개 평가 하네스(`npm run risk:benchmark`, `.gitignore` 처리된 `evaluation/private/risk-benchmark/` 전용)를 추가했으며, 실제 평가 데이터와 정량 결과는 공개 저장소에 포함하지 않습니다. 원격 Supabase 시드 재적재(`npm run rag:seed`)는 별도 수동 적용 대상입니다.
 
 ## 2026-12-10 공개 저장소 RAG 시드 데이터 제외
 
